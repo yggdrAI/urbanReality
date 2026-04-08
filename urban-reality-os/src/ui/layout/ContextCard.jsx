@@ -81,6 +81,7 @@ const ContextCard = memo(function ContextCard({
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ y: 16, opacity: 0, scale: 0.98 }}
           transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          className="custom-scrollbar"
           style={{
             position: 'fixed', left: 86, bottom: 86, width: 380, maxHeight: '56vh',
             zIndex: 21, pointerEvents: 'auto', overflow: 'auto',
