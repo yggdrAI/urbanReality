@@ -83,7 +83,7 @@ export default function IntroScene({ onComplete }) {
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(width, height, false);
-    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.4; // 🎬 cinematic color grading (movie-like footage)
     renderer.shadowMap.enabled = true;

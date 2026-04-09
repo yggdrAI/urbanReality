@@ -24,6 +24,52 @@ import NDVILayerPlugin from '../layers/NDVILayerPlugin';
 import PlanningLayerPlugin from '../layers/PlanningLayerPlugin';
 import BuildLayerPlugin from '../layers/BuildLayerPlugin';
 
+function waitForStyleReady(map, timeoutMs = 12000) {
+  if (!map) {
+    return Promise.reject(new Error('Map instance unavailable'));
+  }
+
+  if (map.isStyleLoaded?.()) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve, reject) => {
+    let done = false;
+    let timeoutId = null;
+
+    const cleanup = () => {
+      map.off?.('styledata', onStyleData);
+      map.off?.('load', onStyleData);
+      map.off?.('idle', onStyleData);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+
+    const finalize = (err = null) => {
+      if (done) return;
+      done = true;
+      cleanup();
+      if (err) reject(err);
+      else resolve();
+    };
+
+    const onStyleData = () => {
+      if (map.isStyleLoaded?.()) {
+        finalize();
+      }
+    };
+
+    timeoutId = setTimeout(() => {
+      finalize(new Error('Map style did not finish loading in time'));
+    }, timeoutMs);
+
+    map.on?.('styledata', onStyleData);
+    map.on?.('load', onStyleData);
+    map.on?.('idle', onStyleData);
+  });
+}
+
 /**
  * Master initialization hook for Urban Intelligence system.
  * 
@@ -85,6 +131,9 @@ export default function useUrbanIntelligence() {
       if (!map) {
         throw new Error('Map instance not available for Urban Intelligence layers');
       }
+
+      // Avoid "Style is not done loading" during startup and style switches.
+      await waitForStyleReady(map);
 
       const predictionLayer = new PredictionLayerPlugin();
       const ndviLayer = new NDVILayerPlugin();
@@ -181,10 +230,11 @@ export default function useUrbanIntelligence() {
       listeners.push(() => EventBus.off('build:preview', onBuildPreview));
 
       // Build preview cleared
-      const onBuildPreviewCleared = (type) => {
+      const onBuildPreviewCleared = (payload) => {
         try {
           console.log('[Event] build:preview-cleared');
-          buildLayer?.clearPreview?.(type);
+          const previewType = typeof payload === 'string' ? payload : payload?.type;
+          buildLayer?.clearPreview?.(previewType);
         } catch (e) {
           console.warn('[Build Layer] Clear preview failed:', e.message);
         }
