@@ -223,6 +223,7 @@ export default function useUrbanIntelligence() {
       for (const placement of initialPlacements) {
         buildLayer?.addPlacement?.(placement);
       }
+      buildEngine?.refreshImpact?.();
 
       const onBuildRemoved = (data) => {
         try {

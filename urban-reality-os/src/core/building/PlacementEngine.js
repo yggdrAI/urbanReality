@@ -39,6 +39,25 @@ export default class PlacementEngine {
     return position.lng >= west && position.lng <= east && position.lat >= south && position.lat <= north;
   }
 
+  _isInMapBounds(position, map) {
+    if (!map?.getBounds) return true;
+    const bounds = map.getBounds();
+    if (!bounds) return true;
+
+    const west = bounds.getWest?.();
+    const east = bounds.getEast?.();
+    const south = bounds.getSouth?.();
+    const north = bounds.getNorth?.();
+    if (![west, east, south, north].every(Number.isFinite)) return true;
+
+    // Allow placements close to viewport edge to keep builder fluid.
+    const pad = this.gridSize * 2;
+    return position.lng >= (west - pad)
+      && position.lng <= (east + pad)
+      && position.lat >= (south - pad)
+      && position.lat <= (north + pad);
+  }
+
   _getCell(position) {
     return {
       x: Math.round(position.lng / this.gridSize),
@@ -82,7 +101,7 @@ export default class PlacementEngine {
 
     const outOfBounds = cells.some((cell) => {
       const pos = { lng: cell.x * this.gridSize, lat: cell.y * this.gridSize };
-      return !this._isInBounds(pos);
+      return !this._isInBounds(pos) || !this._isInMapBounds(pos, map);
     });
 
     if (outOfBounds) {

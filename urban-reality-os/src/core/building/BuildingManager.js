@@ -1,5 +1,6 @@
 import EventBus from '../EventBus';
 import BudgetSystem from './BudgetSystem';
+import ImpactSystem from './ImpactSystem';
 import PlacementEngine from './PlacementEngine';
 import { BUILDINGS, getBuildingByType, resolveBuildingType } from './BuildingRegistry';
 
@@ -53,9 +54,20 @@ export default class BuildingManager {
         budget: this.budgetSystem.getBudget(),
         placements: this.getPlacements(),
       });
+      this._emitImpactChanged();
     } catch (_) {
       // Ignore malformed storage and continue.
     }
+  }
+
+  _emitImpactChanged() {
+    const impact = ImpactSystem.compute(this.getPlacements());
+    EventBus.emit('build:impact-changed', impact);
+    return impact;
+  }
+
+  refreshImpact() {
+    return this._emitImpactChanged();
   }
 
   getBudget() {
@@ -224,6 +236,7 @@ export default class BuildingManager {
 
     EventBus.emit('build:confirmed', placement);
     EventBus.emit('build:preview-cleared', { type: this.selectedBuilding });
+    this._emitImpactChanged();
     return placement;
   }
 
@@ -235,6 +248,7 @@ export default class BuildingManager {
     this._pushHistory({ kind: 'remove', placement: removed });
     this._saveToStorage();
     EventBus.emit('build:removed', removed);
+    this._emitImpactChanged();
     return removed;
   }
 
@@ -250,6 +264,7 @@ export default class BuildingManager {
       this._saveToStorage();
       EventBus.emit('build:removed', removed);
       EventBus.emit('build:undone', removed);
+      this._emitImpactChanged();
       return removed;
     }
 
@@ -263,6 +278,7 @@ export default class BuildingManager {
       this._saveToStorage();
       EventBus.emit('build:confirmed', entry.placement);
       EventBus.emit('build:undone', entry.placement);
+      this._emitImpactChanged();
       return entry.placement;
     }
 
@@ -283,6 +299,7 @@ export default class BuildingManager {
       this._saveToStorage();
       EventBus.emit('build:confirmed', entry.placement);
       EventBus.emit('build:redone', entry.placement);
+      this._emitImpactChanged();
       return entry.placement;
     }
 
@@ -297,6 +314,7 @@ export default class BuildingManager {
       this._saveToStorage();
       EventBus.emit('build:removed', removed);
       EventBus.emit('build:redone', removed);
+      this._emitImpactChanged();
       return removed;
     }
 

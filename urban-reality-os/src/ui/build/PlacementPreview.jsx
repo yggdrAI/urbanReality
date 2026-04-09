@@ -4,17 +4,36 @@ import useMapStore from '../../store/useMapStore';
 
 export default function PlacementPreview({ buildEngine, isPlacing, selectedBuilding }) {
   const setNotification = useMapStore((s) => s.setNotification);
+  const mapReady = useMapStore((s) => s.mapReady);
   const clickLockRef = useRef(false);
+  const frameRef = useRef(0);
+  const latestMoveEventRef = useRef(null);
+  const lastPreviewTsRef = useRef(0);
 
   useEffect(() => {
     const map = MapEngine.getMap();
-    if (!map || !buildEngine || !isPlacing || !selectedBuilding) return undefined;
+    if (!mapReady || !map || !buildEngine || !isPlacing || !selectedBuilding) return undefined;
 
     const canvas = map.getCanvas();
     const previousCursor = canvas.style.cursor;
     canvas.style.cursor = 'crosshair';
 
-    const onMouseMove = (event) => {
+    const shouldRestoreDragPan = Boolean(map.dragPan?.isEnabled?.());
+    const shouldRestoreScrollZoom = Boolean(map.scrollZoom?.isEnabled?.());
+    map.dragPan?.disable?.();
+    map.scrollZoom?.disable?.();
+
+    const flushPreview = (ts) => {
+      frameRef.current = 0;
+      if (!latestMoveEventRef.current) return;
+      if (ts - lastPreviewTsRef.current < 16) {
+        frameRef.current = requestAnimationFrame(flushPreview);
+        return;
+      }
+
+      const event = latestMoveEventRef.current;
+      lastPreviewTsRef.current = ts;
+
       buildEngine.previewPlacement({
         type: selectedBuilding,
         location: {
@@ -24,6 +43,13 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
         },
         map,
       });
+    };
+
+    const onMouseMove = (event) => {
+      latestMoveEventRef.current = event;
+      if (!frameRef.current) {
+        frameRef.current = requestAnimationFrame(flushPreview);
+      }
     };
 
     const onMapClick = (event) => {
@@ -38,7 +64,7 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       } finally {
         window.setTimeout(() => {
           clickLockRef.current = false;
-        }, 120);
+        }, 220);
       }
     };
 
@@ -49,8 +75,16 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       canvas.style.cursor = previousCursor;
       map.off('mousemove', onMouseMove);
       map.off('click', onMapClick);
+      if (frameRef.current) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = 0;
+      }
+      latestMoveEventRef.current = null;
+
+      if (shouldRestoreDragPan) map.dragPan?.enable?.();
+      if (shouldRestoreScrollZoom) map.scrollZoom?.enable?.();
     };
-  }, [buildEngine, isPlacing, selectedBuilding, setNotification]);
+  }, [buildEngine, isPlacing, mapReady, selectedBuilding, setNotification]);
 
   useEffect(() => {
     if (!buildEngine) return undefined;

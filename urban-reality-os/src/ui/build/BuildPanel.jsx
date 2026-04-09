@@ -52,13 +52,13 @@ function playBeep(freq = 440, duration = 0.07) {
 export default function BuildPanel({ buildEngine }) {
   const setNotification = useMapStore((s) => s.setNotification);
   const {
+    step,
     selectedBuilding,
     isPlacing,
     budget,
     placedBuildings,
     preview,
     showPlacements,
-    currentStep,
     setSelectedBuilding,
     setIsPlacing,
     setBudget,
@@ -68,12 +68,13 @@ export default function BuildPanel({ buildEngine }) {
     setPreview,
     setRotation,
     setShowPlacements,
-    setCurrentStep,
+    setStep,
     resetPlacement,
   } = useBuildStore();
 
   const [invalidPulse, setInvalidPulse] = useState(false);
   const [budgetFlash, setBudgetFlash] = useState(false);
+  const [impact, setImpact] = useState(null);
   const budgetDisplay = useBudgetTween(budget);
   const panelRef = useRef(null);
 
@@ -87,18 +88,22 @@ export default function BuildPanel({ buildEngine }) {
     const unsubscribers = [
       EventBus.on('build:preview', (data) => {
         setPreview(data);
-        setCurrentStep(3);
+        setStep('place');
       }),
       EventBus.on('build:preview-cleared', () => {
         setPreview(null);
-        setCurrentStep(selectedBuilding ? 2 : 1);
+        setStep(selectedBuilding ? 'position' : 'select');
       }),
       EventBus.on('build:preview-cancelled', () => {
         setIsPlacing(false);
+        setStep(selectedBuilding ? 'position' : 'select');
       }),
       EventBus.on('build:confirmed', (placement) => {
         addPlacedBuilding(placement);
-        setCurrentStep(2);
+        setIsPlacing(false);
+        setSelectedBuilding(null);
+        setPreview(null);
+        setStep('select');
         playBeep(620, 0.09);
       }),
       EventBus.on('build:removed', (placement) => {
@@ -111,6 +116,9 @@ export default function BuildPanel({ buildEngine }) {
       EventBus.on('build:budget-changed', (nextBudget) => {
         const numericBudget = typeof nextBudget === 'number' ? nextBudget : nextBudget?.budget;
         setBudget(Number.isFinite(numericBudget) ? numericBudget : 0);
+      }),
+      EventBus.on('build:impact-changed', (nextImpact) => {
+        setImpact(nextImpact || null);
       }),
       EventBus.on('build:placement-invalid', ({ reason }) => {
         setInvalidPulse(true);
@@ -145,11 +153,12 @@ export default function BuildPanel({ buildEngine }) {
     removePlacedBuilding,
     selectedBuilding,
     setBudget,
-    setCurrentStep,
     setIsPlacing,
     setNotification,
     setPlacedBuildings,
     setPreview,
+    setSelectedBuilding,
+    setStep,
   ]);
 
   const selectedDefinition = useMemo(
@@ -157,18 +166,31 @@ export default function BuildPanel({ buildEngine }) {
     [selectedBuilding]
   );
 
+  const categories = useMemo(() => {
+    const grouped = {};
+    BUILDING_LIST.forEach((building) => {
+      const key = building.category || 'other';
+      if (!grouped[key]) grouped[key] = [];
+      grouped[key].push(building);
+    });
+    return grouped;
+  }, []);
+
   const handleSelect = (type) => {
-    if (!buildEngine?.setSelectedBuilding(type)) return;
+    const accepted = buildEngine?.setSelectedBuilding(type);
+    if (!accepted) {
+      setNotification('Feature selection failed. Try again.');
+      return;
+    }
     setSelectedBuilding(type);
     setIsPlacing(true);
-    setCurrentStep(2);
+    setStep('position');
     playBeep(430, 0.04);
   };
 
   const handleCancel = () => {
     buildEngine?.cancelPreview();
-    setIsPlacing(false);
-    setCurrentStep(selectedBuilding ? 2 : 1);
+    resetPlacement();
   };
 
   const handleRotate = () => {
@@ -190,6 +212,15 @@ export default function BuildPanel({ buildEngine }) {
     buildEngine?.setPlacementsVisible?.(next);
   };
 
+  const previewMessage = useMemo(() => {
+    if (!selectedBuilding) return 'Select a building to start placement';
+    if (!preview?.position) return 'Move cursor to position';
+    if (!preview.valid) return 'Invalid location';
+    return 'Click to place';
+  }, [preview?.position, preview?.valid, selectedBuilding]);
+
+  const budgetLocked = budget <= 0;
+
   return (
     <section ref={panelRef} className={`build-panel ${invalidPulse ? 'is-invalid' : ''}`}>
       <PlacementPreview buildEngine={buildEngine} isPlacing={isPlacing} selectedBuilding={selectedBuilding} />
@@ -203,23 +234,30 @@ export default function BuildPanel({ buildEngine }) {
       </header>
 
       <div className="stepper">
-        <span className={currentStep >= 1 ? 'step active' : 'step'}>1. Select</span>
-        <span className={currentStep >= 2 ? 'step active' : 'step'}>2. Position</span>
-        <span className={currentStep >= 3 ? 'step active' : 'step'}>3. Place</span>
+        <span className={step === 'select' ? 'step active' : 'step'}>1. Select</span>
+        <span className={step === 'position' || step === 'place' ? 'step active' : 'step'}>2. Position</span>
+        <span className={step === 'place' ? 'step active' : 'step'}>3. Place</span>
       </div>
 
-      <div className="build-grid">
-        {BUILDING_LIST.map((building) => (
-          <BuildingCard
-            key={building.id}
-            building={building}
-            active={selectedBuilding === building.id}
-            disabled={budget < building.cost && selectedBuilding !== building.id}
-            onSelect={handleSelect}
-            onHover={() => playBeep(760, 0.02)}
-          />
-        ))}
-      </div>
+      {Object.entries(categories).map(([category, list]) => (
+        <div key={category} className="build-category">
+          <div className="build-category-title">{category}</div>
+          <div className="build-grid">
+            {list.map((building) => (
+              <BuildingCard
+                key={building.id}
+                building={building}
+                active={selectedBuilding === building.id}
+                disabled={budgetLocked || (budget < building.cost && selectedBuilding !== building.id)}
+                onSelect={handleSelect}
+                onHover={() => playBeep(760, 0.02)}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+
+      {budgetLocked && <div className="build-lock">Budget depleted. Undo or wait for funds to continue.</div>}
 
       {selectedDefinition && (
         <div className="selected-readout">
@@ -230,14 +268,14 @@ export default function BuildPanel({ buildEngine }) {
       )}
 
       <div className="preview-readout">
-        <span>{preview ? `Preview: ${preview.name}` : 'Move cursor over map to preview placement'}</span>
-        <span className={preview?.isValid ? 'ok' : 'bad'}>
-          {preview ? (preview.isValid ? 'Valid' : preview.reason || 'Invalid') : 'Waiting'}
+        <span>{preview?.name ? `Preview: ${preview.name}` : 'Preview status'}</span>
+        <span className={preview?.valid ? 'ok' : 'bad'}>
+          {previewMessage}
         </span>
       </div>
 
       <div className="build-actions">
-        <button type="button" onClick={handleRotate}>R Rotate</button>
+        <button type="button" onClick={handleRotate} disabled={!selectedBuilding}>R Rotate</button>
         <button type="button" onClick={handleCancel}>Esc Cancel</button>
         <button type="button" onClick={handleUndo} disabled={!buildEngine?.canUndo?.()}>Ctrl+Z Undo</button>
         <button type="button" onClick={handleRedo} disabled={!buildEngine?.canRedo?.()}>Redo</button>
@@ -257,6 +295,16 @@ export default function BuildPanel({ buildEngine }) {
               <span>${item.cost.toLocaleString()}</span>
             </div>
           ))}
+        </div>
+      )}
+
+      {impact && (
+        <div className="impact-strip">
+          <div className="impact-chip">Score {impact.score}</div>
+          <div className="impact-chip">Mobility {impact.mobility}</div>
+          <div className="impact-chip">Flood {impact.floodRisk}</div>
+          <div className="impact-chip">Green {impact.greenery}</div>
+          <div className="impact-chip">Heat {impact.heat}</div>
         </div>
       )}
 
