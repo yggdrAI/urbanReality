@@ -1,400 +1,245 @@
-// ================================================
-// BuildLayerPlugin — Interactive build mode visualization
-// Shows placed buildings, roads, green zones with edit controls
-// ================================================
-
+import maplibregl from 'maplibre-gl';
 import BaseLayerPlugin from './BaseLayerPlugin';
+import { getBuildingByType, resolveBuildingType } from '../core/building/BuildingRegistry';
+
+const SOURCE_PLACEMENTS = 'placements';
+const SOURCE_PREVIEW = 'preview';
+
+function squareFromLocation(location, footprint = [1, 1], cellSize = 0.001) {
+  const [w, h] = footprint;
+  const halfW = (w * cellSize) / 2;
+  const halfH = (h * cellSize) / 2;
+  const lng = location.lng;
+  const lat = location.lat;
+
+  return [
+    [lng - halfW, lat - halfH],
+    [lng + halfW, lat - halfH],
+    [lng + halfW, lat + halfH],
+    [lng - halfW, lat + halfH],
+    [lng - halfW, lat - halfH],
+  ];
+}
+
+function polygonFromCells(cells = [], cellSize = 0.001) {
+  if (!cells.length) return null;
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+
+  for (const cell of cells) {
+    if (cell.x < minX) minX = cell.x;
+    if (cell.x > maxX) maxX = cell.x;
+    if (cell.y < minY) minY = cell.y;
+    if (cell.y > maxY) maxY = cell.y;
+  }
+
+  const west = minX * cellSize;
+  const east = (maxX + 1) * cellSize;
+  const south = minY * cellSize;
+  const north = (maxY + 1) * cellSize;
+
+  return [
+    [west, south],
+    [east, south],
+    [east, north],
+    [west, north],
+    [west, south],
+  ];
+}
 
 export default class BuildLayerPlugin extends BaseLayerPlugin {
   constructor() {
-    super('build', 'Building Mode');
-    this.opacity = 0.85;
-    this._sourceAdded = false;
+    super('build', 'Build Mode');
+    this.opacity = 0.72;
+    this._map = null;
     this._placements = new Map();
+    this._popup = null;
+    this._boundClick = null;
+    this._boundEnter = null;
+    this._boundLeave = null;
   }
 
-  init(map, data = null) {
-    if (this.isInitialized()) return;
-
+  init(map) {
+    if (!map || this.isInitialized()) return;
     this._map = map;
-    this._buildData = data || {};
 
-    // Buildings source
-    const buildingsSourceId = this.sourceId('buildings');
-    if (!map.getSource(buildingsSourceId)) {
-      map.addSource(buildingsSourceId, {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: this._generateBuildingFeatures(),
-        },
-      });
-    }
+    this._addSource(map, this.sourceId(SOURCE_PLACEMENTS), {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
 
-    // Building layers
-    map.addLayer({
-      id: this.layerId('buildings'),
+    this._addSource(map, this.sourceId(SOURCE_PREVIEW), {
+      type: 'geojson',
+      data: { type: 'FeatureCollection', features: [] },
+    });
+
+    this._addLayer(map, {
+      id: this.layerId('placements-fill'),
       type: 'fill',
-      source: buildingsSourceId,
+      source: this.sourceId(SOURCE_PLACEMENTS),
       paint: {
-        'fill-color': '#8B4513',  // Brown
-        'fill-opacity': 0.7,
+        'fill-color': ['coalesce', ['get', 'color'], '#8B5CF6'],
+        'fill-opacity': this.opacity,
       },
+      layout: { visibility: 'visible' },
     });
 
-    map.addLayer({
-      id: this.layerId('buildings-outline'),
+    this._addLayer(map, {
+      id: this.layerId('placements-outline'),
       type: 'line',
-      source: buildingsSourceId,
+      source: this.sourceId(SOURCE_PLACEMENTS),
       paint: {
-        'line-color': '#654321',
-        'line-width': 1,
+        'line-color': ['coalesce', ['get', 'outline'], '#E2E8F0'],
+        'line-width': 1.3,
+        'line-opacity': 0.92,
       },
-    }, this.layerId('buildings'));
-
-    // Roads source
-    const roadsSourceId = this.sourceId('roads');
-    if (!map.getSource(roadsSourceId)) {
-      map.addSource(roadsSourceId, {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: this._generateRoadFeatures(),
-        },
-      });
-    }
-
-    // Road layers
-    map.addLayer({
-      id: this.layerId('roads'),
-      type: 'line',
-      source: roadsSourceId,
-      paint: {
-        'line-color': '#888888',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2, 14, 6],
-      },
+      layout: { visibility: 'visible' },
     });
 
-    // Green zones source
-    const greenSourceId = this.sourceId('green');
-    if (!map.getSource(greenSourceId)) {
-      map.addSource(greenSourceId, {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: this._generateGreenFeatures(),
-        },
-      });
-    }
-
-    // Green zone layers
-    map.addLayer({
-      id: this.layerId('green'),
+    this._addLayer(map, {
+      id: this.layerId('preview-fill'),
       type: 'fill',
-      source: greenSourceId,
+      source: this.sourceId(SOURCE_PREVIEW),
       paint: {
-        'fill-color': '#00AA00',
-        'fill-opacity': 0.5,
+        'fill-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
+        'fill-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.34, 0.24],
       },
     });
 
-    map.addLayer({
-      id: this.layerId('green-outline'),
+    this._addLayer(map, {
+      id: this.layerId('preview-outline'),
       type: 'line',
-      source: greenSourceId,
+      source: this.sourceId(SOURCE_PREVIEW),
       paint: {
-        'line-color': '#006600',
-        'line-width': 1,
+        'line-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
+        'line-width': 2,
       },
     });
 
-    // Facilities source
-    const facilitiesSourceId = this.sourceId('facilities');
-    if (!map.getSource(facilitiesSourceId)) {
-      map.addSource(facilitiesSourceId, {
-        type: 'geojson',
-        data: {
-          type: 'FeatureCollection',
-          features: this._generateFacilityFeatures(),
-        },
-      });
-    }
+    this._boundClick = (e) => this._showPlacementInfo(e.features?.[0]);
+    this._boundEnter = () => {
+      if (this._map) this._map.getCanvas().style.cursor = 'pointer';
+    };
+    this._boundLeave = () => {
+      if (this._map) this._map.getCanvas().style.cursor = '';
+    };
 
-    // Facility markers
-    map.addLayer({
-      id: this.layerId('facilities'),
-      type: 'circle',
-      source: facilitiesSourceId,
-      paint: {
-        'circle-radius': 6,
-        'circle-color': '#FF0000',
-        'circle-opacity': 0.8,
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#fff',
-      },
-    });
-
-    // Interactive events
-    map.on('click', [this.layerId('buildings'), this.layerId('roads'), this.layerId('green'), this.layerId('facilities')], (e) => {
-      const feature = e.features[0];
-      this._showPlacementInfo(feature);
-    });
-
-    map.on('mouseenter', [this.layerId('buildings'), this.layerId('roads')], () => {
-      map.getCanvas().style.cursor = 'pointer';
-    });
-
-    map.on('mouseleave', [this.layerId('buildings'), this.layerId('roads')], () => {
-      map.getCanvas().style.cursor = '';
-    });
+    map.on('click', this.layerId('placements-fill'), this._boundClick);
+    map.on('mouseenter', this.layerId('placements-fill'), this._boundEnter);
+    map.on('mouseleave', this.layerId('placements-fill'), this._boundLeave);
 
     this._setInitialized(true);
   }
 
-  /**
-   * Add a new placement to the layer
-   */
   addPlacement(placement) {
-    if (!this._map || !this.isInitialized()) return;
-
+    if (!placement?.id) return;
     this._placements.set(placement.id, placement);
-
-    const sourceId = this.sourceId(placement.type);
-    const source = this._map.getSource(sourceId);
-
-    if (source) {
-      const features = this._generateFeaturesByType(placement.type);
-      source.setData({
-        type: 'FeatureCollection',
-        features,
-      });
-    }
+    this._syncPlacementsSource();
   }
 
-  /**
-   * Remove a placement
-   */
-  removePlacement(placementId, type) {
-    if (!this._map || !this.isInitialized()) return;
-
+  removePlacement(placementId) {
+    if (!placementId) return;
     this._placements.delete(placementId);
-
-    const sourceId = this.sourceId(type);
-    const source = this._map.getSource(sourceId);
-
-    if (source) {
-      const features = this._generateFeaturesByType(type);
-      source.setData({
-        type: 'FeatureCollection',
-        features,
-      });
-    }
+    this._syncPlacementsSource();
   }
 
-  /**
-   * Show placement preview (before confirmation)
-   */
-  showPreview(placement) {
-    if (!this._map || !this.isInitialized()) return;
+  showPreview(preview) {
+    if (!this._map || !preview) return;
+    const source = this._map.getSource(this.sourceId(SOURCE_PREVIEW));
+    if (!source) return;
 
-    const feature = this._placementToFeature(placement);
-    const sourceId = 'preview-' + placement.type;
-
-    if (!this._map.getSource(sourceId)) {
-      this._map.addSource(sourceId, {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: [feature] },
-      });
-
-      this._map.addLayer({
-        id: this.layerId('preview-' + placement.type),
-        type: feature.geometry.type === 'Point' ? 'circle' : 'fill',
-        source: sourceId,
-        paint: {
-          'fill-color': '#FFFF00',
-          'fill-opacity': 0.3,
-          'circle-color': '#FFFF00',
-          'circle-opacity': 0.5,
-          'circle-radius': 6,
-        },
-      });
-    } else {
-      const source = this._map.getSource(sourceId);
-      if (source) {
-        source.setData({ type: 'FeatureCollection', features: [feature] });
-      }
-    }
-  }
-
-  /**
-   * Clear preview
-   */
-  clearPreview(type) {
-    if (!this._map) return;
-
-    const sourceId = 'preview-' + type;
-    if (this._map.getLayer(this.layerId('preview-' + type))) {
-      this._map.removeLayer(this.layerId('preview-' + type));
-    }
-    if (this._map.getSource(sourceId)) {
-      this._map.removeSource(sourceId);
-    }
-  }
-
-  /**
-   * Set opacity
-   */
-  setOpacity(opacity) {
-    if (!this._map || !this.isInitialized()) return;
-
-    this.opacity = Math.max(0, Math.min(1, opacity));
-
-    ['buildings', 'roads', 'green', 'facilities'].forEach((type) => {
-      const layer = this.layerId(type);
-      if (this._map.getLayer(layer)) {
-        const paintProp = type === 'roads' ? 'line-opacity' : 'fill-opacity';
-        this._map.setPaintProperty(layer, paintProp, this.opacity);
-      }
+    const feature = this._placementToFeature(preview, true);
+    source.setData({
+      type: 'FeatureCollection',
+      features: feature ? [feature] : [],
     });
   }
 
-  /**
-   * Generate building features
-   */
-  _generateBuildingFeatures() {
-    const features = [];
-
-    for (const placement of this._placements.values()) {
-      if (placement.type === 'building') {
-        features.push(this._placementToFeature(placement));
-      }
-    }
-
-    return features;
+  clearPreview() {
+    if (!this._map) return;
+    const source = this._map.getSource(this.sourceId(SOURCE_PREVIEW));
+    if (!source) return;
+    source.setData({ type: 'FeatureCollection', features: [] });
   }
 
-  /**
-   * Generate road features
-   */
-  _generateRoadFeatures() {
-    const features = [];
-
-    for (const placement of this._placements.values()) {
-      if (placement.type === 'road') {
-        features.push(this._placementToFeature(placement));
-      }
-    }
-
-    return features;
+  setOpacity(opacity) {
+    this.opacity = Math.max(0, Math.min(1, Number(opacity) || this.opacity));
+    if (!this._map || !this._map.getLayer(this.layerId('placements-fill'))) return;
+    this._map.setPaintProperty(this.layerId('placements-fill'), 'fill-opacity', this.opacity);
   }
 
-  /**
-   * Generate green zone features
-   */
-  _generateGreenFeatures() {
-    const features = [];
+  _syncPlacementsSource() {
+    if (!this._map) return;
+    const source = this._map.getSource(this.sourceId(SOURCE_PLACEMENTS));
+    if (!source) return;
 
+    const features = [];
     for (const placement of this._placements.values()) {
-      if (placement.type === 'greenZone') {
-        features.push(this._placementToFeature(placement));
-      }
+      const feature = this._placementToFeature(placement, false);
+      if (feature) features.push(feature);
     }
 
-    return features;
+    source.setData({
+      type: 'FeatureCollection',
+      features,
+    });
   }
 
-  /**
-   * Generate facility features
-   */
-  _generateFacilityFeatures() {
-    const features = [];
+  _placementToFeature(placement, isPreview) {
+    const resolvedType = resolveBuildingType(placement.type) || placement.type;
+    const building = getBuildingByType(resolvedType);
+    const fallbackFootprint = placement.footprint || [1, 1];
+    const footprint = building?.footprint || fallbackFootprint;
 
-    for (const placement of this._placements.values()) {
-      if (placement.type === 'facility') {
-        features.push(this._placementToFeature(placement));
-      }
-    }
+    const ringFromCells = polygonFromCells(placement.cells, 0.001);
+    const ring = ringFromCells || squareFromLocation(placement.location || placement.position, footprint, 0.001);
+    if (!ring || !Array.isArray(ring)) return null;
 
-    return features;
-  }
-
-  /**
-   * Helper: Convert placement to GeoJSON feature
-   */
-  _placementToFeature(placement) {
-    const { type, location, dimensions = {} } = placement;
-    const { width = 1, height = 1 } = dimensions;
-    const { lng, lat } = location;
-
-    let geometry;
-
-    if (type === 'facility') {
-      geometry = { type: 'Point', coordinates: [lng, lat] };
-    } else {
-      // Create polygon from dimensions
-      const halfWidth = (width * 0.001) / 2;
-      const halfHeight = (height * 0.001) / 2;
-
-      geometry = {
-        type: 'Polygon',
-        coordinates: [
-          [
-            [lng - halfWidth, lat - halfHeight],
-            [lng + halfWidth, lat - halfHeight],
-            [lng + halfWidth, lat + halfHeight],
-            [lng - halfWidth, lat + halfHeight],
-            [lng - halfWidth, lat - halfHeight],
-          ],
-        ],
-      };
-    }
+    const validColor = isPreview
+      ? (placement.isValid ? '#34D399' : '#EF4444')
+      : (building?.color || placement.color || '#7DD3FC');
 
     return {
       type: 'Feature',
-      geometry,
+      geometry: {
+        type: 'Polygon',
+        coordinates: [ring],
+      },
       properties: {
         id: placement.id,
-        type: placement.type,
-        cost: placement.cost,
-        confirmed: placement.confirmed,
+        type: resolvedType,
+        name: placement.name || building?.name || resolvedType,
+        cost: placement.cost || building?.cost || 0,
+        color: building?.color || placement.color || '#7DD3FC',
+        outline: '#F8FAFC',
+        previewColor: validColor,
+        isValid: Boolean(placement.isValid),
+        isPreview,
       },
     };
   }
 
-  /**
-   * Generate features by type from stored placements
-   */
-  _generateFeaturesByType(type) {
-    const features = [];
+  _showPlacementInfo(feature) {
+    if (!this._map || !feature?.properties) return;
+    const { name, type, cost } = feature.properties;
 
-    for (const placement of this._placements.values()) {
-      if (placement.type === type) {
-        features.push(this._placementToFeature(placement));
-      }
+    if (this._popup) {
+      this._popup.remove();
+      this._popup = null;
     }
 
-    return features;
-  }
+    const html = [
+      '<div style="font-size:12px;padding:8px;">',
+      `<strong>${name || type}</strong><br/>`,
+      `Type: ${type}<br/>`,
+      `Cost: $${Number(cost || 0).toLocaleString()}`,
+      '</div>',
+    ].join('');
 
-  /**
-   * Show info popup for placement
-   */
-  _showPlacementInfo(feature) {
-    const { properties } = feature;
-    const html = `
-<div style="font-size: 12px; padding: 8px;">
-  <strong>${properties.type.toUpperCase()}</strong><br/>
-  Cost: ${properties.cost} credits<br/>
-  Status: ${properties.confirmed ? 'Confirmed' : 'Preview'}
-</div>
-    `;
-
-    const popup = new maplibregl.Popup()
-      .setLngLat(
-        feature.geometry.type === 'Point'
-          ? feature.geometry.coordinates
-          : feature.geometry.coordinates[0][0]
-      )
+    this._popup = new maplibregl.Popup({ closeButton: false, closeOnMove: true })
+      .setLngLat(feature.geometry?.coordinates?.[0]?.[0] || [0, 0])
       .setHTML(html)
       .addTo(this._map);
   }
@@ -402,21 +247,20 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
   destroy(map) {
     if (!map) return;
 
-    // Remove all layers
-    ['buildings', 'buildings-outline', 'roads', 'green', 'green-outline', 'facilities'].forEach((type) => {
-      if (map.getLayer(this.layerId(type))) {
-        map.removeLayer(this.layerId(type));
-      }
-    });
+    if (this._boundClick) map.off('click', this.layerId('placements-fill'), this._boundClick);
+    if (this._boundEnter) map.off('mouseenter', this.layerId('placements-fill'), this._boundEnter);
+    if (this._boundLeave) map.off('mouseleave', this.layerId('placements-fill'), this._boundLeave);
 
-    // Remove all sources
-    ['buildings', 'roads', 'green', 'facilities'].forEach((type) => {
-      if (map.getSource(this.sourceId(type))) {
-        map.removeSource(this.sourceId(type));
-      }
-    });
+    if (this._popup) {
+      this._popup.remove();
+      this._popup = null;
+    }
 
+    super.destroy(map);
     this._placements.clear();
-    this._setInitialized(false);
+    this._map = null;
+    this._boundClick = null;
+    this._boundEnter = null;
+    this._boundLeave = null;
   }
 }

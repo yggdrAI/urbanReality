@@ -7,7 +7,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import BuilderUI from './BuilderUI';
+import BuildPanel from '../ui/build/BuildPanel';
 import InsightsPanel from './InsightsPanel';
 import PredictionViewer from './PredictionViewer';
 import styles from './UrbanIntelligenceUI.module.css';
@@ -60,7 +60,8 @@ export default function UrbanIntelligenceUI({
   useEffect(() => {
     // Listen for budget changes
     const onBudgetChanged = (data) => {
-      setBudget(data.budget);
+      const nextBudget = typeof data === 'number' ? data : data?.budget;
+      setBudget(Number.isFinite(nextBudget) ? nextBudget : 0);
     };
     EventBus.on('build:budget-changed', onBudgetChanged);
 
@@ -156,10 +157,8 @@ export default function UrbanIntelligenceUI({
                   Budget: <strong>${budget.toLocaleString()}</strong> credits
                 </div>
                 <ErrorBoundary>
-                  <BuilderUI
+                  <BuildPanel
                     buildEngine={buildEngine}
-                    budget={budget}
-                    onBudgetChanged={setBudget}
                   />
                 </ErrorBoundary>
               </div>

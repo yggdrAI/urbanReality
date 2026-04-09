@@ -22,15 +22,17 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
           lat: event.lngLat.lat,
           elevation: 0,
         },
+        map,
       });
     };
 
-    const onMapClick = () => {
+    const onMapClick = (event) => {
+      if (event?.originalEvent?.button && event.originalEvent.button !== 0) return;
       if (clickLockRef.current) return;
       clickLockRef.current = true;
 
       try {
-        buildEngine.confirmPlacement();
+        buildEngine.confirmPlacement(map);
       } catch (error) {
         setNotification(error?.message || 'Invalid placement');
       } finally {

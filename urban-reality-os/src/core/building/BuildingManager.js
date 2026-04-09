@@ -83,6 +83,10 @@ export default class BuildingManager {
     return true;
   }
 
+  getSelectedBuilding() {
+    return this.selectedBuilding;
+  }
+
   rotateSelected() {
     this.rotation = (this.rotation + 90) % 360;
     if (this.preview) {
@@ -100,6 +104,10 @@ export default class BuildingManager {
     }
     EventBus.emit('build:preview-cleared', { type: this.selectedBuilding });
     EventBus.emit('build:preview-cancelled', { type: this.selectedBuilding });
+  }
+
+  cancelPreview(clearSelection = false) {
+    this.cancelPlacement(clearSelection);
   }
 
   updatePreview(location, map = null) {
@@ -138,6 +146,24 @@ export default class BuildingManager {
 
     EventBus.emit('build:preview', this.preview);
     return this.preview;
+  }
+
+  previewPlacement(params = {}) {
+    const type = resolveBuildingType(params.type || this.selectedBuilding);
+    if (!type) {
+      throw new Error('No building selected');
+    }
+
+    const location = params.location;
+    if (!location || !Number.isFinite(location.lng) || !Number.isFinite(location.lat)) {
+      throw new Error('Invalid preview location');
+    }
+
+    if (type !== this.selectedBuilding) {
+      this.setSelectedBuilding(type);
+    }
+
+    return this.updatePreview(location, params.map || null);
   }
 
   _pushHistory(entry) {
@@ -193,9 +219,11 @@ export default class BuildingManager {
 
     this.placementEngine.addPlacement(placement);
     this._pushHistory({ kind: 'place', placement });
+    this.preview = null;
     this._saveToStorage();
 
     EventBus.emit('build:confirmed', placement);
+    EventBus.emit('build:preview-cleared', { type: this.selectedBuilding });
     return placement;
   }
 
@@ -285,6 +313,12 @@ export default class BuildingManager {
 
   togglePlacementsVisible() {
     this.showPlacements = !this.showPlacements;
+    EventBus.emit('build:placements-visibility-changed', this.showPlacements);
+    return this.showPlacements;
+  }
+
+  setPlacementsVisible(visible) {
+    this.showPlacements = Boolean(visible);
     EventBus.emit('build:placements-visibility-changed', this.showPlacements);
     return this.showPlacements;
   }

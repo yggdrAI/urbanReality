@@ -14,7 +14,7 @@ import LayerRegistry from '../layers/LayerRegistry';
 import PredictionEngine from '../engines/PredictionEngine';
 import SatelliteEngine from '../engines/SatelliteEngine';
 import PlanningEngine from '../engines/PlanningEngine';
-import BuildEngine from '../engines/BuildEngine';
+import BuildingManager from '../core/building/BuildingManager';
 import AIAssistant from '../engines/AIAssistant';
 import MapEngine from '../engines/MapEngine';
 
@@ -23,6 +23,18 @@ import PredictionLayerPlugin from '../layers/PredictionLayerPlugin';
 import NDVILayerPlugin from '../layers/NDVILayerPlugin';
 import PlanningLayerPlugin from '../layers/PlanningLayerPlugin';
 import BuildLayerPlugin from '../layers/BuildLayerPlugin';
+
+let buildEngineSingleton = null;
+
+function getBuildEngine() {
+  if (!buildEngineSingleton) {
+    buildEngineSingleton = new BuildingManager({
+      initialBudget: 1000000,
+      gridSize: 0.001,
+    });
+  }
+  return buildEngineSingleton;
+}
 
 function waitForStyleReady(map, timeoutMs = 12000) {
   if (!map) {
@@ -107,7 +119,7 @@ export default function useUrbanIntelligence() {
       const predictionEngine = PredictionEngine;
       const satelliteEngine = SatelliteEngine;
       const planningEngine = PlanningEngine;
-      const buildEngine = BuildEngine;
+      const buildEngine = getBuildEngine();
       const aiAssistant = AIAssistant;
 
       // Initialize engines
@@ -206,6 +218,12 @@ export default function useUrbanIntelligence() {
       EventBus.on('build:confirmed', onBuildConfirmed);
       listeners.push(() => EventBus.off('build:confirmed', onBuildConfirmed));
 
+      // Seed map layer with persisted placements on startup.
+      const initialPlacements = buildEngine.getPlacements?.() || [];
+      for (const placement of initialPlacements) {
+        buildLayer?.addPlacement?.(placement);
+      }
+
       const onBuildRemoved = (data) => {
         try {
           console.log('[Event] build:removed');
@@ -241,6 +259,16 @@ export default function useUrbanIntelligence() {
       };
       EventBus.on('build:preview-cleared', onBuildPreviewCleared);
       listeners.push(() => EventBus.off('build:preview-cleared', onBuildPreviewCleared));
+
+      const onPlacementsVisibilityChanged = (visible) => {
+        try {
+          buildLayer?.toggle?.(map, Boolean(visible));
+        } catch (e) {
+          console.warn('[Build Layer] Toggle visibility failed:', e.message);
+        }
+      };
+      EventBus.on('build:placements-visibility-changed', onPlacementsVisibilityChanged);
+      listeners.push(() => EventBus.off('build:placements-visibility-changed', onPlacementsVisibilityChanged));
 
       // Build → AI re-analysis
       const onBuildChanged = () => {

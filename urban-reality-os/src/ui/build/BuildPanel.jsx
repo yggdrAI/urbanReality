@@ -73,6 +73,7 @@ export default function BuildPanel({ buildEngine }) {
   } = useBuildStore();
 
   const [invalidPulse, setInvalidPulse] = useState(false);
+  const [budgetFlash, setBudgetFlash] = useState(false);
   const budgetDisplay = useBudgetTween(budget);
   const panelRef = useRef(null);
 
@@ -91,6 +92,9 @@ export default function BuildPanel({ buildEngine }) {
       EventBus.on('build:preview-cleared', () => {
         setPreview(null);
         setCurrentStep(selectedBuilding ? 2 : 1);
+      }),
+      EventBus.on('build:preview-cancelled', () => {
+        setIsPlacing(false);
       }),
       EventBus.on('build:confirmed', (placement) => {
         addPlacedBuilding(placement);
@@ -111,10 +115,21 @@ export default function BuildPanel({ buildEngine }) {
       EventBus.on('build:placement-invalid', ({ reason }) => {
         setInvalidPulse(true);
         window.setTimeout(() => setInvalidPulse(false), 320);
+
+        const reasonToMessage = {
+          INSUFFICIENT_BUDGET: 'Insufficient budget',
+          COLLISION: 'Placement overlaps an existing building',
+          OUT_OF_BOUNDS: 'Placement is out of bounds',
+          INVALID_TERRAIN: 'Placement terrain is invalid',
+        };
+
         if (reason === 'INSUFFICIENT_BUDGET') {
-          setNotification('Insufficient budget');
-          playBeep(170, 0.12);
+          setBudgetFlash(true);
+          window.setTimeout(() => setBudgetFlash(false), 420);
         }
+
+        setNotification(reasonToMessage[reason] || 'Invalid placement');
+        playBeep(170, 0.12);
       }),
       EventBus.on('build:error', (payload) => {
         setNotification(payload?.message || 'Build action failed');
@@ -131,6 +146,7 @@ export default function BuildPanel({ buildEngine }) {
     selectedBuilding,
     setBudget,
     setCurrentStep,
+    setIsPlacing,
     setNotification,
     setPlacedBuildings,
     setPreview,
@@ -151,6 +167,7 @@ export default function BuildPanel({ buildEngine }) {
 
   const handleCancel = () => {
     buildEngine?.cancelPreview();
+    setIsPlacing(false);
     setCurrentStep(selectedBuilding ? 2 : 1);
   };
 
@@ -170,7 +187,7 @@ export default function BuildPanel({ buildEngine }) {
   const handleTogglePlacements = () => {
     const next = !showPlacements;
     setShowPlacements(next);
-    buildEngine?.togglePlacementsVisible?.();
+    buildEngine?.setPlacementsVisible?.(next);
   };
 
   return (
@@ -179,7 +196,7 @@ export default function BuildPanel({ buildEngine }) {
 
       <header className="build-header">
         <h3>Build Mode</h3>
-        <div className="budget-chip">
+        <div className={`budget-chip ${budgetFlash ? 'flash-error' : ''}`}>
           <span>Budget</span>
           <strong>${budgetDisplay.toLocaleString()}</strong>
         </div>
