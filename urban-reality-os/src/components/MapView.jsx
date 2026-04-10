@@ -53,7 +53,6 @@ import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts';
 import useUrbanIntelligence from '../hooks/useUrbanIntelligence';
 import useAdaptiveLoadManager from '../hooks/useAdaptiveLoadManager';
 import useRenderProfiler from '../hooks/useRenderProfiler';
-import IntroScene from './intro/IntroScene';
 
 // Engines
 import MapEngine from '../engines/MapEngine';
@@ -175,7 +174,6 @@ export default function MapView() {
 
   const [draftName, setDraftName] = useState('');
   const [draftType, setDraftType] = useState('custom');
-  const [introComplete, setIntroComplete] = useState(false);
 
   // ── NASA EONET state ──
   const [nasaEvent, setNasaEvent] = useState(null);
@@ -338,12 +336,6 @@ export default function MapView() {
   // ── Render ──
   return (
     <>
-      <AnimatePresence mode="wait">
-        {!introComplete && (
-          <IntroScene onComplete={() => setIntroComplete(true)} />
-        )}
-      </AnimatePresence>
-
       {/* ── MAP CANVAS (bottom layer) — 🔥 CSS containment prevents layout thrashing ── */}
       <div ref={mapContainerRef} style={{
         width: '100%', height: '100%', position: 'fixed', top: 0, left: 0,

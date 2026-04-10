@@ -560,6 +560,7 @@ Provide a comprehensive explanation of why this insight matters and what the exp
   suggestDrainageInterventions(cityState = {}) {
     const floodRisk = Number(cityState?.drainage?.floodRisk) || 0;
     const blockedEdges = Number(cityState?.drainage?.blockedEdges) || 0;
+    const standingWater = Number(cityState?.flood?.depth ?? cityState?.water?.depth ?? cityState?.terrainFlood?.depth ?? 0) || 0;
     const upstreamSuggestions = Array.isArray(cityState?.drainage?.suggestions) ? cityState.drainage.suggestions : [];
 
     const interventions = [];
@@ -575,6 +576,13 @@ Provide a comprehensive explanation of why this insight matters and what the exp
         type: 'traffic-drain-coupling',
         priority: 88,
         action: `Mitigate flooding on ${blockedEdges} road edges with roadside drains and raised shoulders`,
+      });
+    }
+    if (standingWater > 0.25) {
+      interventions.push({
+        type: 'surface-water-removal',
+        priority: 90,
+        action: 'Add curb cuts, low-point capture basins, and permeable shoulders to clear standing water from road surfaces',
       });
     }
 

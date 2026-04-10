@@ -6,6 +6,7 @@ import BaseLayerPlugin from '../BaseLayerPlugin';
 import { terrainEngine } from '../../engines/TerrainEngine';
 import FrameController from '../../core/FrameController';
 import useMapStore from '../../store/useMapStore';
+import WaterSurfaceRenderer from '../../renderers/WaterSurfaceRenderer';
 
 export default class TerrainFloodPlugin extends BaseLayerPlugin {
   constructor() {
@@ -21,6 +22,8 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
     this._unsubStore = null;
     this._liveParams = { rainIntensityMmHr: 50, waterLevel: 1.0, quality: 'medium', perfMode: 'balanced' };
     this._lastParamDigest = '';
+    this._simulationBounds = null;
+    this._waterRenderer = new WaterSurfaceRenderer();
   }
 
   /**
@@ -53,6 +56,7 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
             };
           }
           this.floodData = { type: 'FeatureCollection', features };
+          this._waterRenderer?.setFloodData(this.floodData, this._simulationBounds);
           // Actual setData is done on our FrameController cadence to avoid main-thread spikes.
         };
       }
@@ -107,6 +111,10 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
         layout: { visibility: data?.visible ? 'visible' : 'none' }
       });
 
+      if (!map.getLayer('terrain-water-surface')) {
+        map.addLayer(this._waterRenderer.customLayer);
+      }
+
       // Main-thread apply loop (throttled, FPS-aware)
       this._currentMap = map;
       if (this._taskId === null) {
@@ -126,6 +134,8 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
       }
 
       this._bindStoreFeed();
+      this._waterRenderer?.setVisible(!!data?.visible);
+      this._waterRenderer?.setYear(useMapStore.getState().year);
       this.initialized = true;
     } catch (err) {
       console.error('[TerrainFloodPlugin] init error:', err);
@@ -153,6 +163,8 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
       const waterLevel = clamp(0.8 + (simFlood / 100) * 1.6, 0.3, 3.0);
 
       this._liveParams = { rainIntensityMmHr, waterLevel, quality, perfMode };
+      this._waterRenderer?.setRainfall(rainIntensityMmHr, waterLevel);
+      this._waterRenderer?.setYear(year);
     });
   }
 
@@ -179,6 +191,10 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
     const east = center[0] + spanLng / 2;
     const south = center[1] - spanLat / 2;
     const north = center[1] + spanLat / 2;
+    this._simulationBounds = { west, east, south, north };
+    this._waterRenderer?.setBounds(this._simulationBounds);
+    this._waterRenderer?.setVisible(true);
+    this._waterRenderer?.resetSimulation();
 
     // Resolution: adaptive grid. Keep <= ~64x64 to avoid spikes.
     const target = perfMode === 'low' ? 36 : quality === 'ultra' ? 64 : quality === 'high' ? 56 : quality === 'low' ? 40 : 48;
@@ -243,12 +259,18 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
     }, stepInterval, 'terrain-flood-step', 'normal');
   }
 
+  toggle(map, visible) {
+    super.toggle(map, visible);
+    this._waterRenderer?.setVisible(!!visible);
+  }
+
   /**
    * Stop the flood simulation.
    */
   stopSimulation(map) {
     this._running = false;
     this.floodData = { type: 'FeatureCollection', features: [] };
+    this._waterRenderer?.resetSimulation();
     try {
       map?.getSource('flood-zones')?.setData(this.floodData);
     } catch (e) {
@@ -281,6 +303,11 @@ export default class TerrainFloodPlugin extends BaseLayerPlugin {
       this.worker.terminate();
       this.worker = null;
     }
+    if (map?.getLayer('terrain-water-surface')) {
+      try { map.removeLayer('terrain-water-surface'); } catch (_) {}
+    }
+    this._waterRenderer?.destroy();
+    this._waterRenderer = null;
     super.destroy(map);
   }
 }
