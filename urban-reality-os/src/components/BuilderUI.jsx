@@ -4,6 +4,7 @@
 
 import React, { useState, useCallback } from 'react';
 import styles from './BuilderUI.module.css';
+import useBudgetStore from '../state/useBudgetStore';
 
 /**
  * BuildMode UI Component
@@ -13,9 +14,9 @@ export function BuilderUI({ buildEngine, onBudgetChanged, onPlacementConfirmed }
   const [selectedType, setSelectedType] = useState('road');
   const [previewActive, setPreviewActive] = useState(false);
   const [previewData, setPreviewData] = useState(null);
-  const [budget, setBudget] = useState(buildEngine?.getBudget() || 1000000);
   const [placements, setPlacements] = useState([]);
   const [showHistory, setShowHistory] = useState(false);
+  const budget = useBudgetStore((s) => s.value);
 
   const buildingTypes = [
     { id: 'road', label: '🛣️ Road', icon: '🛣️', cost: 'Dynamic' },
@@ -57,7 +58,6 @@ export function BuilderUI({ buildEngine, onBudgetChanged, onPlacementConfirmed }
     try {
       const placement = await buildEngine.confirmPlacement(previewData.id);
       setPlacements([...placements, placement]);
-      setBudget(buildEngine.getBudget());
       setPreviewData(null);
       setPreviewActive(false);
 
@@ -81,7 +81,6 @@ export function BuilderUI({ buildEngine, onBudgetChanged, onPlacementConfirmed }
     try {
       await buildEngine.undo();
       setPlacements(placements.slice(0, -1));
-      setBudget(buildEngine.getBudget());
     } catch (error) {
       console.error('Undo error:', error);
     }

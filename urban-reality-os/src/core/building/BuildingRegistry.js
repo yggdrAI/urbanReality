@@ -2,9 +2,11 @@ export const BUILDINGS = {
   road: {
     id: 'road',
     name: 'Road',
-    cost: 12000,
+    cost: 4000,
+    costPerTile: 4000,
     model: 'road.glb',
-    footprint: [3, 1],
+    width: 1,
+    footprint: [1, 1],
     color: '#6B7280',
     category: 'infrastructure',
     impact: { mobility: 8, floodRisk: 1, heat: 1, greenery: -1 },

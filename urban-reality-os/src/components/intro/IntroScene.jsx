@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky';
 
@@ -43,11 +43,31 @@ export default function IntroScene({ onComplete }) {
     'SIMULATION ONLINE',
   ];
 
-  // 🔥 SKIP BUTTON HANDLER
-  const handleSkip = () => {
+  // Keep skip behavior centralized for both button and keyboard shortcut.
+  const handleSkip = useCallback(() => {
+    if (stoppedRef.current) return;
     stoppedRef.current = true;
     onComplete?.();
-  };
+  }, [onComplete]);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.repeat) return;
+      const key = String(event.key || '').toLowerCase();
+      if (key !== 's') return;
+
+      const target = event.target;
+      const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+      const isTypingTarget = tag === 'input' || tag === 'textarea' || target?.isContentEditable;
+      if (isTypingTarget) return;
+
+      event.preventDefault();
+      handleSkip();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleSkip]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -385,6 +405,9 @@ export default function IntroScene({ onComplete }) {
       {/* 🔥 SKIP BUTTON (production version) */}
       <button
         onClick={handleSkip}
+        type="button"
+        aria-label="Skip intro"
+        title="Skip intro (S)"
         style={{
           position: 'absolute',
           bottom: 20,
@@ -395,7 +418,7 @@ export default function IntroScene({ onComplete }) {
           border: '1px solid rgba(255,255,255,0.15)',
           color: '#fff',
           padding: '8px 14px',
-          fontSize: '11px',
+          fontSize: '12px',
           letterSpacing: '2px',
           borderRadius: '4px',
           cursor: 'pointer',
@@ -413,7 +436,7 @@ export default function IntroScene({ onComplete }) {
           e.target.style.borderColor = 'rgba(255,255,255,0.15)';
         }}
       >
-        SKIP
+        SKIP (S)
       </button>
     </div>
   );

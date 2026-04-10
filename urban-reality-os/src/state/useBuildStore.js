@@ -4,7 +4,6 @@ const useBuildStore = create((set) => ({
   step: 'select',
   selectedBuilding: null,
   isPlacing: false,
-  budget: 1000000,
   placedBuildings: [],
   preview: {
     position: null,
@@ -21,7 +20,6 @@ const useBuildStore = create((set) => ({
     isPlacing,
     step: isPlacing ? (state.preview?.position ? 'place' : 'position') : (state.selectedBuilding ? 'position' : 'select'),
   })),
-  setBudget: (budget) => set({ budget }),
   setPlacedBuildings: (placedBuildings) => set({ placedBuildings }),
   addPlacedBuilding: (building) => set((state) => ({ placedBuildings: [...state.placedBuildings, building] })),
   removePlacedBuilding: (id) => set((state) => ({ placedBuildings: state.placedBuildings.filter((item) => item.id !== id) })),
@@ -43,7 +41,6 @@ const useBuildStore = create((set) => ({
 
     return {
       preview: normalized,
-      step: normalized.position ? 'place' : (state.selectedBuilding ? 'position' : 'select'),
     };
   }),
   setRotation: (rotation) => set({ rotation }),

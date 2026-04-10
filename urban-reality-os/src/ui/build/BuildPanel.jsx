@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import EventBus from '../../core/EventBus';
 import { BUILDING_LIST } from '../../core/building/BuildingRegistry';
 import useBuildStore from '../../state/useBuildStore';
+import useBudgetStore from '../../state/useBudgetStore';
 import useMapStore from '../../store/useMapStore';
 import BuildingCard from './BuildingCard';
 import PlacementPreview from './PlacementPreview';
@@ -55,13 +56,11 @@ export default function BuildPanel({ buildEngine }) {
     step,
     selectedBuilding,
     isPlacing,
-    budget,
     placedBuildings,
     preview,
     showPlacements,
     setSelectedBuilding,
     setIsPlacing,
-    setBudget,
     setPlacedBuildings,
     addPlacedBuilding,
     removePlacedBuilding,
@@ -71,32 +70,96 @@ export default function BuildPanel({ buildEngine }) {
     setStep,
     resetPlacement,
   } = useBuildStore();
+  const budget = useBudgetStore((s) => s.value);
 
   const [invalidPulse, setInvalidPulse] = useState(false);
   const [budgetFlash, setBudgetFlash] = useState(false);
   const [impact, setImpact] = useState(null);
   const budgetDisplay = useBudgetTween(budget);
   const panelRef = useRef(null);
+  const syncLoopRef = useRef(0);
+  const lastPreviewRef = useRef(preview);
+
+  // Real-time sync loop: keep state fresh during placement operations.
+  useEffect(() => {
+    if (!buildEngine || !isPlacing) return;
+
+    const syncState = () => {
+      const currentPreview = buildEngine.preview;
+      const currentPlacements = buildEngine.getPlacements?.() || [];
+
+      // Preview changed: sync to store immediately.
+      const previewChanged = currentPreview
+        ? (!lastPreviewRef.current || JSON.stringify(lastPreviewRef.current) !== JSON.stringify(currentPreview))
+        : lastPreviewRef.current;
+
+      if (previewChanged) {
+        lastPreviewRef.current = currentPreview;
+        setPreview(currentPreview);
+      }
+
+      // Placements diverged: re-sync from engine.
+      if (currentPlacements.length !== placedBuildings.length) {
+        setPlacedBuildings(currentPlacements);
+      }
+    };
+
+    // Start continuous sync loop.
+    syncLoopRef.current = requestAnimationFrame(() => {
+      const loop = () => {
+        syncState();
+        syncLoopRef.current = requestAnimationFrame(loop);
+      };
+      loop();
+    });
+
+    return () => {
+      if (syncLoopRef.current) {
+        cancelAnimationFrame(syncLoopRef.current);
+        syncLoopRef.current = 0;
+      }
+    };
+  }, [buildEngine, isPlacing, placedBuildings.length, setPlacedBuildings, setPreview]);
 
   useEffect(() => {
     if (!buildEngine) return;
-    setBudget(buildEngine.getBudget());
-    setPlacedBuildings(buildEngine.getPlacements());
-  }, [buildEngine, setBudget, setPlacedBuildings]);
+    // Ensure build mode is OFF by default on startup/reload.
+    buildEngine.cancelPreview?.();
+    resetPlacement();
+    setPlacedBuildings(buildEngine.getPlacements?.() || []);
+  }, [buildEngine, resetPlacement, setPlacedBuildings]);
 
   useEffect(() => {
     const unsubscribers = [
       EventBus.on('build:preview', (data) => {
         setPreview(data);
-        setStep('place');
+
+        const previewValid = Boolean(data?.isValid ?? data?.valid);
+        const isRoad = (selectedBuilding === 'road') || data?.type === 'road';
+        const isFirstRoadClick = isRoad && data?.dragState === 'ready';
+
+        if (isFirstRoadClick) {
+          // First road click arms dragging, but user is still positioning.
+          setStep('position');
+          return;
+        }
+
+        if (previewValid) {
+          setStep('place');
+        } else {
+          setStep(selectedBuilding ? 'position' : 'select');
+        }
       }),
-      EventBus.on('build:preview-cleared', () => {
+      EventBus.on('build:preview-cleared', (payload) => {
+        if (payload?.source && payload.source !== 'building-manager') return;
+        if (!payload?.source && payload?.type === undefined) return;
         setPreview(null);
-        setStep(selectedBuilding ? 'position' : 'select');
+        setStep('select');
       }),
-      EventBus.on('build:preview-cancelled', () => {
-        setIsPlacing(false);
-        setStep(selectedBuilding ? 'position' : 'select');
+      EventBus.on('build:preview-cancelled', (payload) => {
+        if (payload?.source && payload.source !== 'building-manager') return;
+        if (!payload?.source && payload?.type === undefined) return;
+        resetPlacement();
       }),
       EventBus.on('build:confirmed', (placement) => {
         addPlacedBuilding(placement);
@@ -110,12 +173,7 @@ export default function BuildPanel({ buildEngine }) {
         removePlacedBuilding(placement.id);
       }),
       EventBus.on('build:hydrated', (payload) => {
-        setBudget(payload.budget);
         setPlacedBuildings(payload.placements || []);
-      }),
-      EventBus.on('build:budget-changed', (nextBudget) => {
-        const numericBudget = typeof nextBudget === 'number' ? nextBudget : nextBudget?.budget;
-        setBudget(Number.isFinite(numericBudget) ? numericBudget : 0);
       }),
       EventBus.on('build:impact-changed', (nextImpact) => {
         setImpact(nextImpact || null);
@@ -127,8 +185,13 @@ export default function BuildPanel({ buildEngine }) {
         const reasonToMessage = {
           INSUFFICIENT_BUDGET: 'Insufficient budget',
           COLLISION: 'Placement overlaps an existing building',
+          TOO_CLOSE_TO_BUILDING: 'Too close to building',
           OUT_OF_BOUNDS: 'Placement is out of bounds',
           INVALID_TERRAIN: 'Placement terrain is invalid',
+          INVALID_RAILWAY_CROSSING: 'Invalid: Railway Crossing',
+          INVALID_WATER_CROSSING: 'Invalid: Water Crossing',
+          INVALID_BUILDING_OVERLAP: 'Invalid: Building Overlap',
+          RESTRICTED_ZONE: 'Invalid: Restricted Zone',
         };
 
         if (reason === 'INSUFFICIENT_BUDGET') {
@@ -152,13 +215,12 @@ export default function BuildPanel({ buildEngine }) {
     addPlacedBuilding,
     removePlacedBuilding,
     selectedBuilding,
-    setBudget,
-    setIsPlacing,
     setNotification,
     setPlacedBuildings,
     setPreview,
     setSelectedBuilding,
     setStep,
+    resetPlacement,
   ]);
 
   const selectedDefinition = useMemo(
@@ -214,7 +276,14 @@ export default function BuildPanel({ buildEngine }) {
 
   const previewMessage = useMemo(() => {
     if (!selectedBuilding) return 'Select a building to start placement';
+    if (selectedBuilding === 'road') {
+      if (!preview?.position) return 'Click to start, drag to extend';
+      if (!preview.valid) return preview?.contextMessage || 'Invalid road segment';
+      if (preview?.contextMessage) return preview.contextMessage;
+      return 'Click to start, drag to extend, click again to build';
+    }
     if (!preview?.position) return 'Move cursor to position';
+    if (preview?.contextMessage) return preview.contextMessage;
     if (!preview.valid) return 'Invalid location';
     return 'Click to place';
   }, [preview?.position, preview?.valid, selectedBuilding]);
@@ -262,8 +331,12 @@ export default function BuildPanel({ buildEngine }) {
       {selectedDefinition && (
         <div className="selected-readout">
           <span>{selectedDefinition.name}</span>
-          <span>{selectedDefinition.footprint[0]}x{selectedDefinition.footprint[1]} tiles</span>
-          <span>${selectedDefinition.cost.toLocaleString()}</span>
+          {selectedDefinition.id === 'road'
+            ? <span>Length: {Math.max(1, preview?.lengthTiles || 1)} tiles</span>
+            : <span>{selectedDefinition.footprint[0]}x{selectedDefinition.footprint[1]} tiles</span>}
+          {selectedDefinition.id === 'road'
+            ? <span>${(Math.max(1, preview?.lengthTiles || 1) * (selectedDefinition.costPerTile || selectedDefinition.cost)).toLocaleString()}</span>
+            : <span>${selectedDefinition.cost.toLocaleString()}</span>}
         </div>
       )}
 
