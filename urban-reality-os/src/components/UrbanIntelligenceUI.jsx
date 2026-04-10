@@ -13,6 +13,29 @@ import PredictionViewer from './PredictionViewer';
 import styles from './UrbanIntelligenceUI.module.css';
 import EventBus from '../core/EventBus';
 import useBudgetStore from '../state/useBudgetStore';
+import useMapStore from '../store/useMapStore';
+
+function mapTrafficSnapshot(snapshot) {
+  const metrics = snapshot?.metrics || {};
+  const edges = snapshot?.graph?.edges || [];
+  const vehicles = snapshot?.vehicles || [];
+  const congestedEdges = edges.filter((edge) => (edge?.trafficLoad || 0) > 0.7).length;
+
+  return {
+    vehicles: vehicles.length,
+    edges: edges.length,
+    congestion: Number(metrics.congestion) || 0,
+    averageSpeedKph: Number(metrics.averageSpeedKph) || ((Number(metrics.averageSpeed) || 0) * 3.6),
+    vehicleDensity: Number(metrics.vehicleDensity) || 0,
+    congestedEdges,
+    dataHealth: {
+      status: metrics?.dataHealth?.status || 'warn',
+      message: metrics?.dataHealth?.message || 'Traffic data health unknown',
+      mapEdges: Number(metrics?.dataHealth?.mapEdges) || 0,
+      customEdges: Number(metrics?.dataHealth?.customEdges) || 0,
+    },
+  };
+}
 
 function useAnimatedBudget(target) {
   const [value, setValue] = useState(target);
@@ -49,7 +72,8 @@ export default function UrbanIntelligenceUI({
   initError,
   onPanelChange,
 }) {
-  const { buildEngine, aiAssistant, predictionEngine } = engines || {};
+  const { buildEngine, aiAssistant, predictionEngine, trafficEngine } = engines || {};
+  const trafficLayerEnabled = useMapStore((s) => Boolean(s.layers?.traffic));
 
   // ═══════════════════════════════════════════════════════════
   // Safety Check
@@ -79,6 +103,21 @@ export default function UrbanIntelligenceUI({
   const animatedBudget = useAnimatedBudget(budget);
   const [insights, setInsights] = useState([]);
   const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [trafficDebug, setTrafficDebug] = useState({
+    vehicles: 0,
+    edges: 0,
+    congestion: 0,
+    averageSpeedKph: 0,
+    vehicleDensity: 0,
+    congestedEdges: 0,
+    dataHealth: {
+      status: 'warn',
+      message: 'Traffic data health unknown',
+      mapEdges: 0,
+      customEdges: 0,
+    },
+  });
+  const [trafficDebugOpen, setTrafficDebugOpen] = useState(false);
 
   // ═══════════════════════════════════════════════════════════
   // Event Listeners
@@ -102,6 +141,38 @@ export default function UrbanIntelligenceUI({
       EventBus.off('assistant:analysis-start', onAnalysisStart);
     };
   }, []);
+
+  useEffect(() => {
+    if (!trafficEngine) return undefined;
+
+    const updateFromEngine = () => {
+      try {
+        const snapshot = trafficEngine.getTrafficSnapshot?.();
+        if (snapshot) setTrafficDebug(mapTrafficSnapshot(snapshot));
+      } catch (_) {
+        // Keep UI resilient if engine is temporarily unavailable.
+      }
+    };
+
+    const onTrafficUpdated = (snapshot) => {
+      setTrafficDebug(mapTrafficSnapshot(snapshot));
+    };
+
+    EventBus.on('traffic:updated', onTrafficUpdated);
+    updateFromEngine();
+    const intervalId = window.setInterval(updateFromEngine, 1000);
+
+    return () => {
+      EventBus.off('traffic:updated', onTrafficUpdated);
+      window.clearInterval(intervalId);
+    };
+  }, [trafficEngine]);
+
+  useEffect(() => {
+    if (!trafficLayerEnabled) {
+      setTrafficDebugOpen(false);
+    }
+  }, [trafficLayerEnabled]);
 
   // ═══════════════════════════════════════════════════════════
   // Callbacks
@@ -252,6 +323,51 @@ export default function UrbanIntelligenceUI({
           {activePanel === 'insights' && '💡'}
           {activePanel === 'predictions' && '🔮'}
         </motion.div>
+      )}
+
+      {trafficEngine && trafficLayerEnabled && (
+        <button
+          type="button"
+          className={styles.trafficDebugToggle}
+          onClick={() => setTrafficDebugOpen((prev) => !prev)}
+          title={trafficDebugOpen ? 'Hide traffic debug' : 'Show traffic debug'}
+        >
+          {trafficDebugOpen ? 'Hide Traffic Debug' : 'Show Traffic Debug'}
+        </button>
+      )}
+
+      {trafficEngine && trafficLayerEnabled && trafficDebugOpen && (
+        <div className={styles.trafficDebugCard}>
+          <div className={styles.trafficDebugTitle}>Traffic Debug</div>
+          <div className={styles.trafficHealthRow}>
+            <span
+              className={`${styles.trafficHealthDot} ${
+                trafficDebug.dataHealth.status === 'good'
+                  ? styles.healthGood
+                  : trafficDebug.dataHealth.status === 'error'
+                    ? styles.healthError
+                    : styles.healthWarn
+              }`}
+            />
+            <span>{trafficDebug.dataHealth.message}</span>
+          </div>
+          <div className={styles.trafficDebugGrid}>
+            <span>Vehicles</span>
+            <strong>{trafficDebug.vehicles}</strong>
+            <span>Road Edges</span>
+            <strong>{trafficDebug.edges}</strong>
+            <span>Map / Build</span>
+            <strong>{trafficDebug.dataHealth.mapEdges} / {trafficDebug.dataHealth.customEdges}</strong>
+            <span>Congestion</span>
+            <strong>{(trafficDebug.congestion * 100).toFixed(1)}%</strong>
+            <span>Avg Speed</span>
+            <strong>{trafficDebug.averageSpeedKph.toFixed(1)} km/h</strong>
+            <span>Density</span>
+            <strong>{trafficDebug.vehicleDensity.toFixed(2)}</strong>
+            <span>Hot Edges</span>
+            <strong>{trafficDebug.congestedEdges}</strong>
+          </div>
+        </div>
       )}
     </div>
   );

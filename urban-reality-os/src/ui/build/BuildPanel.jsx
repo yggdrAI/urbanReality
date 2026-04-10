@@ -125,9 +125,11 @@ export default function BuildPanel({ buildEngine }) {
     if (!buildEngine) return;
     // Ensure build mode is OFF by default on startup/reload.
     buildEngine.cancelPreview?.();
+    buildEngine.setPlacementsVisible?.(false);
+    setShowPlacements(false);
     resetPlacement();
     setPlacedBuildings(buildEngine.getPlacements?.() || []);
-  }, [buildEngine, resetPlacement, setPlacedBuildings]);
+  }, [buildEngine, resetPlacement, setPlacedBuildings, setShowPlacements]);
 
   useEffect(() => {
     const unsubscribers = [

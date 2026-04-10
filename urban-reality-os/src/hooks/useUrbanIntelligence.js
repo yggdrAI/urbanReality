@@ -17,6 +17,8 @@ import PlanningEngine from '../engines/PlanningEngine';
 import BuildingManager from '../core/building/BuildingManager';
 import AIAssistant from '../engines/AIAssistant';
 import MapEngine from '../engines/MapEngine';
+import TrafficSimulationEngine from '../engines/TrafficSimulationEngine';
+import LayerEngine from '../engines/LayerEngine';
 
 // Layer Plugins
 import PredictionLayerPlugin from '../layers/PredictionLayerPlugin';
@@ -121,6 +123,7 @@ export default function useUrbanIntelligence() {
       const planningEngine = PlanningEngine;
       const buildEngine = getBuildEngine();
       const aiAssistant = AIAssistant;
+      const trafficEngine = TrafficSimulationEngine;
 
       // Initialize engines
       if (predictionEngine.initialize) {
@@ -132,6 +135,7 @@ export default function useUrbanIntelligence() {
       if (planningEngine.initialize) {
         await planningEngine.initialize();
       }
+      trafficEngine.initialize({ map: mapEngine.getMap?.(), buildEngine });
 
       console.log('[Engines] All 5 engines initialized');
 
@@ -162,6 +166,10 @@ export default function useUrbanIntelligence() {
       ndviLayer.init(map);
       planningLayer.init(map);
       buildLayer.init(map);
+      buildLayer.setPlacementsVisibility?.(false);
+      buildEngine.setPlacementsVisible?.(false);
+
+      const trafficLayer = LayerEngine.getPlugin?.('traffic');
 
       console.log('[Layers] All 4 layer plugins registered');
 
@@ -218,6 +226,16 @@ export default function useUrbanIntelligence() {
       EventBus.on('build:confirmed', onBuildConfirmed);
       listeners.push(() => EventBus.off('build:confirmed', onBuildConfirmed));
 
+      const onTrafficUpdated = (snapshot) => {
+        try {
+          trafficLayer?.updateSimulation?.(map, snapshot);
+        } catch (e) {
+          console.warn('[Traffic Layer] Simulation update failed:', e.message);
+        }
+      };
+      EventBus.on('traffic:updated', onTrafficUpdated);
+      listeners.push(() => EventBus.off('traffic:updated', onTrafficUpdated));
+
       // Seed map layer with persisted placements on startup.
       const initialPlacements = buildEngine.getPlacements?.() || [];
       for (const placement of initialPlacements) {
@@ -263,7 +281,7 @@ export default function useUrbanIntelligence() {
 
       const onPlacementsVisibilityChanged = (visible) => {
         try {
-          buildLayer?.toggle?.(map, Boolean(visible));
+          buildLayer?.setPlacementsVisibility?.(Boolean(visible));
         } catch (e) {
           console.warn('[Build Layer] Toggle visibility failed:', e.message);
         }
@@ -282,6 +300,10 @@ export default function useUrbanIntelligence() {
             flood: { risk: 0.4 },
             heat: { index: 72 },
             green: { coverage: 0.3 },
+            traffic: {
+              ...(trafficEngine.getTrafficSnapshot?.().metrics || {}),
+              edges: trafficEngine.getTrafficSnapshot?.().graph?.edges || [],
+            },
           };
           aiAssistant?.analyzeCity?.(cityState).then(insights => {
             console.log('[AI] Analysis complete:', insights.length, 'insights');
@@ -306,6 +328,10 @@ export default function useUrbanIntelligence() {
         flood: { risk: 0.3 },
         heat: { index: 68 },
         green: { coverage: 0.35 },
+        traffic: {
+          ...(trafficEngine.getTrafficSnapshot?.().metrics || {}),
+          edges: trafficEngine.getTrafficSnapshot?.().graph?.edges || [],
+        },
       };
 
       try {
@@ -324,6 +350,7 @@ export default function useUrbanIntelligence() {
         planningEngine,
         buildEngine,
         aiAssistant,
+        trafficEngine,
         layerRegistry,
         EventBus,
       };
@@ -337,6 +364,7 @@ export default function useUrbanIntelligence() {
         planningEngine,
         buildEngine,
         aiAssistant,
+        trafficEngine,
       };
 
       layersRef.current = {

@@ -22,3 +22,40 @@ export function getAlignment(segment) {
     rotation,
   };
 }
+
+export function placeBuildingNearRoad(roadSnap, offset = 0.002, preferPosition = null) {
+  if (!roadSnap?.a || !roadSnap?.b || !roadSnap?.point) {
+    return null;
+  }
+
+  const { direction, rotation } = getAlignment({ a: roadSnap.a, b: roadSnap.b });
+  const normal = {
+    x: -direction.z,
+    z: direction.x,
+  };
+
+  const point = {
+    x: Number(roadSnap.point.x) || 0,
+    z: Number(roadSnap.point.z) || 0,
+  };
+
+  let side = 1;
+  if (preferPosition && Number.isFinite(preferPosition.x) && Number.isFinite(preferPosition.z)) {
+    const toCursor = {
+      x: preferPosition.x - point.x,
+      z: preferPosition.z - point.z,
+    };
+    side = ((toCursor.x * normal.x) + (toCursor.z * normal.z)) >= 0 ? 1 : -1;
+  }
+
+  return {
+    position: {
+      x: point.x + (normal.x * offset * side),
+      z: point.z + (normal.z * offset * side),
+    },
+    rotation,
+    direction,
+    normal,
+    side,
+  };
+}

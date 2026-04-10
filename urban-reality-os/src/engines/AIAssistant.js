@@ -443,6 +443,13 @@ Provide a comprehensive explanation of why this insight matters and what the exp
    */
   async suggestBuildingPlacement(cityState = {}) {
     const suggestions = [];
+    const trafficEdges = Array.isArray(cityState?.traffic?.edges) ? cityState.traffic.edges : [];
+    const hotspots = trafficEdges
+      .filter((edge) => (edge?.trafficLoad || 0) > 0.72 && Array.isArray(edge?.source) && Array.isArray(edge?.target))
+      .slice(0, 3);
+    const underused = trafficEdges
+      .filter((edge) => (edge?.trafficLoad || 0) < 0.12 && Array.isArray(edge?.source) && Array.isArray(edge?.target))
+      .slice(0, 3);
 
     // Strategy 1: High-growth areas with low infrastructure
     if ((cityState.population?.growth || 0) > 0.02 && (cityState.infrastructure?.coverage || 0) < 0.7) {
@@ -466,16 +473,77 @@ Provide a comprehensive explanation of why this insight matters and what the exp
 
     // Strategy 3: Traffic hotspots needing transit
     if ((cityState.traffic?.congestion || 0) > 0.5) {
+      if (hotspots.length > 0) {
+        for (const edge of hotspots) {
+          const midLat = (edge.source[1] + edge.target[1]) / 2;
+          const midLng = (edge.source[0] + edge.target[0]) / 2;
+          suggestions.push({
+            lat: midLat,
+            lng: midLng,
+            reasoning: 'Major traffic corridor hotspot - suitable for transit hub, parallel road, or signal optimization',
+            score: 0.84,
+          });
+        }
+      } else {
+        suggestions.push({
+          lat: (cityState.bounds?.south || 28.5) + Math.random() * 0.4,
+          lng: (cityState.bounds?.center?.lng || 77) + Math.random() * 0.2,
+          reasoning: 'Major traffic intersection - suitable for transit hub or mobility hub development',
+          score: 0.78,
+        });
+      }
+    }
+
+    if (underused.length > 0) {
+      const edge = underused[0];
       suggestions.push({
-        lat: (cityState.bounds?.south || 28.5) + Math.random() * 0.4,
-        lng: (cityState.bounds?.center?.lng || 77) + Math.random() * 0.2,
-        reasoning: 'Major traffic intersection - suitable for transit hub or mobility hub development',
-        score: 0.78,
+        lat: (edge.source[1] + edge.target[1]) / 2,
+        lng: (edge.source[0] + edge.target[0]) / 2,
+        reasoning: 'Low-traffic corridor indicates underserved demand zone - consider adding local connector roads or mixed-use anchors',
+        score: 0.71,
       });
     }
 
     // Return top 3 sorted by score
     return suggestions.sort((a, b) => b.score - a.score).slice(0, 3);
+  }
+
+  suggestRoadInterventions(cityState = {}) {
+    const edges = Array.isArray(cityState?.traffic?.edges) ? cityState.traffic.edges : [];
+    if (edges.length === 0) return [];
+
+    const sortedByLoad = edges
+      .filter((edge) => Array.isArray(edge?.source) && Array.isArray(edge?.target))
+      .slice()
+      .sort((a, b) => (Number(b.trafficLoad) || 0) - (Number(a.trafficLoad) || 0));
+
+    const interventions = [];
+
+    const congested = sortedByLoad.filter((edge) => (edge.trafficLoad || 0) > 0.7).slice(0, 5);
+    for (const edge of congested) {
+      interventions.push({
+        type: 'decongest',
+        priority: 90,
+        from: edge.source,
+        to: edge.target,
+        reason: 'High congestion detected on primary corridor',
+        action: 'Suggest alternate parallel road and intersection signal balancing',
+      });
+    }
+
+    const sparse = sortedByLoad.filter((edge) => (edge.trafficLoad || 0) < 0.15).slice(-3);
+    for (const edge of sparse) {
+      interventions.push({
+        type: 'demand-gap',
+        priority: 70,
+        from: edge.source,
+        to: edge.target,
+        reason: 'Low traffic utilization indicates weak network connectivity',
+        action: 'Suggest feeder road and zoning uplift near low-traffic corridor',
+      });
+    }
+
+    return interventions;
   }
 
   /**
@@ -726,6 +794,12 @@ ${insight.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n')}
         heatIndex: cityState.heat?.index || 0,
         floodRisk: cityState.flood?.risk || 0,
         ndvi: cityState.ndvi?.mean || 0,
+      },
+      traffic: {
+        congestion: cityState.traffic?.congestion || 0,
+        averageSpeed: cityState.traffic?.averageSpeed || 0,
+        vehicleDensity: cityState.traffic?.vehicleDensity || 0,
+        networkEdges: Array.isArray(cityState.traffic?.edges) ? cityState.traffic.edges.length : 0,
       },
       accessibility: cityState.accessibility || 0,
       timestamp: Date.now(),

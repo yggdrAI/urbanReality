@@ -1,6 +1,11 @@
 import SnapEngine, { lngLatFromVec, vecFromLngLat } from './SnapEngine';
-import { getAlignment } from './AlignEngine';
-import { buildGraph, generateMissingRoads, planCity as planCityAI } from './CityPlannerAI';
+import { getAlignment, placeBuildingNearRoad } from './AlignEngine';
+import {
+  buildGraph,
+  generateMissingRoads,
+  planCity as planCityAI,
+  planCityWithTraffic as planCityWithTrafficAI,
+} from './CityPlannerAI';
 
 const DEFAULT_BOUNDS = {
   west: 60,
@@ -8,6 +13,34 @@ const DEFAULT_BOUNDS = {
   south: 5,
   north: 38,
 };
+
+const CURSOR_ROAD_LAYER_PRIORITY = ['road', 'road-primary', 'road-secondary'];
+
+export function computePlacement(mousePos, snapResult, gridSize = 0.001) {
+  if (snapResult?.point) {
+    const { rotation } = getAlignment(snapResult);
+    return {
+      position: {
+        x: Number(snapResult.point.x) || 0,
+        z: Number(snapResult.point.z) || 0,
+      },
+      rotation,
+      mode: 'snapped',
+    };
+  }
+
+  const x = Number(mousePos?.x) || 0;
+  const z = Number(mousePos?.z) || 0;
+  const safeGrid = Math.max(1e-6, Number(gridSize) || 0.001);
+  return {
+    position: {
+      x: Math.round(x / safeGrid) * safeGrid,
+      z: Math.round(z / safeGrid) * safeGrid,
+    },
+    rotation: 0,
+    mode: 'free',
+  };
+}
 
 export default class PlacementEngine {
   constructor(options = {}) {
@@ -25,6 +58,11 @@ export default class PlacementEngine {
       segments: [],
       spatialBuckets: new Map(),
       bucketSize: 0.01,
+    };
+    this._cursorRoadQueryCache = {
+      ts: 0,
+      key: '',
+      result: null,
     };
     this._snapEngine = new SnapEngine([], this.gridSize * 8);
   }
@@ -300,6 +338,62 @@ export default class PlacementEngine {
     return this._roadNetworkCache;
   }
 
+  _getAvailablePreferredRoadLayers(map) {
+    const styleLayers = map?.getStyle?.()?.layers;
+    if (!Array.isArray(styleLayers)) return [];
+    const ids = new Set(styleLayers.map((layer) => layer?.id).filter(Boolean));
+    return CURSOR_ROAD_LAYER_PRIORITY.filter((id) => ids.has(id));
+  }
+
+  _getRoadFeaturesAtPoint(position, map, fallbackLayerIds = []) {
+    if (!map?.queryRenderedFeatures || !map?.project) return [];
+
+    let point = null;
+    try {
+      point = map.project([position.lng, position.lat]);
+    } catch (_) {
+      point = null;
+    }
+    if (!point) return [];
+
+    const now = Date.now();
+    const cacheKey = `${Math.round(point.x / 3)}:${Math.round(point.y / 3)}`;
+    if (
+      this._cursorRoadQueryCache.key === cacheKey
+      && (now - this._cursorRoadQueryCache.ts) < 40
+    ) {
+      return this._cursorRoadQueryCache.result || [];
+    }
+
+    const preferredLayers = this._getAvailablePreferredRoadLayers(map);
+    let features = [];
+
+    // Mandatory first pass: explicit road layer lookup.
+    if (preferredLayers.length > 0) {
+      try {
+        features = map.queryRenderedFeatures(point, { layers: preferredLayers }) || [];
+      } catch (_) {
+        features = [];
+      }
+    }
+
+    if (!features.length && fallbackLayerIds.length > 0) {
+      try {
+        features = map.queryRenderedFeatures(point, { layers: fallbackLayerIds }) || [];
+      } catch (_) {
+        features = [];
+      }
+    }
+
+    this._cursorRoadQueryCache = {
+      ts: now,
+      key: cacheKey,
+      result: features,
+    };
+
+    return features;
+  }
+
   _projectPointOnSegment(point, segment) {
     const vx = segment.end.lng - segment.start.lng;
     const vy = segment.end.lat - segment.start.lat;
@@ -356,92 +450,78 @@ export default class PlacementEngine {
     }
 
     // First pass: query roads directly at cursor/map point for immediate map-aware snapping.
-    if (map?.queryRenderedFeatures && map?.project && cache.roadLayerIds?.length) {
-      let point = null;
-      try {
-        point = map.project([position.lng, position.lat]);
-      } catch (_) {
-        point = null;
-      }
+    if (map?.queryRenderedFeatures && map?.project) {
+      const roadFeaturesAtPoint = this._getRoadFeaturesAtPoint(position, map, cache.roadLayerIds || []);
 
-      if (point) {
-        let roadFeaturesAtPoint = [];
-        try {
-          roadFeaturesAtPoint = map.queryRenderedFeatures(point, { layers: cache.roadLayerIds }) || [];
-        } catch (_) {
-          roadFeaturesAtPoint = [];
-        }
+      let bestAtPoint = null;
+      let bestAtPointDistance = Number.POSITIVE_INFINITY;
 
-        let bestAtPoint = null;
-        let bestAtPointDistance = Number.POSITIVE_INFINITY;
+      const visitLine = (coordinates, meta) => {
+        if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+        for (let i = 0; i < coordinates.length - 1; i++) {
+          const a = coordinates[i];
+          const b = coordinates[i + 1];
+          if (!Array.isArray(a) || !Array.isArray(b) || a.length < 2 || b.length < 2) continue;
 
-        const visitLine = (coordinates, meta) => {
-          if (!Array.isArray(coordinates) || coordinates.length < 2) return;
-          for (let i = 0; i < coordinates.length - 1; i++) {
-            const a = coordinates[i];
-            const b = coordinates[i + 1];
-            if (!Array.isArray(a) || !Array.isArray(b) || a.length < 2 || b.length < 2) continue;
+          const segment = {
+            start: { lng: Number(a[0]), lat: Number(a[1]) },
+            end: { lng: Number(b[0]), lat: Number(b[1]) },
+            type: meta.type,
+            hierarchy: meta.hierarchy,
+            lineId: meta.lineId,
+            lineCoords: coordinates,
+            segIndex: i,
+            layerId: meta.layerId,
+          };
 
-            const segment = {
-              start: { lng: Number(a[0]), lat: Number(a[1]) },
-              end: { lng: Number(b[0]), lat: Number(b[1]) },
-              type: meta.type,
-              hierarchy: meta.hierarchy,
-              lineId: meta.lineId,
-              lineCoords: coordinates,
-              segIndex: i,
-              layerId: meta.layerId,
+          if (![segment.start.lng, segment.start.lat, segment.end.lng, segment.end.lat].every(Number.isFinite)) continue;
+
+          const projected = this._projectPointOnSegment(position, segment);
+          if (projected.distance < bestAtPointDistance) {
+            bestAtPointDistance = projected.distance;
+            bestAtPoint = {
+              segment,
+              distance: projected.distance,
+              projected: projected.projected,
+              t: projected.t,
+              direction: projected.direction,
             };
-
-            if (![segment.start.lng, segment.start.lat, segment.end.lng, segment.end.lat].every(Number.isFinite)) continue;
-
-            const projected = this._projectPointOnSegment(position, segment);
-            if (projected.distance < bestAtPointDistance) {
-              bestAtPointDistance = projected.distance;
-              bestAtPoint = {
-                segment,
-                distance: projected.distance,
-                projected: projected.projected,
-                t: projected.t,
-                direction: projected.direction,
-              };
-            }
           }
-        };
+        }
+      };
 
-        for (let featureIndex = 0; featureIndex < roadFeaturesAtPoint.length; featureIndex++) {
-          const feature = roadFeaturesAtPoint[featureIndex];
-          const geometry = feature?.geometry;
-          if (!geometry) continue;
+      for (let featureIndex = 0; featureIndex < roadFeaturesAtPoint.length; featureIndex++) {
+        const feature = roadFeaturesAtPoint[featureIndex];
+        const geometry = feature?.geometry;
+        if (!geometry) continue;
 
-          const props = feature.properties || {};
-          const hierarchy = String(props.class || props.road_class || props.kind || props.type || 'secondary').toLowerCase();
-          const lineType = String(props.type || props.class || 'road').toLowerCase();
-          const lineIdRoot = String(feature.id || `point-${featureIndex}`);
-          const layerId = String(feature.layer?.id || 'road-layer');
+        const props = feature.properties || {};
+        const hierarchy = String(props.class || props.road_class || props.kind || props.type || 'secondary').toLowerCase();
+        const lineType = String(props.type || props.class || 'road').toLowerCase();
+        const lineIdRoot = String(feature.id || `point-${featureIndex}`);
+        const layerId = String(feature.layer?.id || 'road-layer');
 
-          if (geometry.type === 'LineString') {
-            visitLine(geometry.coordinates, {
+        if (geometry.type === 'LineString') {
+          visitLine(geometry.coordinates, {
+            type: lineType,
+            hierarchy,
+            lineId: `${lineIdRoot}:0`,
+            layerId,
+          });
+        } else if (geometry.type === 'MultiLineString') {
+          geometry.coordinates.forEach((line, lineIdx) => {
+            visitLine(line, {
               type: lineType,
               hierarchy,
-              lineId: `${lineIdRoot}:0`,
+              lineId: `${lineIdRoot}:${lineIdx}`,
               layerId,
             });
-          } else if (geometry.type === 'MultiLineString') {
-            geometry.coordinates.forEach((line, lineIdx) => {
-              visitLine(line, {
-                type: lineType,
-                hierarchy,
-                lineId: `${lineIdRoot}:${lineIdx}`,
-                layerId,
-              });
-            });
-          }
+          });
         }
+      }
 
-        if (bestAtPoint && bestAtPoint.distance <= maxDistance) {
-          return bestAtPoint;
-        }
+      if (bestAtPoint && bestAtPoint.distance <= maxDistance) {
+        return bestAtPoint;
       }
     }
 
@@ -531,6 +611,30 @@ export default class PlacementEngine {
     };
 
     return planCityAI(seed, existingRoads);
+  }
+
+  planCityLayoutWithTraffic(center, traffic = null, map = null, zoneHints = {}) {
+    const cache = this._refreshRoadNetworkCache(map);
+    const existingRoads = (cache.segments || []).map((segment) => ({
+      points: [
+        { x: segment.start.lng, z: segment.start.lat },
+        { x: segment.end.lng, z: segment.end.lat },
+      ],
+      type: segment.type,
+    }));
+
+    const seed = {
+      x: center?.lng ?? center?.x ?? 0,
+      z: center?.lat ?? center?.z ?? 0,
+    };
+
+    const trafficEdges = Array.isArray(traffic?.graph?.edges)
+      ? traffic.graph.edges
+      : Array.isArray(traffic?.edges)
+        ? traffic.edges
+        : [];
+
+    return planCityWithTrafficAI(seed, existingRoads, trafficEdges, zoneHints);
   }
 
   _buildCellsFromPolyline(polyline = []) {
@@ -735,7 +839,7 @@ export default class PlacementEngine {
     let startPos = this.cellToLocation(startCell);
     let endPos = this.cellToLocation(endCell);
     let contextMessage = 'Creating New Road Segment';
-    let snapMode = 'grid';
+    let snapMode = 'free';
     let hierarchy = null;
     let isCurved = false;
 
@@ -895,25 +999,42 @@ export default class PlacementEngine {
     let snapped = originalSnapped;
     let resolvedRotation = rotation;
     let contextMessage = 'Creating New Building Segment';
-    let snapMode = 'grid';
+    let snapMode = 'free';
 
     if (roadSnap) {
-      const dir = roadSnap.direction || { x: 1, z: 0 };
-      const normal = { x: -dir.z, z: dir.x };
-      const toCursor = {
-        x: originalSnapped.lng - roadSnap.projected.lng,
-        z: originalSnapped.lat - roadSnap.projected.lat,
-      };
-      const side = (toCursor.x * normal.x + toCursor.z * normal.z) >= 0 ? 1 : -1;
       const offsetDistance = this.gridSize * Math.max(1.5, (footprint[1] || 1) * 0.8);
+      const nearRoad = placeBuildingNearRoad(
+        {
+          a: {
+            x: roadSnap.segment?.start?.lng,
+            z: roadSnap.segment?.start?.lat,
+          },
+          b: {
+            x: roadSnap.segment?.end?.lng,
+            z: roadSnap.segment?.end?.lat,
+          },
+          point: {
+            x: roadSnap.projected?.lng,
+            z: roadSnap.projected?.lat,
+          },
+        },
+        offsetDistance,
+        { x: originalSnapped.lng, z: originalSnapped.lat },
+      );
+
+      const roadAlignedPos = nearRoad?.position || {
+        x: roadSnap.projected.lng,
+        z: roadSnap.projected.lat,
+      };
 
       snapped = this.snapToGrid({
-        lng: roadSnap.projected.lng + (normal.x * offsetDistance * side),
-        lat: roadSnap.projected.lat + (normal.z * offsetDistance * side),
+        lng: roadAlignedPos.x,
+        lat: roadAlignedPos.z,
         elevation: 0,
       });
 
-      const facingAngle = (Math.atan2(-normal.z * side, -normal.x * side) * 180) / Math.PI;
+      const rotationDegrees = ((nearRoad?.rotation || 0) * 180) / Math.PI;
+      const facingAngle = rotationDegrees + 180;
       resolvedRotation = Math.round(facingAngle / 90) * 90;
       contextMessage = roadSnap.segment?.hierarchy?.includes('primary')
         ? 'Snapped to Main Road'
@@ -949,6 +1070,7 @@ export default class PlacementEngine {
         snapped,
         cells,
         collisions: collisionDetails,
+        invalidCells: collisionDetails.map((item) => item.cell),
         rotation: resolvedRotation,
         contextMessage: 'Too close to building',
         snapMode,
@@ -971,11 +1093,26 @@ export default class PlacementEngine {
     });
 
     if (nearBuilding) {
+      const invalidCells = cells.filter((cell) => {
+        for (let ox = -1; ox <= 1; ox++) {
+          for (let oy = -1; oy <= 1; oy++) {
+            if (ox === 0 && oy === 0) continue;
+            const ownerId = this._occupiedCells.get(this._cellKey(cell.x + ox, cell.y + oy));
+            if (!ownerId || ownerId === placementId) continue;
+            const owner = this._placements.get(ownerId);
+            if (owner?.type === 'road') continue;
+            return true;
+          }
+        }
+        return false;
+      });
+
       return {
         valid: false,
         reason: 'TOO_CLOSE_TO_BUILDING',
         snapped,
         cells,
+        invalidCells,
         rotation: resolvedRotation,
         contextMessage: 'Too close to building',
         snapMode,

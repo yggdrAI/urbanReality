@@ -121,3 +121,60 @@ export function planCity(center, existingRoads = []) {
     buildings,
   };
 }
+
+export function suggestTrafficAdaptiveRoads(trafficEdges = [], maxSuggestions = 6) {
+  const suggestions = [];
+  const edges = Array.isArray(trafficEdges) ? trafficEdges : [];
+
+  const hotspots = edges
+    .filter((edge) => (edge?.trafficLoad || 0) > 0.72 && Array.isArray(edge?.source) && Array.isArray(edge?.target))
+    .sort((a, b) => (b.trafficLoad || 0) - (a.trafficLoad || 0))
+    .slice(0, Math.max(1, maxSuggestions));
+
+  for (const edge of hotspots) {
+    const sx = Number(edge.source[0]) || 0;
+    const sz = Number(edge.source[1]) || 0;
+    const tx = Number(edge.target[0]) || 0;
+    const tz = Number(edge.target[1]) || 0;
+
+    const dx = tx - sx;
+    const dz = tz - sz;
+    const len = Math.sqrt((dx * dx) + (dz * dz)) || 1;
+    const nx = -dz / len;
+    const nz = dx / len;
+    const offset = 0.004;
+
+    suggestions.push({
+      start: { x: sx + (nx * offset), z: sz + (nz * offset) },
+      end: { x: tx + (nx * offset), z: tz + (nz * offset) },
+      reason: 'congestion-relief-parallel-corridor',
+      sourceEdgeId: edge.id,
+      load: edge.trafficLoad || 0,
+    });
+  }
+
+  return suggestions;
+}
+
+export function planCityWithTraffic(center, existingRoads = [], trafficEdges = [], zoneHints = {}) {
+  const base = planCity(center, existingRoads);
+  const adaptiveRoads = suggestTrafficAdaptiveRoads(trafficEdges, 5);
+  const roads = [...base.roads, ...adaptiveRoads.map((road) => ({
+    start: { x: road.start.x, z: road.start.z },
+    end: { x: road.end.x, z: road.end.z },
+  }))];
+
+  const commercialBoost = Number(zoneHints?.commercialDemand) || 0;
+  const buildings = base.buildings.map((building) => {
+    if (commercialBoost > 0.6 && building.type === 'residential') {
+      return { ...building, type: 'commercial' };
+    }
+    return building;
+  });
+
+  return {
+    roads,
+    buildings,
+    adaptiveRoads,
+  };
+}

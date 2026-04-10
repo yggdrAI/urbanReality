@@ -140,6 +140,10 @@ export default class BuildingManager {
     return this.placementEngine.planCityLayout(center, map);
   }
 
+  planCityLayoutWithTraffic(center, traffic = null, map = null, zoneHints = {}) {
+    return this.placementEngine.planCityLayoutWithTraffic(center, traffic, map, zoneHints);
+  }
+
   updatePreview(location, map = null) {
     const type = this.selectedBuilding;
     const definition = getBuildingByType(type);
@@ -181,11 +185,13 @@ export default class BuildingManager {
         cost: definition.cost,
         rotation: Number.isFinite(validation.rotation) ? validation.rotation : this.rotation,
         cells: validation.cells || [],
+        invalidCells: validation.invalidCells || [],
         canAfford,
         isValid,
+        valid: isValid,
         reason: canAfford ? validation.reason : 'INSUFFICIENT_BUDGET',
         contextMessage: validation.contextMessage,
-        snapMode: validation.snapMode || 'grid',
+        snapMode: validation.snapMode || 'free',
         model: definition.model,
         timestamp: Date.now(),
       };
@@ -241,6 +247,7 @@ export default class BuildingManager {
         cells: validation.cells || [],
         canAfford,
         isValid: validation.valid && canAfford,
+        valid: validation.valid && canAfford,
         reason: canAfford ? validation.reason : 'INSUFFICIENT_BUDGET',
         contextMessage: validation.contextMessage || 'Creating New Road Segment',
         model: definition.model,
@@ -291,6 +298,7 @@ export default class BuildingManager {
       cells: validation.cells || [],
       canAfford,
       isValid: validation.valid && canAfford,
+      valid: validation.valid && canAfford,
       reason: canAfford ? validation.reason : 'INSUFFICIENT_BUDGET',
       contextMessage: validation.contextMessage || 'Creating New Road Segment',
       model: definition.model,

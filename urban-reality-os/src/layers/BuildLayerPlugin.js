@@ -67,6 +67,49 @@ function squaresFromRoadCells(cells = [], cellSize = 0.001) {
   });
 }
 
+function featuresFromExactCells(cells = [], placement = {}, isPreview = false) {
+  if (!Array.isArray(cells) || cells.length === 0) return [];
+
+  const color = isPreview
+    ? (placement.isValid ? '#34D399' : '#EF4444')
+    : (placement.color || '#7DD3FC');
+
+  return cells.map((cell, idx) => {
+    const west = cell.x * 0.001;
+    const east = (cell.x + 1) * 0.001;
+    const south = cell.y * 0.001;
+    const north = (cell.y + 1) * 0.001;
+    const ring = [
+      [west, south],
+      [east, south],
+      [east, north],
+      [west, north],
+      [west, south],
+    ];
+
+    return {
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [ring],
+      },
+      properties: {
+        id: `${placement.id || 'preview'}-cell-${idx}`,
+        type: placement.type,
+        name: placement.name || placement.type,
+        cost: placement.cost || 0,
+        color,
+        outline: '#F8FAFC',
+        previewColor: color,
+        isValid: Boolean(placement.isValid),
+        isPreview,
+        previewBase: isPreview ? 0.2 : 0,
+        previewHeight: isPreview ? 0.6 : 0,
+      },
+    };
+  });
+}
+
 function roadStripsFromCells(cells = [], axis = 'x', cellSize = 0.001, widthRatio = 0.42) {
   if (!Array.isArray(cells) || cells.length === 0) return [];
 
@@ -204,7 +247,7 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
       source: this.sourceId(SOURCE_PREVIEW),
       paint: {
         'fill-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
-        'fill-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.14, 0.07],
+        'fill-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.05, 0.03],
       },
     });
 
@@ -214,9 +257,21 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
       source: this.sourceId(SOURCE_PREVIEW),
       paint: {
         'fill-extrusion-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
-        'fill-extrusion-base': ['coalesce', ['get', 'previewBase'], 0.4],
-        'fill-extrusion-height': ['coalesce', ['get', 'previewHeight'], 1.2],
-        'fill-extrusion-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.45, 0.38],
+        'fill-extrusion-base': ['coalesce', ['get', 'previewBase'], 0.2],
+        'fill-extrusion-height': ['coalesce', ['get', 'previewHeight'], 0.6],
+        'fill-extrusion-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.34, 0.2],
+      },
+    });
+
+    this._addLayer(map, {
+      id: this.layerId('preview-glow'),
+      type: 'line',
+      source: this.sourceId(SOURCE_PREVIEW),
+      paint: {
+        'line-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
+        'line-width': ['case', ['boolean', ['get', 'isValid'], true], 7, 0],
+        'line-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.22, 0],
+        'line-blur': 1.4,
       },
     });
 
@@ -295,6 +350,21 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
     this._map.setPaintProperty(this.layerId('placements-fill'), 'fill-opacity', this.opacity);
   }
 
+  setPlacementsVisibility(visible) {
+    if (!this._map) return;
+    const vis = visible ? 'visible' : 'none';
+    const placementLayerIds = [
+      this.layerId('placements-fill'),
+      this.layerId('placements-outline'),
+    ];
+
+    for (const layerId of placementLayerIds) {
+      if (this._map.getLayer(layerId)) {
+        this._map.setLayoutProperty(layerId, 'visibility', vis);
+      }
+    }
+  }
+
   _syncPlacementsSource() {
     if (!this._map) return;
     const source = this._map.getSource(this.sourceId(SOURCE_PLACEMENTS));
@@ -350,6 +420,14 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
 
   _placementToFeatures(placement, isPreview) {
     const resolvedType = resolveBuildingType(placement.type) || placement.type;
+
+    if (isPreview && resolvedType !== 'road') {
+      const invalidCells = Array.isArray(placement.invalidCells) ? placement.invalidCells : [];
+      if (!placement.isValid && invalidCells.length > 0) {
+        return featuresFromExactCells(invalidCells, placement, true);
+      }
+    }
+
     if (resolvedType === 'road') {
       const cells = roadCellsFromPlacement(placement, 0.001);
       if (!cells.length) {
