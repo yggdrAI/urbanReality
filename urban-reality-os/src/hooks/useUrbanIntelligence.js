@@ -18,6 +18,7 @@ import BuildingManager from '../core/building/BuildingManager';
 import AIAssistant from '../engines/AIAssistant';
 import MapEngine from '../engines/MapEngine';
 import TrafficSimulationEngine from '../engines/TrafficSimulationEngine';
+import DrainageEngine from '../engines/DrainageEngine';
 import LayerEngine from '../engines/LayerEngine';
 
 // Layer Plugins
@@ -124,6 +125,7 @@ export default function useUrbanIntelligence() {
       const buildEngine = getBuildEngine();
       const aiAssistant = AIAssistant;
       const trafficEngine = TrafficSimulationEngine;
+      const drainageEngine = DrainageEngine;
 
       // Initialize engines
       if (predictionEngine.initialize) {
@@ -136,6 +138,12 @@ export default function useUrbanIntelligence() {
         await planningEngine.initialize();
       }
       trafficEngine.initialize({ map: mapEngine.getMap?.(), buildEngine });
+      drainageEngine.initialize({
+        map: mapEngine.getMap?.(),
+        buildEngine,
+        trafficEngine,
+        getCityState: () => useMapStore.getState(),
+      });
 
       console.log('[Engines] All 5 engines initialized');
 
@@ -170,6 +178,7 @@ export default function useUrbanIntelligence() {
       buildEngine.setPlacementsVisible?.(false);
 
       const trafficLayer = LayerEngine.getPlugin?.('traffic');
+      const drainageLayer = LayerEngine.getPlugin?.('drainage');
 
       console.log('[Layers] All 4 layer plugins registered');
 
@@ -181,7 +190,6 @@ export default function useUrbanIntelligence() {
       // Prediction → Layer update
       const onPredictionComputed = (data) => {
         try {
-          console.log('[Event] prediction:computed');
           predictionLayer?.updatePrediction?.(data.predictions, data.year, data.scenario);
         } catch (e) {
           console.warn('[Prediction Layer] Update failed:', e.message);
@@ -193,7 +201,6 @@ export default function useUrbanIntelligence() {
       // Satellite → Layer update
       const onNDVITileLoaded = (data) => {
         try {
-          console.log('[Event] satellite:tile-loaded');
           ndviLayer?.updateNDVIData?.(data);
         } catch (e) {
           console.warn('[NDVI Layer] Update failed:', e.message);
@@ -205,7 +212,6 @@ export default function useUrbanIntelligence() {
       // Planning → Layer update
       const onPlanningSimulated = (data) => {
         try {
-          console.log('[Event] planning:simulation-complete');
           planningLayer?.updateRecommendations?.(data.buildingType, data);
         } catch (e) {
           console.warn('[Planning Layer] Update failed:', e.message);
@@ -217,7 +223,6 @@ export default function useUrbanIntelligence() {
       // Build → Layer update
       const onBuildConfirmed = (placement) => {
         try {
-          console.log('[Event] build:confirmed');
           buildLayer?.addPlacement?.(placement);
         } catch (e) {
           console.warn('[Build Layer] Add placement failed:', e.message);
@@ -236,6 +241,16 @@ export default function useUrbanIntelligence() {
       EventBus.on('traffic:updated', onTrafficUpdated);
       listeners.push(() => EventBus.off('traffic:updated', onTrafficUpdated));
 
+      const onDrainageUpdated = (snapshot) => {
+        try {
+          drainageLayer?.updateSimulation?.(map, snapshot);
+        } catch (e) {
+          console.warn('[Drainage Layer] Simulation update failed:', e.message);
+        }
+      };
+      EventBus.on('drainage:updated', onDrainageUpdated);
+      listeners.push(() => EventBus.off('drainage:updated', onDrainageUpdated));
+
       // Seed map layer with persisted placements on startup.
       const initialPlacements = buildEngine.getPlacements?.() || [];
       for (const placement of initialPlacements) {
@@ -245,7 +260,6 @@ export default function useUrbanIntelligence() {
 
       const onBuildRemoved = (data) => {
         try {
-          console.log('[Event] build:removed');
           buildLayer?.removePlacement?.(data.id, data.type);
         } catch (e) {
           console.warn('[Build Layer] Remove placement failed:', e.message);
@@ -257,7 +271,6 @@ export default function useUrbanIntelligence() {
       // Build preview
       const onBuildPreview = (placement) => {
         try {
-          console.log('[Event] build:preview');
           buildLayer?.showPreview?.(placement);
         } catch (e) {
           console.warn('[Build Layer] Show preview failed:', e.message);
@@ -269,7 +282,6 @@ export default function useUrbanIntelligence() {
       // Build preview cleared
       const onBuildPreviewCleared = (payload) => {
         try {
-          console.log('[Event] build:preview-cleared');
           const previewType = typeof payload === 'string' ? payload : payload?.type;
           buildLayer?.clearPreview?.(previewType);
         } catch (e) {
@@ -292,7 +304,8 @@ export default function useUrbanIntelligence() {
       // Build → AI re-analysis
       const onBuildChanged = () => {
         try {
-          console.log('[Event] build:confirmed → trigger AI re-analysis');
+          const trafficSnapshot = trafficEngine.getTrafficSnapshot?.() || {};
+          const drainageSnapshot = drainageEngine.getSnapshot?.() || {};
           const cityState = {
             population: 500000,
             density: 45,
@@ -301,12 +314,15 @@ export default function useUrbanIntelligence() {
             heat: { index: 72 },
             green: { coverage: 0.3 },
             traffic: {
-              ...(trafficEngine.getTrafficSnapshot?.().metrics || {}),
-              edges: trafficEngine.getTrafficSnapshot?.().graph?.edges || [],
+              ...(trafficSnapshot.metrics || {}),
+              edges: trafficSnapshot.graph?.edges || [],
+            },
+            drainage: {
+              ...(drainageSnapshot.metrics || {}),
+              suggestions: drainageSnapshot.suggestions || [],
             },
           };
           aiAssistant?.analyzeCity?.(cityState).then(insights => {
-            console.log('[AI] Analysis complete:', insights.length, 'insights');
             EventBus.emit('assistant:analysis-complete', { insights });
           }).catch(e => {
             console.warn('[AI] Analysis failed:', e.message);
@@ -321,6 +337,8 @@ export default function useUrbanIntelligence() {
       // ═══════════════════════════════════════════════════════════
       // STEP 5: Start AI assistant continuous monitoring
       // ═══════════════════════════════════════════════════════════
+      const initialTrafficSnapshot = trafficEngine.getTrafficSnapshot?.() || {};
+      const initialDrainageSnapshot = drainageEngine.getSnapshot?.() || {};
       const initialCityState = {
         population: 500000,
         density: 45,
@@ -329,8 +347,12 @@ export default function useUrbanIntelligence() {
         heat: { index: 68 },
         green: { coverage: 0.35 },
         traffic: {
-          ...(trafficEngine.getTrafficSnapshot?.().metrics || {}),
-          edges: trafficEngine.getTrafficSnapshot?.().graph?.edges || [],
+          ...(initialTrafficSnapshot.metrics || {}),
+          edges: initialTrafficSnapshot.graph?.edges || [],
+        },
+        drainage: {
+          ...(initialDrainageSnapshot.metrics || {}),
+          suggestions: initialDrainageSnapshot.suggestions || [],
         },
       };
 
@@ -351,6 +373,7 @@ export default function useUrbanIntelligence() {
         buildEngine,
         aiAssistant,
         trafficEngine,
+        drainageEngine,
         layerRegistry,
         EventBus,
       };
@@ -365,6 +388,7 @@ export default function useUrbanIntelligence() {
         buildEngine,
         aiAssistant,
         trafficEngine,
+        drainageEngine,
       };
 
       layersRef.current = {

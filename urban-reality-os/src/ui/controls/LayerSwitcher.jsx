@@ -345,6 +345,18 @@ const PREVIEWS = {
       </g>
     </svg>
   `),
+  drainage: svgDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+      <rect width="160" height="90" fill="#0b1324"/>
+      <g opacity="0.9" stroke-linecap="round" fill="none">
+        <path d="M10 20 C35 35, 65 15, 90 30 S130 50, 150 40" stroke="#38bdf8" stroke-width="4"/>
+        <path d="M8 55 C28 65, 54 48, 80 62 S126 78, 152 70" stroke="#60a5fa" stroke-width="3"/>
+        <circle cx="40" cy="34" r="5" fill="#0ea5e9" stroke="#e2f3ff" stroke-width="1"/>
+        <circle cx="96" cy="34" r="5" fill="#0ea5e9" stroke="#e2f3ff" stroke-width="1"/>
+        <circle cx="62" cy="60" r="4" fill="#ef4444" stroke="#fecaca" stroke-width="1"/>
+      </g>
+    </svg>
+  `),
   facilities: svgDataUrl(`
     <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
       <defs>
@@ -441,6 +453,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const derivedActive = useMemo(() => {
     if (mapStyle === 'terrain') return 'terrain';
     if (mapStyle === 'satellite') return 'satellite';
+    if (layers.drainage) return 'drainage';
     if (layers.traffic) return 'traffic';
     if (layers.hospitals || layers.policeStations || layers.fireStations || layers.schools) return 'facilities';
     if (layers.nasaEvents) return 'nasa';
@@ -457,6 +470,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const items = useMemo(() => ([
     { id: 'satellite', label: 'Satellite', previewSrc: PREVIEWS.satellite },
     { id: 'terrain', label: 'Terrain', previewSrc: PREVIEWS.terrain },
+    { id: 'drainage', label: 'Drainage', previewSrc: PREVIEWS.drainage },
     { id: 'traffic', label: 'Traffic', previewSrc: PREVIEWS.traffic },
     { id: 'transit', label: 'Transit', previewSrc: PREVIEWS.transit, disabled: true },
     { id: 'facilities', label: 'Facilities', previewSrc: PREVIEWS.facilities },
@@ -480,6 +494,10 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     }
     if (id === 'traffic') {
       setLayers((prev) => ({ ...prev, traffic: !prev.traffic }));
+      return;
+    }
+    if (id === 'drainage') {
+      setLayers((prev) => ({ ...prev, drainage: !prev.drainage }));
       return;
     }
     if (id === 'facilities') {
@@ -509,10 +527,11 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     if (id === 'terrain') return mapStyle === 'terrain';
     if (id === 'satellite') return mapStyle === 'satellite';
     if (id === 'traffic') return !!layers.traffic;
+    if (id === 'drainage') return !!layers.drainage;
     if (id === 'facilities') return !!(layers.hospitals || layers.policeStations || layers.fireStations || layers.schools);
     if (id === 'nasa') return !!layers.nasaEvents;
     return activeLayer === id;
-  }, [activeLayer, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
+  }, [activeLayer, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
 
   const getNextEnabledLayer = useCallback((direction) => {
     if (!items.length) return null;

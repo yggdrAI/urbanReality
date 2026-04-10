@@ -10,6 +10,7 @@ import LayerEngine from '../engines/LayerEngine';
 import FacilityEngine from '../engines/FacilityEngine';
 import InteractionEngine from '../engines/InteractionEngine';
 import PerformanceManager from '../core/PerformanceManager';
+import MapStreamingEngine from '../engines/MapStreamingEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
 import { destroyImpactWorker } from './useInteractions';
 import { createLogger } from '../core/Logger';
@@ -43,8 +44,9 @@ export default function useMapEngine() {
     let centerDebounceId = null;
     let mapMoveHandler = null;
 
-    const map = MapEngine.init(mapContainerRef.current);
+    const map = MapEngine.init(mapContainerRef.current, { style: 'ultraLight' });
     MapEngine.setLayerEngine(LayerEngine);
+    MapStreamingEngine.initialize(map);
     DataEngine.setRealtimeLayerDispatcher(({ aqiGeo, facilityData }) => {
       const liveMap = MapEngine.getMap();
       if (!liveMap) return;
@@ -253,6 +255,24 @@ export default function useMapEngine() {
       // Mark map ready immediately — show UI and let tiles continue loading quietly
       markReady();
 
+      const enhanceStyle = () => {
+        if (!isMounted) return;
+        const liveMap = MapEngine.getMap();
+        if (!liveMap) return;
+        if (MapEngine.getCurrentStyle?.() === 'default') return;
+
+        MapEngine.switchStyle('default', (recoveredMap) => {
+          const currentState = useMapStore.getState();
+          LayerEngine.recoverAllLayers(recoveredMap, currentState);
+        });
+      };
+
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        requestIdleCallback(enhanceStyle, { timeout: 900 });
+      } else {
+        setTimeout(enhanceStyle, 300);
+      }
+
       // Defer secondary data loads until the browser is idle
       scheduleIdleTask(() => {
         if (!isMounted) return;
@@ -441,6 +461,7 @@ export default function useMapEngine() {
         watchdogUnsub();
         watchdogUnsub = null;
       }
+      MapStreamingEngine.destroy();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (centerDebounceId) {
         clearTimeout(centerDebounceId);

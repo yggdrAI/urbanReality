@@ -4,9 +4,12 @@ import { AuthProvider } from "./context/AuthContext";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import { addResourceHints } from "./utils/performance";
+import runtimePerfMonitor from "./core/RuntimePerfMonitor";
 
 // Inject DNS prefetch and preconnect tags early
 addResourceHints();
+runtimePerfMonitor.start();
+runtimePerfMonitor.mark('app-bootstrap-start');
 
 // Lazy load heavy MapView component
 const MapView = lazy(() => import("./components/MapView"));
@@ -57,3 +60,5 @@ const appTree = (
 );
 
 root.render(appTree);
+runtimePerfMonitor.mark('app-bootstrap-end');
+runtimePerfMonitor.measure('app-bootstrap-total', 'app-bootstrap-start', 'app-bootstrap-end');

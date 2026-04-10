@@ -8,6 +8,7 @@ import FrameController from '../core/FrameController';
 import AqiLayerPlugin from '../layers/AqiLayerPlugin';
 import FloodLayerPlugin from '../layers/FloodLayerPlugin';
 import TrafficLayerPlugin from '../layers/TrafficLayerPlugin';
+import DrainageLayerPlugin from '../layers/DrainageLayerPlugin';
 import FacilityLayerPlugin from '../layers/FacilityLayerPlugin';
 import BuildingsLayerPlugin from '../layers/BuildingsLayerPlugin';
 
@@ -39,6 +40,7 @@ class LayerEngine {
       .register(new AqiLayerPlugin())
       .register(new FloodLayerPlugin())
       .register(new TrafficLayerPlugin())
+      .register(new DrainageLayerPlugin())
       .register(new FacilityLayerPlugin())
       .register(new BuildingsLayerPlugin())
       .register(new ElevationLayerPlugin())
@@ -60,6 +62,7 @@ class LayerEngine {
     this.registerLayer('terrain.heat', { group: 'environment', zIndex: 50, pluginId: 'terrainHeat', enabled: false });
     this.registerLayer('environment.aqi', { group: 'environment', zIndex: 51, pluginId: 'aqi', enabled: true });
     this.registerLayer('environment.rainfall', { group: 'environment', zIndex: 52, pluginId: 'flood', enabled: false });
+    this.registerLayer('environment.drainage', { group: 'environment', zIndex: 53, pluginId: 'drainage', enabled: false });
     this.registerLayer('infrastructure.roads', { group: 'infrastructure', zIndex: 31, pluginId: 'terrainRoad', enabled: false });
     this.registerLayer('infrastructure.buildings', { group: 'infrastructure', zIndex: 32, pluginId: 'buildings', enabled: false });
     this.registerLayer('facilities.hospital', { group: 'facilities', zIndex: 40, mode: 'facility', facilityType: 'hospitals', enabled: false });
@@ -278,6 +281,7 @@ class LayerEngine {
         depthVisible: layers.floodDepth,
       },
       traffic: { visible: layers.traffic },
+      drainage: { visible: layers.drainage },
       facility: { facilityData, layers },
       buildings: { visible: true },
       terrainElevation: storeState.terrainSubLayers?.elevation ? { visible: true, mode: storeState.terrainMode } : false,
@@ -313,6 +317,7 @@ class LayerEngine {
         depthVisible: layers.floodDepth,
       },
       traffic: { visible: layers.traffic },
+      drainage: { visible: layers.drainage },
       facility: { facilityData, layers },
       buildings: { visible: true },
       terrainElevation: storeState.terrainSubLayers?.elevation ? { visible: true, mode: storeState.terrainMode } : false,
@@ -569,6 +574,9 @@ class LayerEngine {
 
     const trafficPlugin = this.registry.get('traffic');
     if (trafficPlugin) trafficPlugin.ensure(map, layers.traffic);
+
+    const drainagePlugin = this.registry.get('drainage');
+    if (drainagePlugin) drainagePlugin.toggle(map, layers.drainage);
 
     this.toggleLayer('facilities.hospital', map, !!layers.hospitals);
     this.toggleLayer('facilities.police', map, !!layers.policeStations);

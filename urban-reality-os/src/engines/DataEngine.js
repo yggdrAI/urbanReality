@@ -23,6 +23,7 @@ import PERFORMANCE_CONFIG from '../config/performance';
 import CacheEngine from '../core/CacheEngine';
 import { createLogger } from '../core/Logger';
 import FrameController from '../core/FrameController';
+import runtimePerfMonitor from '../core/RuntimePerfMonitor';
 
 const log = createLogger('DataEngine');
 
@@ -1398,6 +1399,11 @@ class DataEngine {
   }
 
   async _fetchWithTimeout(fn, timeout, name) {
+    const start = performance.now();
+    const markStart = `data:${name}:start`;
+    const markEnd = `data:${name}:end`;
+    runtimePerfMonitor.mark(markStart);
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
       controller.abort();
@@ -1407,9 +1413,15 @@ class DataEngine {
     try {
       const result = await fn();
       clearTimeout(timeoutId);
+      runtimePerfMonitor.mark(markEnd);
+      runtimePerfMonitor.measure(`data:${name}:duration`, markStart, markEnd);
+      runtimePerfMonitor.addApiTiming(name, performance.now() - start);
       return result;
     } catch (err) {
       clearTimeout(timeoutId);
+      runtimePerfMonitor.mark(markEnd);
+      runtimePerfMonitor.measure(`data:${name}:duration`, markStart, markEnd);
+      runtimePerfMonitor.addApiTiming(`${name}:error`, performance.now() - start);
       throw err;
     }
   }

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
 import MapEngine from '../../engines/MapEngine';
 import useMapStore from '../../store/useMapStore';
 
@@ -15,11 +14,8 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
   const clickLockRef = useRef(false);
   const loopRef = useRef(0);
   const latestPointerRef = useRef(null);
+  const pointerMoveRafRef = useRef(0);
   const listenersAttachedRef = useRef(false);
-  const raycasterRef = useRef(null);
-  const ndcMouseRef = useRef(null);
-  const raycastCameraRef = useRef(null);
-  const mapPlaneRef = useRef(null);
 
   // Strict placement state machine that persists across re-renders.
   const roadStateRef = useRef({
@@ -70,85 +66,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
   const raycastPointerToWorld = (event) => {
     const map = mapRef.current;
     if (!map) return null;
-
-    if (!raycasterRef.current) {
-      raycasterRef.current = new THREE.Raycaster();
-    }
-    if (!ndcMouseRef.current) {
-      ndcMouseRef.current = new THREE.Vector2();
-    }
-    if (!raycastCameraRef.current) {
-      const halfW = window.innerWidth / 2;
-      const halfH = window.innerHeight / 2;
-      const camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 10);
-      camera.position.set(0, 0, 5);
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-      raycastCameraRef.current = camera;
-    }
-    if (!mapPlaneRef.current) {
-      const size = Math.max(window.innerWidth, window.innerHeight) * 4;
-      const plane = new THREE.Mesh(
-        new THREE.PlaneGeometry(size, size),
-        new THREE.MeshBasicMaterial({ visible: false }),
-      );
-      plane.position.set(0, 0, 0);
-      mapPlaneRef.current = plane;
-    }
-
-    const camera = raycastCameraRef.current;
-    const mapPlane = mapPlaneRef.current;
-    const raycaster = raycasterRef.current;
-    const ndcMouse = ndcMouseRef.current;
-
-    if (camera) {
-      const halfW = window.innerWidth / 2;
-      const halfH = window.innerHeight / 2;
-      if (
-        camera.left !== -halfW
-        || camera.right !== halfW
-        || camera.top !== halfH
-        || camera.bottom !== -halfH
-      ) {
-        camera.left = -halfW;
-        camera.right = halfW;
-        camera.top = halfH;
-        camera.bottom = -halfH;
-        camera.updateProjectionMatrix();
-      }
-    }
-
-    // NDC conversion for raycasting.
-    const clientX = Number.isFinite(event?.clientX) ? event.clientX : null;
-    const clientY = Number.isFinite(event?.clientY) ? event.clientY : null;
-    if (clientX !== null && clientY !== null && window.innerWidth > 0 && window.innerHeight > 0) {
-      ndcMouse.x = (clientX / window.innerWidth) * 2 - 1;
-      ndcMouse.y = -(clientY / window.innerHeight) * 2 + 1;
-      raycaster.setFromCamera(ndcMouse, camera);
-      const intersects = raycaster.intersectObject(mapPlane);
-      if (intersects.length > 0) {
-        const hit = intersects[0].point;
-        const viewportX = hit.x + (window.innerWidth / 2);
-        const viewportY = (window.innerHeight / 2) - hit.y;
-
-        const canvas = map.getCanvas?.();
-        const rect = canvas?.getBoundingClientRect?.();
-        if (rect) {
-          const point = {
-            x: viewportX - rect.left,
-            y: viewportY - rect.top,
-          };
-          const projected = map.unproject(point);
-          if (projected && Number.isFinite(projected.lng) && Number.isFinite(projected.lat)) {
-            return {
-              lng: projected.lng,
-              lat: projected.lat,
-              elevation: 0,
-            };
-          }
-        }
-      }
-    }
 
     let point = null;
     if (event?.point && Number.isFinite(event.point.x) && Number.isFinite(event.point.y)) {
@@ -230,8 +147,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       };
     }
 
-    // Required drag diagnostics.
-    console.log(state.roadStart, state.roadEnd);
     return state.roadEnd;
   };
 
@@ -289,7 +204,15 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       if (!pointer) return;
 
       latestPointerRef.current = pointer;
-      processPointerMove(pointer);
+
+      if (!pointerMoveRafRef.current) {
+        pointerMoveRafRef.current = requestAnimationFrame(() => {
+          pointerMoveRafRef.current = 0;
+          if (latestPointerRef.current) {
+            processPointerMove(latestPointerRef.current);
+          }
+        });
+      }
     };
 
     const onMouseDown = (event) => {
@@ -316,7 +239,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
             state.isDragging = true;
 
             manager.startRoadPlacement?.(pointer, map);
-            console.log(state.roadStart, state.roadEnd);
             setNotification('Road start set. Drag to extend and click again to confirm.');
           } else {
             const previewEnd = updateRoadEndFromPointer(pointer) || state.roadEnd;
@@ -366,18 +288,14 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
         cancelAnimationFrame(loopRef.current);
         loopRef.current = 0;
       }
+      if (pointerMoveRafRef.current) {
+        cancelAnimationFrame(pointerMoveRafRef.current);
+        pointerMoveRafRef.current = 0;
+      }
 
       latestPointerRef.current = null;
       mapRef.current = null;
       listenersAttachedRef.current = false;
-      if (mapPlaneRef.current) {
-        mapPlaneRef.current.geometry?.dispose?.();
-        mapPlaneRef.current.material?.dispose?.();
-      }
-      mapPlaneRef.current = null;
-      raycastCameraRef.current = null;
-      raycasterRef.current = null;
-      ndcMouseRef.current = null;
       resetRoadState();
 
       canvas.style.cursor = previousCursor;
@@ -394,7 +312,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
         resetRoadState();
         buildEngine.cancelPreview?.();
         setNotification('Placement cancelled');
-        console.log('[PlacementPreview] Escape pressed, dragging was:', wasDragging);
       }
 
       if (event.key.toLowerCase() === 'r') {

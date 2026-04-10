@@ -35,6 +35,7 @@ export const MAPTILER_KEY = import.meta.env.VITE_MAPTILER_API_KEY || 'UQBNCVHquL
 export const SATELLITE_RASTER_TILE_URL = `https://api.maptiler.com/tiles/satellite/{z}/{x}/{y}.jpg?key=${MAPTILER_KEY}`;
 
 export const STYLE_URLS = {
+  ultraLight: '/ultra-light-style.json',
   default: `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`,
   satellite: `https://api.maptiler.com/maps/hybrid/style.json?key=${MAPTILER_KEY}`,
   terrain: `https://api.maptiler.com/maps/topo-v2/style.json?key=${MAPTILER_KEY}`,

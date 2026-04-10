@@ -1,5 +1,6 @@
 import EventBus from '../core/EventBus';
 import { createLogger } from '../core/Logger';
+import runtimePerfMonitor from '../core/RuntimePerfMonitor';
 
 const log = createLogger('TrafficSimulationEngine');
 
@@ -62,7 +63,12 @@ class TrafficSimulationEngine {
       frameHandle: 0,
       mapEdgeIds: new Set(),
       lastMapSyncTs: 0,
-      mapSyncIntervalMs: 8000,
+      mapSyncIntervalMs: 30000,
+      maxMapSegments: 1200,
+      lastMapSignature: null,
+      blockedEdgeIds: new Set(),
+      simAccumulator: 0,
+      simStepSeconds: 1 / 20,
     };
 
     this._offHandlers = [];
@@ -109,14 +115,22 @@ class TrafficSimulationEngine {
       this._rerouteAffectedVehicles(new Set(this._graph.edges.keys()));
     };
 
+    const onDrainageRoadStatus = (payload) => {
+      const nextBlocked = new Set(payload?.blockedEdgeIds || []);
+      this._state.blockedEdgeIds = nextBlocked;
+      this._rerouteAffectedVehicles(nextBlocked);
+    };
+
     EventBus.on('build:confirmed', onBuildConfirmed);
     EventBus.on('build:removed', onBuildRemoved);
     EventBus.on('build:hydrated', onBuildHydrated);
+    EventBus.on('drainage:road-status', onDrainageRoadStatus);
 
     this._offHandlers = [
       () => EventBus.off('build:confirmed', onBuildConfirmed),
       () => EventBus.off('build:removed', onBuildRemoved),
       () => EventBus.off('build:hydrated', onBuildHydrated),
+      () => EventBus.off('drainage:road-status', onDrainageRoadStatus),
     ];
 
     this._state.initialized = true;
@@ -129,12 +143,29 @@ class TrafficSimulationEngine {
     if (this._state.running) return;
     this._state.running = true;
     this._state.lastUpdateTs = performance.now();
+    this._state.simAccumulator = 0;
 
     const tick = (ts) => {
       if (!this._state.running) return;
-      const dt = Math.min(0.06, Math.max(0.008, (ts - this._state.lastUpdateTs) / 1000));
+      const dt = Math.min(0.08, Math.max(0.004, (ts - this._state.lastUpdateTs) / 1000));
       this._state.lastUpdateTs = ts;
-      this._update(dt);
+
+      const fps = Number(runtimePerfMonitor.getSnapshot?.()?.fps || 60);
+      const targetHz = fps < 35 ? 12 : fps < 48 ? 16 : 22;
+      this._state.simStepSeconds = 1 / targetHz;
+
+      this._state.simAccumulator = Math.min(
+        this._state.simStepSeconds * 3,
+        this._state.simAccumulator + dt,
+      );
+
+      let substeps = 0;
+      while (this._state.simAccumulator >= this._state.simStepSeconds && substeps < 3) {
+        this._update(this._state.simStepSeconds);
+        this._state.simAccumulator -= this._state.simStepSeconds;
+        substeps += 1;
+      }
+
       this._state.frameHandle = requestAnimationFrame(tick);
     };
 
@@ -232,6 +263,7 @@ class TrafficSimulationEngine {
           mapEdges,
           customEdges,
         },
+        blockedEdges: this._state.blockedEdgeIds.size,
       },
     };
   }
@@ -420,6 +452,34 @@ class TrafficSimulationEngine {
     const map = this._state.map;
     if (!manager?.getRoadNetwork || !map) return;
 
+    const roadNetwork = manager.getRoadNetwork(map);
+    const segments = Array.isArray(roadNetwork?.segments) ? roadNetwork.segments : [];
+    if (!segments.length) {
+      return;
+    }
+
+    const maxSegments = Math.max(200, Number(this._state.maxMapSegments) || 1200);
+    const stride = Math.max(1, Math.ceil(segments.length / maxSegments));
+    const sampled = [];
+    for (let i = 0; i < segments.length; i += stride) {
+      const seg = segments[i];
+      if (seg?.start && seg?.end) sampled.push(seg);
+      if (sampled.length >= maxSegments) break;
+    }
+
+    const signatureParts = [`count:${sampled.length}`, `stride:${stride}`];
+    const sampleWindow = Math.min(20, sampled.length);
+    for (let i = 0; i < sampleWindow; i++) {
+      const seg = sampled[i];
+      signatureParts.push(
+        `${Number(seg.start.lng).toFixed(4)}:${Number(seg.start.lat).toFixed(4)}:${Number(seg.end.lng).toFixed(4)}:${Number(seg.end.lat).toFixed(4)}:${seg.hierarchy || seg.type || 'arterial'}`,
+      );
+    }
+    const nextSignature = signatureParts.join('|');
+    if (nextSignature === this._state.lastMapSignature) {
+      return;
+    }
+
     // Remove previous map-derived edges so the graph reflects latest map geometry.
     for (const edgeId of this._state.mapEdgeIds) {
       const edge = this._graph.edges.get(edgeId);
@@ -431,11 +491,8 @@ class TrafficSimulationEngine {
     }
     this._state.mapEdgeIds.clear();
 
-    const roadNetwork = manager.getRoadNetwork(map);
-    const segments = Array.isArray(roadNetwork?.segments) ? roadNetwork.segments : [];
-
-    for (let i = 0; i < segments.length; i++) {
-      const seg = segments[i];
+    for (let i = 0; i < sampled.length; i++) {
+      const seg = sampled[i];
       if (!seg?.start || !seg?.end) continue;
 
       const fromId = this._ensureNode(seg.start);
@@ -448,10 +505,12 @@ class TrafficSimulationEngine {
         toNode,
         type: seg.hierarchy || seg.type || 'arterial',
         placementId: null,
-        edgeIdPrefix: `map-${i}-`,
+        edgeIdPrefix: `map-${i * stride}-`,
       });
       ids.forEach((id) => this._state.mapEdgeIds.add(id));
     }
+
+    this._state.lastMapSignature = nextSignature;
   }
 
   _rerouteAffectedVehicles(changedEdgeIds = new Set()) {
@@ -521,6 +580,7 @@ class TrafficSimulationEngine {
       for (const edgeId of outgoing) {
         const edge = this._graph.edges.get(edgeId);
         if (!edge) continue;
+        if (this._state.blockedEdgeIds.has(edgeId)) continue;
 
         const neighbor = edge.to;
         const loadPenalty = 1 + clamp01(edge.trafficLoad || 0) * 0.9;
@@ -655,7 +715,7 @@ class TrafficSimulationEngine {
     let bestId = null;
     let bestDist = Number.POSITIVE_INFINITY;
     for (const node of this._graph.nodes.values()) {
-      const d = distance(position, node.position);
+      const d = distanceMeters(position, node.position);
       if (d < bestDist) {
         bestDist = d;
         bestId = node.id;
@@ -672,6 +732,18 @@ class TrafficSimulationEngine {
       const edge = this._graph.edges.get(edgeId);
 
       if (!edge) {
+        const reroute = this._findPath(vehicle.currentNode, vehicle.targetNode);
+        if (!reroute || reroute.length === 0) {
+          this._state.vehicles.delete(vehicle.id);
+          continue;
+        }
+        vehicle.route = reroute;
+        vehicle.routeIndex = 0;
+        vehicle.edgeProgress = 0;
+        continue;
+      }
+
+      if (this._state.blockedEdgeIds.has(edgeId)) {
         const reroute = this._findPath(vehicle.currentNode, vehicle.targetNode);
         if (!reroute || reroute.length === 0) {
           this._state.vehicles.delete(vehicle.id);

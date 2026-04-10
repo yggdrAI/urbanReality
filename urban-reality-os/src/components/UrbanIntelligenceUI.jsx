@@ -14,6 +14,7 @@ import styles from './UrbanIntelligenceUI.module.css';
 import EventBus from '../core/EventBus';
 import useBudgetStore from '../state/useBudgetStore';
 import useMapStore from '../store/useMapStore';
+import useRenderProfiler from '../hooks/useRenderProfiler';
 
 function mapTrafficSnapshot(snapshot) {
   const metrics = snapshot?.metrics || {};
@@ -72,6 +73,8 @@ export default function UrbanIntelligenceUI({
   initError,
   onPanelChange,
 }) {
+  useRenderProfiler('UrbanIntelligenceUI');
+
   const { buildEngine, aiAssistant, predictionEngine, trafficEngine } = engines || {};
   const trafficLayerEnabled = useMapStore((s) => Boolean(s.layers?.traffic));
 

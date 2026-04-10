@@ -10,6 +10,7 @@ export const createMapSlice = (set) => ({
     aqi: true,
     flood: false,
     traffic: false,
+    drainage: false,
     floodDepth: false,
     hospitals: false,
     policeStations: false,

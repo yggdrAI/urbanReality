@@ -220,6 +220,17 @@ export class AIAssistant {
       85
     );
 
+    this._ruleEngine.addRule(
+      'risk',
+      'Drainage Capacity Stress',
+      [
+        (s) => (s.drainage?.floodRisk || 0) > 0.55,
+        (s) => (s.drainage?.blockedEdges || 0) > 0,
+      ],
+      ['Increase storm drain trunk capacity', 'Add retention basins in flooded cells', 'Clear blockage-prone collector nodes'],
+      92
+    );
+
     // Opportunity rules
     this._ruleEngine.addRule(
       'opportunity',
@@ -546,6 +557,36 @@ Provide a comprehensive explanation of why this insight matters and what the exp
     return interventions;
   }
 
+  suggestDrainageInterventions(cityState = {}) {
+    const floodRisk = Number(cityState?.drainage?.floodRisk) || 0;
+    const blockedEdges = Number(cityState?.drainage?.blockedEdges) || 0;
+    const upstreamSuggestions = Array.isArray(cityState?.drainage?.suggestions) ? cityState.drainage.suggestions : [];
+
+    const interventions = [];
+    if (floodRisk > 0.6) {
+      interventions.push({
+        type: 'capacity-upgrade',
+        priority: 95,
+        action: 'Upgrade trunk sewer diameter and add overflow channels in high-risk drainage basins',
+      });
+    }
+    if (blockedEdges > 0) {
+      interventions.push({
+        type: 'traffic-drain-coupling',
+        priority: 88,
+        action: `Mitigate flooding on ${blockedEdges} road edges with roadside drains and raised shoulders`,
+      });
+    }
+
+    interventions.push(...upstreamSuggestions.map((s, idx) => ({
+      type: s.type || `drainage-${idx}`,
+      priority: Number(s.priority) || 70,
+      action: s.text || 'Review drainage hotspot and optimize node capacities',
+    })));
+
+    return interventions.slice(0, 6);
+  }
+
   /**
    * Compare two city states and return differences
    * @param {object} stateA - Original state
@@ -800,6 +841,12 @@ ${insight.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n')}
         averageSpeed: cityState.traffic?.averageSpeed || 0,
         vehicleDensity: cityState.traffic?.vehicleDensity || 0,
         networkEdges: Array.isArray(cityState.traffic?.edges) ? cityState.traffic.edges.length : 0,
+      },
+      drainage: {
+        floodRisk: cityState.drainage?.floodRisk || 0,
+        avgDepth: cityState.drainage?.avgDepth || 0,
+        maxDepth: cityState.drainage?.maxDepth || 0,
+        blockedEdges: cityState.drainage?.blockedEdges || 0,
       },
       accessibility: cityState.accessibility || 0,
       timestamp: Date.now(),

@@ -105,9 +105,12 @@ class MapEngine {
     this._quality = quality;
     this._terrainExaggeration = qualityPreset.terrainExaggeration ?? this._terrainExaggeration;
 
+    const startupStyle = options.style || 'ultraLight';
+    const initialStyle = STYLE_URLS[startupStyle] || STYLE_URLS.ultraLight || STYLE_URLS.default;
+
     const map = new maplibregl.Map({
       container,
-      style: STYLE_URLS.default,
+      style: initialStyle,
       center: options.center || MAP_CONFIG.center,
       zoom: options.zoom || MAP_CONFIG.zoom,
       pitch: options.pitch || MAP_CONFIG.pitch,
@@ -116,14 +119,16 @@ class MapEngine {
       minPitch: 0,
       pitchWithRotate: true,
       antialias: qualityPreset.antialias ?? true,
-      fadeDuration: qualityPreset.fadeDuration ?? 0,
+      fadeDuration: qualityPreset.fadeDuration ?? 120,
       maxTileCacheSize: qualityPreset.maxTileCacheSize ?? 50,
+      minTileCacheSize: qualityPreset.minTileCacheSize ?? 24,
+      prefetchZoomDelta: qualityPreset.prefetchZoomDelta ?? 1,
       renderWorldCopies: false,
       trackResize: true,
       preserveDrawingBuffer: false,
     });
 
-    this._currentStyle = 'default';
+    this._currentStyle = startupStyle;
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     // Use once — only for the initial style load.
     // Subsequent style loads are handled by _executeStyleSwitch's own handler.
@@ -661,13 +666,37 @@ class MapEngine {
     }
 
     return new Promise((resolve) => {
-      this._map.flyTo({
+      this._map.easeTo({
         center: [cityCoords.lng, cityCoords.lat],
         zoom,
-        duration: 2000,
+        duration: 250,
+        easing: (t) => t * t * (3 - 2 * t),
       });
       this._map.once('moveend', resolve);
     });
+  }
+
+  smoothEaseTo(options = {}) {
+    if (!this._map) return;
+    this._map.easeTo({
+      duration: 250,
+      easing: (t) => t * t * (3 - 2 * t),
+      essential: true,
+      ...options,
+    });
+  }
+
+  setStreamingQuality(level) {
+    this.applyQuality(level);
+    if (!this._map) return;
+    try {
+      const preset = QUALITY_PRESETS[level] || QUALITY_PRESETS.medium;
+      if (typeof preset.maxTileCacheSize === 'number') {
+        this._map.setMaxTileCacheSize?.(preset.maxTileCacheSize);
+      }
+    } catch (err) {
+      log.warn('setStreamingQuality error:', err);
+    }
   }
 
   /**

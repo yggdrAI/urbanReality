@@ -8,6 +8,19 @@ import BuildingCard from './BuildingCard';
 import PlacementPreview from './PlacementPreview';
 import './build-panel.css';
 
+function previewSyncKey(preview) {
+  if (!preview) return 'none';
+  const loc = preview.location || {};
+  return [
+    preview.type || '',
+    preview.id || '',
+    preview.valid ?? preview.isValid ?? '',
+    Number(loc.lng || 0).toFixed(6),
+    Number(loc.lat || 0).toFixed(6),
+    Number(preview.rotation || 0).toFixed(3),
+  ].join('|');
+}
+
 function useBudgetTween(target) {
   const [value, setValue] = useState(target);
 
@@ -77,10 +90,10 @@ export default function BuildPanel({ buildEngine }) {
   const [impact, setImpact] = useState(null);
   const budgetDisplay = useBudgetTween(budget);
   const panelRef = useRef(null);
-  const syncLoopRef = useRef(0);
-  const lastPreviewRef = useRef(preview);
+  const syncIntervalRef = useRef(0);
+  const lastPreviewKeyRef = useRef(previewSyncKey(preview));
 
-  // Real-time sync loop: keep state fresh during placement operations.
+  // Lightweight sync keeps build UI aligned with engine state during placement.
   useEffect(() => {
     if (!buildEngine || !isPlacing) return;
 
@@ -88,13 +101,11 @@ export default function BuildPanel({ buildEngine }) {
       const currentPreview = buildEngine.preview;
       const currentPlacements = buildEngine.getPlacements?.() || [];
 
-      // Preview changed: sync to store immediately.
-      const previewChanged = currentPreview
-        ? (!lastPreviewRef.current || JSON.stringify(lastPreviewRef.current) !== JSON.stringify(currentPreview))
-        : lastPreviewRef.current;
+      const nextPreviewKey = previewSyncKey(currentPreview);
+      const previewChanged = nextPreviewKey !== lastPreviewKeyRef.current;
 
       if (previewChanged) {
-        lastPreviewRef.current = currentPreview;
+        lastPreviewKeyRef.current = nextPreviewKey;
         setPreview(currentPreview);
       }
 
@@ -104,19 +115,13 @@ export default function BuildPanel({ buildEngine }) {
       }
     };
 
-    // Start continuous sync loop.
-    syncLoopRef.current = requestAnimationFrame(() => {
-      const loop = () => {
-        syncState();
-        syncLoopRef.current = requestAnimationFrame(loop);
-      };
-      loop();
-    });
+    syncState();
+    syncIntervalRef.current = window.setInterval(syncState, 120);
 
     return () => {
-      if (syncLoopRef.current) {
-        cancelAnimationFrame(syncLoopRef.current);
-        syncLoopRef.current = 0;
+      if (syncIntervalRef.current) {
+        clearInterval(syncIntervalRef.current);
+        syncIntervalRef.current = 0;
       }
     };
   }, [buildEngine, isPlacing, placedBuildings.length, setPlacedBuildings, setPreview]);

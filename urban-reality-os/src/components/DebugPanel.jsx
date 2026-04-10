@@ -19,10 +19,15 @@ import InteractionEngine from '../engines/InteractionEngine';
 import DataEngine from '../engines/DataEngine';
 import PerformanceManager from '../core/PerformanceManager';
 import { useDebugMode } from '../store/selectors';
+import useRenderProfiler from '../hooks/useRenderProfiler';
+import usePerformanceTelemetry from '../hooks/usePerformanceTelemetry';
 
 const DebugPanelView = memo(function DebugPanelView() {
+  useRenderProfiler('DebugPanel');
+
   const debugMode = useDebugMode();
   const qualityLevel = useMapStore(s => s.qualityLevel);
+  const perfMode = useMapStore(s => s.perfMode);
   const [stats, setStats] = useState(null);
   const [activeTab, setActiveTab] = useState('performance');
   const [filterText, setFilterText] = useState('');
@@ -34,6 +39,7 @@ const DebugPanelView = memo(function DebugPanelView() {
   const [dragging, setDragging] = useState(false);
   const [resizing, setResizing] = useState(false);
   const dragOrigin = useRef(null);
+  const runtime = usePerformanceTelemetry(debugMode);
 
   useEffect(() => {
     if (!debugMode) return;
@@ -158,12 +164,19 @@ const DebugPanelView = memo(function DebugPanelView() {
     return items.filter((l) => safeSerialize(l).toLowerCase().includes(needle));
   }, [filterText, stats]);
 
+  const runtimeRenderRows = useMemo(() => {
+    const rows = Object.entries(runtime?.renderCounts || {});
+    rows.sort((a, b) => b[1] - a[1]);
+    return rows.slice(0, 40);
+  }, [runtime?.renderCounts]);
+
   if (!debugMode || !stats) return null;
 
   const fpsColor = fps >= 50 ? '#4ade80' : fps >= 30 ? '#fbbf24' : '#f87171';
 
   const tabs = [
     ['performance', 'Performance'],
+    ['runtime', 'Runtime'],
     ['events', 'Events'],
     ['cache', 'Cache'],
     ['memory', 'Memory'],
@@ -276,6 +289,52 @@ const DebugPanelView = memo(function DebugPanelView() {
                 {eventStream.slice(-80).map((ev, idx) => (
                   <div key={idx} style={{ color: '#94a3b8', fontSize: 10, padding: '2px 0' }}>
                     {new Date(ev?.ts || Date.now()).toLocaleTimeString()} {String(ev?.event || 'event')} {Number.isFinite(ev?.duration) ? `${ev.duration.toFixed(2)}ms` : ''}
+                  </div>
+                ))}
+              </div>
+            </Section>
+          </>
+        )}
+
+        {activeTab === 'runtime' && (
+          <>
+            <Section title="Runtime Telemetry">
+              <Row label="FPS" value={<span style={{ color: runtime?.fps >= 55 ? '#4ade80' : runtime?.fps >= 40 ? '#fbbf24' : '#f87171' }}>{runtime?.fps ?? '-'}</span>} />
+              <Row label="Frame Time" value={`${runtime?.frameTimeMs ?? '-'} ms`} />
+              <Row label="CPU Est" value={`${runtime?.cpuUsagePct ?? '-'}%`} />
+              <Row label="Dropped Frames" value={runtime?.droppedFrames ?? 0} />
+              <Row label="Jank Events" value={runtime?.jankEvents ?? 0} />
+              <Row label="Long Tasks" value={runtime?.longTaskCount ?? 0} />
+              <Row label="Memory" value={runtime?.memoryMB != null ? `${runtime.memoryMB}/${runtime.memoryTotalMB || '-'} MB` : 'N/A'} />
+              <Row label="Memory Spike" value={`${runtime?.memorySpikeMB ?? 0} MB`} />
+              <Row label="Active Layers" value={runtime?.activeLayers ?? 0} />
+              <Row label="Perf Mode" value={perfMode || '-'} />
+              <Row label="Quality" value={qualityLevel || '-'} />
+              <Row label="API Latency" value={`${runtime?.apiLatencyMs ?? 0} ms`} />
+              <Row label="Pending API" value={runtime?.pendingApiRequests ?? 0} />
+            </Section>
+
+            <MiniGraph title="Runtime FPS" series={fpsSeries} color="#38bdf8" max={120} />
+
+            <Section title="Render Hotspots">
+              <div style={{ maxHeight: 140, overflow: 'auto', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: 6 }}>
+                {runtimeRenderRows.length === 0 && (
+                  <div style={{ color: '#64748b', fontSize: 10 }}>No render samples yet.</div>
+                )}
+                {runtimeRenderRows.map(([name, count]) => (
+                  <div key={name} style={{ display: 'flex', justifyContent: 'space-between', color: '#cbd5e1', fontSize: 10, padding: '2px 0' }}>
+                    <span style={{ color: '#93c5fd' }}>{name}</span>
+                    <span>{count}</span>
+                  </div>
+                ))}
+              </div>
+            </Section>
+
+            <Section title="Runtime Events">
+              <div style={{ maxHeight: 140, overflow: 'auto', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 6, padding: 6 }}>
+                {(runtime?.events || []).slice(-80).reverse().map((ev, idx) => (
+                  <div key={`${ev?.type || 'ev'}-${ev?.ts || idx}-${idx}`} style={{ color: '#94a3b8', fontSize: 10, padding: '2px 0' }}>
+                    {new Date(ev?.ts || Date.now()).toLocaleTimeString()} {String(ev?.type || 'event')}
                   </div>
                 ))}
               </div>

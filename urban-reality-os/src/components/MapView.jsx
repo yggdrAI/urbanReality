@@ -6,7 +6,7 @@
 // ✅ Notification system (replaces alert())
 // ✅ useAnalysisState groups 4 fields into 1 subscription
 // ================================================
-import { useState, useCallback, useRef, useEffect, memo } from 'react';
+import { useState, useCallback, useRef, useEffect, memo, lazy, Suspense } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
@@ -51,6 +51,8 @@ import useFloodAnimation from '../hooks/useFloodAnimation';
 import useYearProjection from '../hooks/useYearProjection';
 import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts';
 import useUrbanIntelligence from '../hooks/useUrbanIntelligence';
+import useAdaptiveLoadManager from '../hooks/useAdaptiveLoadManager';
+import useRenderProfiler from '../hooks/useRenderProfiler';
 import IntroScene from './intro/IntroScene';
 
 // Engines
@@ -68,13 +70,8 @@ import EngineCore from '../core/EngineCore';
 import CoordinateDisplay from './CoordinateDisplay';
 import CitySuggestions from './CitySuggestions';
 import FacilityListPanel from './FacilityListPanel';
-import UrbanIntelligenceUI from './UrbanIntelligenceUI';
-import DebugPanel from './DebugPanel';
 import BottomBar from '../ui/layout/BottomBar';
 import LayerSwitcher from '../ui/controls/LayerSwitcher';
-import TerrainPanelUI from '../ui/panels/TerrainPanel';
-import FacilityPanelUI from '../ui/panels/FacilityPanel';
-import TrafficPanelUI from '../ui/panels/TrafficPanel';
 import { panelSlideLeft } from '../ui/animations/transitions';
 import Sidebar from '../ui/layout/Sidebar';
 import { LoginModal } from '../ui/components/LoginModal';
@@ -82,13 +79,23 @@ import TopSearch from '../ui/layout/TopSearch';
 import ContextCard from '../ui/layout/ContextCard';
 
 import { addSavedPlace } from '../utils/savedPlaces';
+import { installStressTestGlobals } from '../utils/performanceStressTest';
 import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL } from '../constants/mapConstants';
 import NasaFilterBar from './NasaFilterBar';
 import NasaEventPanel from './NasaEventPanel';
 
+const UrbanIntelligenceUI = lazy(() => import('./UrbanIntelligenceUI'));
+const DebugPanel = lazy(() => import('./DebugPanel'));
+const TerrainPanelUI = lazy(() => import('../ui/panels/TerrainPanel'));
+const FacilityPanelUI = lazy(() => import('../ui/panels/FacilityPanel'));
+const TrafficPanelUI = lazy(() => import('../ui/panels/TrafficPanel'));
+
 export default function MapView() {
+  useRenderProfiler('MapView');
+
   useEffect(() => {
     EngineCore.lifecycle.init();
+    installStressTestGlobals();
   }, []);
 
   // ── Hooks ──
@@ -96,10 +103,10 @@ export default function MapView() {
   const { mapContainerRef } = useMapEngine();
   const { startCityFlyThrough } = useCameraControls();
   useKeyboardShortcuts();
+  useAdaptiveLoadManager(true);
   
   // ── Urban Intelligence System ──
   const { engines: urbanEngines, isReady: urbanReady, isInitialized: urbanInitialized, initError } = useUrbanIntelligence();
-  console.log('[MapView] urbanInitialized:', urbanInitialized, 'urbanReady:', urbanReady, 'urbanEngines:', urbanEngines, 'initError:', initError);
 
   // ── Grouped selectors (minimal re-renders) ──
   const {
@@ -539,11 +546,13 @@ export default function MapView() {
       {/* ── URBAN INTELLIGENCE UI ── */}
       {urbanInitialized && (
         <div style={{ position: 'relative', zIndex: 900 }}>
-          <UrbanIntelligenceUI
-            engines={(urbanEngines && Object.keys(urbanEngines).length > 0) ? urbanEngines : null}
-            initError={initError}
-            onPanelChange={(panel) => console.log('[UI] Panel changed:', panel)}
-          />
+          <Suspense fallback={null}>
+            <UrbanIntelligenceUI
+              engines={(urbanEngines && Object.keys(urbanEngines).length > 0) ? urbanEngines : null}
+              initError={initError}
+              onPanelChange={() => {}}
+            />
+          </Suspense>
         </div>
       )}
       {!urbanReady && urbanInitialized && !initError && (
@@ -563,10 +572,27 @@ export default function MapView() {
       )}
 
       {/* ── DEBUG PANEL (Phase B) ── */}
-      <DebugPanel />
+      <Suspense fallback={null}>
+        <DebugPanel />
+      </Suspense>
     </>
   );
 }
+
+const PanelLoadingFallback = memo(function PanelLoadingFallback({ label }) {
+  return (
+    <div style={{
+      padding: 10,
+      borderRadius: 8,
+      background: 'rgba(15, 23, 42, 0.65)',
+      border: '1px solid rgba(148,163,184,0.2)',
+      color: '#cbd5e1',
+      fontSize: 12,
+    }}>
+      {label}
+    </div>
+  );
+});
 
 // ══════════════════════════════════════════════════
 // NotificationToast — Auto-dismissing notification
@@ -661,12 +687,23 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
   nasaFilter, nasaLoading, nasaLive, nasaStale, nasaLastUpdated,
   onNasaFilterChange,
 }) {
+  useRenderProfiler('ModernLayoutRoot');
   _ensureDockPolishStyle();
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 10, pointerEvents: 'none' }}>
       {loading && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 11, background: 'rgba(2, 6, 23, 0.62)', backdropFilter: 'blur(4px)', display: 'grid', placeItems: 'center', color: '#e2e8f0', pointerEvents: 'none' }}>
-          Loading map data...
+        <div style={{ position: 'fixed', inset: 0, zIndex: 11, background: 'linear-gradient(180deg, rgba(226,236,246,0.9) 0%, rgba(241,246,252,0.82) 100%)', backdropFilter: 'blur(5px)', pointerEvents: 'none', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 28%), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px)', backgroundSize: '100% 100%, 72px 72px, 72px 72px', opacity: 0.7 }} />
+          <div style={{ position: 'absolute', left: 24, bottom: 24, width: 'min(360px, calc(100vw - 48px))', padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.68)', border: '1px solid rgba(148,163,184,0.25)', boxShadow: '0 12px 32px rgba(15,23,42,0.12)' }}>
+            <div style={{ height: 18, width: '62%', borderRadius: 999, background: 'linear-gradient(90deg, rgba(148,163,184,0.18) 0%, rgba(148,163,184,0.38) 50%, rgba(148,163,184,0.18) 100%)', backgroundSize: '200% 100%', animation: 'loadingShimmer 1.2s linear infinite' }} />
+            <div style={{ height: 10, width: '88%', marginTop: 10, borderRadius: 999, background: 'rgba(148,163,184,0.14)' }} />
+            <div style={{ height: 10, width: '72%', marginTop: 8, borderRadius: 999, background: 'rgba(148,163,184,0.12)' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.12)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.10)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.08)' }} />
+            </div>
+          </div>
         </div>
       )}
       {error && (
@@ -751,10 +788,20 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
               pointerEvents: 'auto',
             }}
           >
-            {activePanel === 'terrain' && <TerrainPanelUI map={mapRef.current} isActive={mapStyle === 'terrain'} />}
-            {activePanel === 'traffic' && <TrafficPanelUI layers={layers} setLayers={setLayers} />}
+            {activePanel === 'terrain' && (
+              <Suspense fallback={<PanelLoadingFallback label="Loading terrain panel..." />}>
+                <TerrainPanelUI map={mapRef.current} isActive={mapStyle === 'terrain'} />
+              </Suspense>
+            )}
+            {activePanel === 'traffic' && (
+              <Suspense fallback={<PanelLoadingFallback label="Loading traffic panel..." />}>
+                <TrafficPanelUI layers={layers} setLayers={setLayers} />
+              </Suspense>
+            )}
             {activePanel === 'facility' && (
-              <FacilityPanelUI layers={layers} setLayers={setLayers} facilityData={facilityData} facilityViewMode={facilityViewMode} setFacilityViewMode={setFacilityViewMode} />
+              <Suspense fallback={<PanelLoadingFallback label="Loading facility panel..." />}>
+                <FacilityPanelUI layers={layers} setLayers={setLayers} facilityData={facilityData} facilityViewMode={facilityViewMode} setFacilityViewMode={setFacilityViewMode} />
+              </Suspense>
             )}
           </motion.div>
         )}
@@ -809,6 +856,10 @@ function _ensureDockPolishStyle() {
   style.textContent = `
     .ui-dock-btn:hover { transform: scale(1.08); }
     .ui-dock-btn:active { transform: scale(0.97); }
+    @keyframes loadingShimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
   `;
   document.head.appendChild(style);
 }
@@ -849,16 +900,21 @@ const PanelRoot = memo(function PanelRoot({
       {loading && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(2, 6, 23, 0.9)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 1000, color: '#fff', fontSize: 18,
-          backdropFilter: 'blur(8px)',
+          background: 'linear-gradient(180deg, rgba(226,236,246,0.9) 0%, rgba(241,246,252,0.82) 100%)',
+          backdropFilter: 'blur(5px)',
+          zIndex: 1000,
+          pointerEvents: 'none',
+          overflow: 'hidden',
         }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ marginBottom: 12, fontSize: 32 }}>🗺️</div>
-            <div>Loading map data...</div>
-            <div style={{ marginTop: 8, fontSize: 12, color: '#64748b' }}>
-              Initializing Urban Reality OS
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 28%), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px)', backgroundSize: '100% 100%, 72px 72px, 72px 72px', opacity: 0.7 }} />
+          <div style={{ position: 'absolute', left: 24, bottom: 24, width: 'min(360px, calc(100vw - 48px))', padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.68)', border: '1px solid rgba(148,163,184,0.25)', boxShadow: '0 12px 32px rgba(15,23,42,0.12)' }}>
+            <div style={{ height: 18, width: '62%', borderRadius: 999, background: 'linear-gradient(90deg, rgba(148,163,184,0.18) 0%, rgba(148,163,184,0.38) 50%, rgba(148,163,184,0.18) 100%)', backgroundSize: '200% 100%', animation: 'loadingShimmer 1.2s linear infinite' }} />
+            <div style={{ height: 10, width: '88%', marginTop: 10, borderRadius: 999, background: 'rgba(148,163,184,0.14)' }} />
+            <div style={{ height: 10, width: '72%', marginTop: 8, borderRadius: 999, background: 'rgba(148,163,184,0.12)' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.12)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.10)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.08)' }} />
             </div>
           </div>
         </div>
