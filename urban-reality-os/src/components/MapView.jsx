@@ -777,11 +777,15 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
           className="interactive ui-dock-btn"
           onClick={onFlyThrough}
           disabled={!mapReady || loading}
+          aria-pressed={flyThroughActive}
+          title={flyThroughActive ? 'Stop fly through tour' : 'Start fly through tour'}
           style={{
             ...floatingBtnStyle,
             opacity: !mapReady || loading ? 0.6 : 1,
             cursor: !mapReady || loading ? 'not-allowed' : 'pointer',
             background: flyThroughActive ? 'rgba(30,64,175,0.88)' : floatingBtnStyle.background,
+            pointerEvents: 'auto',
+            touchAction: 'manipulation',
           }}
         >
           {flyThroughActive ? 'Stop Fly Through' : 'Fly Through'}

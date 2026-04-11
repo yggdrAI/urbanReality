@@ -25,8 +25,24 @@ export default function useCameraControls() {
   const setCameraState = useMapStore((s) => s.setCameraState);
   const cameraStateRef = useRef({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
   const cameraRafIdRef = useRef(null);
-  const flyThroughTimeoutsRef = useRef([]);
-  const flyThroughActiveRef = useRef(false);
+  const flyThroughRef = useRef({
+    active: false,
+    timerId: null,
+    moveEndHandler: null,
+    runId: 0,
+  });
+
+  const clearFlyThroughRuntime = useCallback((map) => {
+    const runtime = flyThroughRef.current;
+    if (runtime.timerId) {
+      clearTimeout(runtime.timerId);
+      runtime.timerId = null;
+    }
+    if (runtime.moveEndHandler && map) {
+      map.off('moveend', runtime.moveEndHandler);
+      runtime.moveEndHandler = null;
+    }
+  }, []);
 
   // ── Right-Click Drag Rotation with Inertia ──
   useEffect(() => {
@@ -272,36 +288,82 @@ export default function useCameraControls() {
     const map = MapEngine.getMap();
     if (!map) return;
 
-    flyThroughTimeoutsRef.current.forEach(clearTimeout);
-    flyThroughTimeoutsRef.current = [];
-    flyThroughActiveRef.current = true;
+    const runtime = flyThroughRef.current;
+    clearFlyThroughRuntime(map);
+    runtime.runId += 1;
+    runtime.active = true;
+    const runId = runtime.runId;
     eventBus.emit(EVENTS.FLY_THROUGH_STARTED);
 
     let i = 0;
     const flyNext = () => {
-      if (i >= FLY_THROUGH_TOUR.length || !MapEngine.getMap() || !flyThroughActiveRef.current) {
-        flyThroughTimeoutsRef.current = [];
-        flyThroughActiveRef.current = false;
+      const currentMap = MapEngine.getMap();
+      if (!currentMap || !runtime.active || runtime.runId !== runId) return;
+
+      if (i >= FLY_THROUGH_TOUR.length) {
+        clearFlyThroughRuntime(currentMap);
+        runtime.active = false;
         eventBus.emit(EVENTS.FLY_THROUGH_STOPPED);
         return;
       }
+
       const p = FLY_THROUGH_TOUR[i];
-      flyToPoint(p.lng, p.lat, p.zoom, 65, p.bearing);
-      i++;
-      const timeout = setTimeout(flyNext, 4500);
-      flyThroughTimeoutsRef.current.push(timeout);
+      const duration = Number(p.duration) > 0 ? Number(p.duration) : 3800;
+      const pause = Number(p.pause) >= 0 ? Number(p.pause) : 350;
+      let advanced = false;
+
+      const advance = () => {
+        if (advanced || runtime.runId !== runId || !runtime.active) return;
+        advanced = true;
+        clearFlyThroughRuntime(currentMap);
+        i += 1;
+        runtime.timerId = setTimeout(() => {
+          runtime.timerId = null;
+          flyNext();
+        }, pause);
+      };
+
+      const handleMoveEnd = () => {
+        advance();
+      };
+
+      runtime.moveEndHandler = handleMoveEnd;
+      currentMap.on('moveend', handleMoveEnd);
+
+      currentMap.flyTo({
+        center: [p.lng, p.lat],
+        zoom: p.zoom,
+        pitch: p.pitch ?? 65,
+        bearing: p.bearing,
+        duration,
+        curve: 1.6,
+        essential: true,
+      });
+      cameraStateRef.current = { bearing: p.bearing, pitch: p.pitch ?? 65 };
+      setCameraState(cameraStateRef.current);
+
+      runtime.timerId = setTimeout(() => {
+        advance();
+      }, duration + 1000);
     };
 
     flyNext();
-  }, [flyToPoint]);
+  }, [clearFlyThroughRuntime, setCameraState]);
 
   // ── Stop Fly-Through ──
   const stopFlyThrough = useCallback(() => {
-    flyThroughTimeoutsRef.current.forEach(clearTimeout);
-    flyThroughTimeoutsRef.current = [];
-    flyThroughActiveRef.current = false;
+    const map = MapEngine.getMap();
+    const runtime = flyThroughRef.current;
+    const wasActive = runtime.active;
+    clearFlyThroughRuntime(map);
+    runtime.active = false;
+    runtime.runId += 1;
+    if (map) {
+      map.stop();
+    }
+    if (!wasActive) return;
     eventBus.emit(EVENTS.FLY_THROUGH_STOPPED);
-  }, []);
+  }, [clearFlyThroughRuntime]);
 
   // ── Cinematic Keyframe Animation ──
   const playCinematic = useCallback((keyframes, options = {}) => {
@@ -310,15 +372,17 @@ export default function useCameraControls() {
 
     const { duration = 3000, onComplete } = options;
 
-    flyThroughTimeoutsRef.current.forEach(clearTimeout);
-    flyThroughTimeoutsRef.current = [];
-    flyThroughActiveRef.current = true;
+    const runtime = flyThroughRef.current;
+    clearFlyThroughRuntime(map);
+    runtime.runId += 1;
+    runtime.active = true;
+    const runId = runtime.runId;
     eventBus.emit(EVENTS.FLY_THROUGH_STARTED);
 
     let i = 0;
     const playNext = () => {
-      if (i >= keyframes.length || !MapEngine.getMap() || !flyThroughActiveRef.current) {
-        flyThroughActiveRef.current = false;
+      if (i >= keyframes.length || !MapEngine.getMap() || !runtime.active || runtime.runId !== runId) {
+        runtime.active = false;
         eventBus.emit(EVENTS.FLY_THROUGH_STOPPED);
         if (onComplete) onComplete();
         return;
@@ -336,21 +400,24 @@ export default function useCameraControls() {
       });
 
       i++;
-      const timeout = setTimeout(playNext, (kf.duration ?? duration) + (kf.pause ?? 500));
-      flyThroughTimeoutsRef.current.push(timeout);
+      runtime.timerId = setTimeout(() => {
+        runtime.timerId = null;
+        playNext();
+      }, (kf.duration ?? duration) + (kf.pause ?? 500));
     };
 
     playNext();
-  }, []);
+  }, [clearFlyThroughRuntime]);
 
   // Cleanup fly-through on unmount
   useEffect(() => {
     return () => {
-      flyThroughTimeoutsRef.current.forEach(clearTimeout);
-      flyThroughTimeoutsRef.current = [];
-      flyThroughActiveRef.current = false;
+      const map = MapEngine.getMap();
+      clearFlyThroughRuntime(map);
+      flyThroughRef.current.active = false;
+      flyThroughRef.current.runId += 1;
     };
-  }, []);
+  }, [clearFlyThroughRuntime]);
 
   return { flyToPoint, resetCamera, startCityFlyThrough, stopFlyThrough, playCinematic };
 }
