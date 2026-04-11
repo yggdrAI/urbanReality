@@ -5,8 +5,6 @@ const TopBar = memo(function TopBar({
   mapRef,
   onLocationSelect,
   onFlyThrough,
-  onToggleFlood,
-  floodMode,
   loading,
   mapReady,
 }) {
@@ -29,9 +27,6 @@ const TopBar = memo(function TopBar({
       <div style={{ display: 'flex', gap: 8, pointerEvents: 'auto' }}>
         <ActionButton onClick={onFlyThrough} disabled={loading || !mapReady}>
           Fly Through
-        </ActionButton>
-        <ActionButton onClick={onToggleFlood} disabled={loading || !mapReady} active={floodMode}>
-          {floodMode ? 'Stop Simulation' : 'Start Simulation'}
         </ActionButton>
       </div>
     </div>

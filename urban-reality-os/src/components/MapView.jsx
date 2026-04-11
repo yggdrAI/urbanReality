@@ -59,6 +59,7 @@ import MapEngine from '../engines/MapEngine';
 import InteractionEngine from '../engines/InteractionEngine';
 import DataEngine from '../engines/DataEngine';
 import FrameController from '../core/FrameController';
+import eventBus, { EVENTS } from '../core/EventBus';
 import NasaEngine from '../engines/NasaEngine';
 import LayerEngine from '../engines/LayerEngine';
 import DisasterEngine from '../engines/DisasterEngine';
@@ -100,9 +101,10 @@ export default function MapView() {
   // ── Hooks ──
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const { mapContainerRef } = useMapEngine();
-  const { startCityFlyThrough } = useCameraControls();
+  const { startCityFlyThrough, stopFlyThrough } = useCameraControls();
   useKeyboardShortcuts();
   useAdaptiveLoadManager(true);
+  const [flyThroughActive, setFlyThroughActive] = useState(false);
   
   // ── Urban Intelligence System ──
   const { engines: urbanEngines, isReady: urbanReady, isInitialized: urbanInitialized, initError } = useUrbanIntelligence();
@@ -333,6 +335,24 @@ export default function MapView() {
     state.setFloodMode(newFloodMode);
   }, []);
 
+  const handleFlyThroughAction = useCallback(() => {
+    if (loading || !mapReady) return;
+    if (flyThroughActive) {
+      stopFlyThrough();
+    } else {
+      startCityFlyThrough();
+    }
+  }, [flyThroughActive, loading, mapReady, startCityFlyThrough, stopFlyThrough]);
+
+  useEffect(() => {
+    const offStarted = eventBus.on(EVENTS.FLY_THROUGH_STARTED, () => setFlyThroughActive(true));
+    const offStopped = eventBus.on(EVENTS.FLY_THROUGH_STOPPED, () => setFlyThroughActive(false));
+    return () => {
+      offStarted?.();
+      offStopped?.();
+    };
+  }, []);
+
   // ── Render ──
   return (
     <>
@@ -388,7 +408,6 @@ export default function MapView() {
         showSuggestions={showSuggestions}
         facilityViewMode={facilityViewMode}
         setFacilityViewMode={setFacilityViewMode}
-        floodMode={floodMode}
         facilityData={facilityData}
         year={year}
         simulationState={simulationState}
@@ -405,8 +424,8 @@ export default function MapView() {
         setBuildMode={setBuildMode}
         mapReady={mapReady}
         onLocationSelect={handleLocationSelect}
-        onToggleFlood={toggleFloodMode}
-        startCityFlyThrough={startCityFlyThrough}
+        onFlyThrough={handleFlyThroughAction}
+        flyThroughActive={flyThroughActive}
         onRequestLogin={() => setIsLoginOpen(true)}
         nasaEvent={nasaEvent}
         setNasaEvent={setNasaEvent}
@@ -669,11 +688,11 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
   terrainSubLayers,
   showSuggestions,
   facilityViewMode, setFacilityViewMode,
-  floodMode, facilityData,
+  facilityData,
   impactData, demographics, urbanAnalysis, analysisLoading,
   activePanel, appMode, buildMode,
   setActivePanel, setAppMode,
-  mapReady, onLocationSelect, onToggleFlood, startCityFlyThrough,
+  mapReady, onLocationSelect, onFlyThrough, flyThroughActive,
   onRequestLogin,
   nasaEvent, setNasaEvent,
   nasaFilter, nasaLoading, nasaLive, nasaStale, nasaLastUpdated,
@@ -754,8 +773,19 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       />
       <div style={{ position: 'fixed', top: 14, left: 80, zIndex: 20, display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
         <TopSearch onLocationSelect={onLocationSelect} />
-        <button className="interactive ui-dock-btn" onClick={startCityFlyThrough} style={floatingBtnStyle}>Fly Through</button>
-        <button className="interactive ui-dock-btn" onClick={onToggleFlood} style={floatingBtnStyle}>{floodMode ? 'Stop Simulation' : 'Start Simulation'}</button>
+        <button
+          className="interactive ui-dock-btn"
+          onClick={onFlyThrough}
+          disabled={!mapReady || loading}
+          style={{
+            ...floatingBtnStyle,
+            opacity: !mapReady || loading ? 0.6 : 1,
+            cursor: !mapReady || loading ? 'not-allowed' : 'pointer',
+            background: flyThroughActive ? 'rgba(30,64,175,0.88)' : floatingBtnStyle.background,
+          }}
+        >
+          {flyThroughActive ? 'Stop Fly Through' : 'Fly Through'}
+        </button>
       </div>
 
       <AnimatePresence mode="wait">
@@ -880,11 +910,11 @@ const PanelRoot = memo(function PanelRoot({
   showLayersMenu, setShowLayersMenu,
   showSuggestions,
   facilityViewMode, setFacilityViewMode,
-  floodMode, facilityData,
+  facilityData,
   impactData, demographics, urbanAnalysis, analysisLoading,
   activePanel, appMode, buildMode,
   setActivePanel, setAppMode, setBuildMode,
-  mapReady, onLocationSelect, onToggleFlood, startCityFlyThrough,
+  mapReady, onLocationSelect, onFlyThrough, flyThroughActive,
 }) {
   return (
     <>
@@ -1169,11 +1199,11 @@ const PanelRoot = memo(function PanelRoot({
       {/* Control Buttons */}
       <div style={{ position: 'absolute', top: 20, left: 620, zIndex: 10, display: 'flex', gap: 10 }}>
         <button
-          onClick={startCityFlyThrough}
+          onClick={onFlyThrough}
           disabled={loading || !mapReady}
           style={{
             padding: '10px 16px', borderRadius: 8, border: 'none',
-            background: loading || !mapReady ? '#374151' : '#020617',
+            background: flyThroughActive ? '#1d4ed8' : (loading || !mapReady ? '#374151' : '#020617'),
             color: '#fff', cursor: loading || !mapReady ? 'not-allowed' : 'pointer',
             fontSize: 14, fontWeight: 500,
             boxShadow: '0 2px 8px rgba(0,0,0,0.3)', transition: 'all 0.2s',
@@ -1181,22 +1211,7 @@ const PanelRoot = memo(function PanelRoot({
             willChange: 'transform',
           }}
         >
-          🎥 Fly Through City
-        </button>
-        <button
-          onClick={onToggleFlood}
-          disabled={loading || !mapReady}
-          style={{
-            padding: '10px 16px', borderRadius: 8, border: 'none',
-            background: floodMode && layers.floodDepth ? '#2563eb' : loading || !mapReady ? '#374151' : '#020617',
-            color: '#fff', cursor: loading || !mapReady ? 'not-allowed' : 'pointer',
-            fontSize: 14, fontWeight: 500,
-            boxShadow: '0 2px 8px rgba(0,0,0,0.3)', transition: 'all 0.2s',
-            opacity: loading || !mapReady ? 0.6 : 1,
-            willChange: 'transform',
-          }}
-        >
-          🌊 {floodMode ? 'Stop' : 'Start'} Flood Animation
+          {flyThroughActive ? '⏹ Stop Fly Through' : '🎥 Fly Through City'}
         </button>
       </div>
 

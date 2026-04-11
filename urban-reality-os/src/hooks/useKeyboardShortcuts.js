@@ -2,7 +2,7 @@
 // useKeyboardShortcuts — Keyboard shortcut handler
 // ✅ F: Toggle facility panel
 // ✅ Escape: Close all panels
-// ✅ R: Reset camera
+// ✅ R: Cycle facility view mode (or reset camera when facility view is inactive)
 // ✅ T: Toggle terrain mode
 // ✅ D: Toggle debug panel
 // ✅ 1-3: Quick facility layers toggle
@@ -73,6 +73,22 @@ function contextFromTarget(target) {
   return 'global';
 }
 
+function shouldCycleFacilityView(store) {
+  const layers = store?.layers || {};
+  const hasFacilityLayers = Boolean(
+    layers.hospitals || layers.policeStations || layers.fireStations || layers.schools
+  );
+  return Boolean(store?.facilityCheckOpen || hasFacilityLayers);
+}
+
+function cycleFacilityViewMode(store) {
+  const modes = ['coverage', 'gap', 'heatmap'];
+  const current = store?.facilityViewMode;
+  const currentIndex = modes.indexOf(current);
+  const nextMode = modes[(currentIndex + 1 + modes.length) % modes.length];
+  store.setFacilityViewMode(nextMode);
+}
+
 function runCommand(command, store, setFacilityCheckOpen) {
   switch (command) {
     case 'toggleFacility':
@@ -84,17 +100,21 @@ function runCommand(command, store, setFacilityCheckOpen) {
       store.setShowSuggestions(false);
       return;
     case 'resetCamera': {
-      const map = MapEngine.getMap();
-      if (map) {
-        map.flyTo({
-          center: MAP_CONFIG.center,
-          zoom: MAP_CONFIG.zoom,
-          pitch: MAP_CONFIG.pitch,
-          bearing: MAP_CONFIG.bearing,
-          speed: 0.8,
-          curve: 1.5,
-        });
-        store.setCameraState({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
+      if (shouldCycleFacilityView(store)) {
+        cycleFacilityViewMode(store);
+      } else {
+        const map = MapEngine.getMap();
+        if (map) {
+          map.flyTo({
+            center: MAP_CONFIG.center,
+            zoom: MAP_CONFIG.zoom,
+            pitch: MAP_CONFIG.pitch,
+            bearing: MAP_CONFIG.bearing,
+            speed: 0.8,
+            curve: 1.5,
+          });
+          store.setCameraState({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
+        }
       }
       return;
     }
@@ -171,18 +191,22 @@ export default function useKeyboardShortcuts() {
         case 'r':
         case 'R':
         case 'KeyR': {
-          // Reset camera
-          const map = MapEngine.getMap();
-          if (map) {
-            map.flyTo({
-              center: MAP_CONFIG.center,
-              zoom: MAP_CONFIG.zoom,
-              pitch: MAP_CONFIG.pitch,
-              bearing: MAP_CONFIG.bearing,
-              speed: 0.8,
-              curve: 1.5,
-            });
-            store.setCameraState({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
+          if (shouldCycleFacilityView(store)) {
+            cycleFacilityViewMode(store);
+          } else {
+            // Reset camera
+            const map = MapEngine.getMap();
+            if (map) {
+              map.flyTo({
+                center: MAP_CONFIG.center,
+                zoom: MAP_CONFIG.zoom,
+                pitch: MAP_CONFIG.pitch,
+                bearing: MAP_CONFIG.bearing,
+                speed: 0.8,
+                curve: 1.5,
+              });
+              store.setCameraState({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
+            }
           }
           break;
         }

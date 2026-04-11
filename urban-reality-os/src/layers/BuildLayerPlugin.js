@@ -259,7 +259,8 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
         'fill-extrusion-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
         'fill-extrusion-base': ['coalesce', ['get', 'previewBase'], 0.2],
         'fill-extrusion-height': ['coalesce', ['get', 'previewHeight'], 0.6],
-        'fill-extrusion-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.34, 0.2],
+        // MapLibre does not support data-driven expressions for fill-extrusion-opacity.
+        'fill-extrusion-opacity': 0.3,
       },
     });
 

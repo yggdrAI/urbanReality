@@ -20,22 +20,35 @@ export default function VideoIntro({ onFinish }: VideoIntroProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const finishTimerRef = useRef<number | null>(null);
   const [isFadingOut, setIsFadingOut] = useState(false);
-  const [needsManualPlay, setNeedsManualPlay] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [activeSrc, setActiveSrc] = useState(0);
+
+  const attemptPlayback = async (video: HTMLVideoElement) => {
+    try {
+      video.muted = false;
+      video.volume = 1;
+      await video.play();
+      return true;
+    } catch {
+      try {
+        // Autoplay fallback for stricter browsers.
+        video.muted = true;
+        video.volume = 0;
+        await video.play();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+  };
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     const tryPlay = async () => {
-      try {
-        await video.play();
-        setNeedsManualPlay(false);
-      } catch {
-        // Some browsers block autoplay until a user gesture.
-        setNeedsManualPlay(true);
-      }
+      const ok = await attemptPlayback(video);
+      setLoadError(!ok);
     };
 
     tryPlay();
@@ -105,18 +118,13 @@ export default function VideoIntro({ onFinish }: VideoIntroProps) {
       return;
     }
     setLoadError(true);
-    setNeedsManualPlay(false);
   };
 
-  const handleManualPlay = async () => {
+  const handleRetryPlayback = async () => {
     const video = videoRef.current;
     if (!video) return;
-    try {
-      await video.play();
-      setNeedsManualPlay(false);
-    } catch {
-      setLoadError(true);
-    }
+    const ok = await attemptPlayback(video);
+    setLoadError(!ok);
   };
 
   const handleContinueWithoutVideo = () => {
@@ -142,7 +150,6 @@ export default function VideoIntro({ onFinish }: VideoIntroProps) {
         key={VIDEO_SRCS[activeSrc]}
         src={VIDEO_SRCS[activeSrc]}
         autoPlay
-        muted
         playsInline
         preload="auto"
         onLoadedData={() => setLoadError(false)}
@@ -197,36 +204,6 @@ export default function VideoIntro({ onFinish }: VideoIntroProps) {
         Skip
       </button>
 
-      {needsManualPlay && !loadError && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            zIndex: 10001,
-            display: 'grid',
-            placeItems: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <button
-            type="button"
-            onClick={handleManualPlay}
-            style={{
-              pointerEvents: 'auto',
-              padding: '12px 18px',
-              borderRadius: 999,
-              border: '1px solid rgba(255,255,255,0.24)',
-              background: 'rgba(8, 12, 22, 0.65)',
-              color: '#f8fafc',
-              fontSize: 14,
-              cursor: 'pointer',
-            }}
-          >
-            Tap to Play Intro
-          </button>
-        </div>
-      )}
-
       {loadError && (
         <div
           style={{
@@ -252,12 +229,12 @@ export default function VideoIntro({ onFinish }: VideoIntroProps) {
           >
             <div style={{ marginBottom: 10, fontWeight: 700 }}>Intro video could not be played.</div>
             <div style={{ marginBottom: 14, fontSize: 13, color: '#cbd5e1' }}>
-              You can continue to the app, then retry the intro after replacing the MP4 with a browser-compatible encoding.
+              Playback failed even after automatic fallback. Continue to the app, then retry after replacing the MP4 with a browser-compatible encoding.
             </div>
             <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
               <button
                 type="button"
-                onClick={handleManualPlay}
+                onClick={handleRetryPlayback}
                 style={{
                   padding: '9px 14px',
                   borderRadius: 10,

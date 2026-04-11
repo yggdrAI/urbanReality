@@ -326,8 +326,20 @@ export default function useMapEngine() {
           console.warn('[useMapEngine] Map recovered after transient error:', e);
           return;
         }
-        console.error('[useMapEngine] Map error before load:', e);
-        setError('Map failed to load. Please refresh.');
+        const errorMessage =
+          e?.error?.message ||
+          e?.message ||
+          (typeof e === 'string' ? e : 'Unknown map initialization error');
+
+        // Retry with a guaranteed local bootstrap style before failing hard.
+        try {
+          lateMap?.setStyle?.(`${import.meta.env.BASE_URL || '/'}ultra-light-style.json`);
+        } catch (_) {
+          // ignore style retry failures and surface original error
+        }
+
+        console.error('[useMapEngine] Map error before load:', errorMessage, e);
+        setError(`Map failed to load: ${errorMessage}`);
         setLoading(false);
       }, 1400);
     });
