@@ -22,6 +22,12 @@ import {
   IMPACT_MODEL,
 } from '../constants/mapConstants';
 import { deriveDataConfidence, estimateRegionalMetrics } from '../utils/urbanIntelligence';
+import { fuseIndiaEnvironmental, dataFusionConfidence } from '../utils/indiaDatafusion.js';
+import { fetchGeeFeatures } from '../adapters/earthEngineAdapter';
+import { buildUrbanFeatures } from '../engines/FeatureFusionEngine';
+import { computeScenarioProjections } from '../engines/UrbanScenarioEngine';
+import { buildActionRecommendations } from '../engines/IntelligenceRecommendations';
+import { cityBrain } from '../engines/CityBrain';
 
 // ── Worker singleton ──
 let _impactWorker = null;
@@ -189,6 +195,115 @@ export default function useInteractions() {
 
         if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
+        const fd = DataEngine.getFacilityData() || {};
+        const fh = fd.hospitals?.length ?? 0;
+        const fp = fd.policeStations?.length ?? 0;
+        const ff = fd.fireStations?.length ?? 0;
+        const fs = fd.schools?.length ?? fd.school?.length ?? 0;
+
+        const [climo, geePack] = await Promise.all([
+          fuseIndiaEnvironmental(lat, lng, signal),
+          (async () => {
+            const ac = new AbortController();
+            const tid = setTimeout(() => ac.abort(), 4500);
+            try {
+              const r = await fetchGeeFeatures(lat, lng, ac.signal);
+              clearTimeout(tid);
+              return r;
+            } catch {
+              clearTimeout(tid);
+              return {
+                source: 'none',
+                ndvi01: null,
+                nightLights01: null,
+                landSurfaceTempC: null,
+                waterProximity01: null,
+                elevationM: null,
+              };
+            }
+          })(),
+        ]);
+
+        const satellite = { ...geePack };
+        const tempForFeatures =
+          tempC ?? satellite.landSurfaceTempC ?? climo.tAvgC ?? null;
+
+        const intelligenceFeatures = buildUrbanFeatures({
+          lat,
+          lng,
+          population: impact.population,
+          aqi: finalAQI,
+          rainfallMm: rainfall,
+          tempC: tempForFeatures,
+          floodRisk01: FloodRisk,
+          facilities: {
+            hospitals: fh,
+            policeStations: fp,
+            fireStations: ff,
+            schools: fs,
+          },
+          geo,
+          satellite,
+          climo,
+        });
+
+        const st = useMapStore.getState();
+        const brainSnap = cityBrain.analyzeUrbanContext({
+          gis: {
+            layers: st.layers || {},
+            mapStyle: st.mapStyle || 'default',
+            terrainSubLayers: st.terrainSubLayers || {},
+          },
+          realtime: {
+            aqi: finalAQI,
+            rainfallMm: rainfall,
+            tempC: tempForFeatures,
+          },
+          simulation: st.simulationState || {},
+          facilities: {
+            hospitals: fh,
+            policeStations: fp,
+            fireStations: ff,
+            schools: fs,
+          },
+          demographics: {
+            population: impact.population,
+            growthRate: 1.6,
+          },
+          impact: { risk: impact.risk },
+          population: impact.population,
+          economicProxy: {
+            nightLights01: intelligenceFeatures.nightLightIntensity,
+          },
+        });
+
+        const scenarioProjections = computeScenarioProjections({
+          currentYear: y,
+          population: impact.population,
+          growthRatePct: 1.6,
+          livability: brainSnap.scores.livability,
+          risk: brainSnap.scores.risk,
+          floodRisk01: FloodRisk,
+          aqi: finalAQI,
+          tempC: tempForFeatures,
+          greenCoverPct: intelligenceFeatures.greenCover,
+          rainfallMm: rainfall,
+        });
+
+        const intelligenceRecommendations = buildActionRecommendations(
+          intelligenceFeatures,
+          brainSnap.recommendations
+        );
+
+        const intelligenceConfidenceScore = dataFusionConfidence({
+          geocode: Boolean(placeName && placeName !== 'Unknown Location'),
+          aqiLive: Boolean(realTimeAQI && Number.isFinite(realTimeAQI.aqi)),
+          rainLive: Boolean(rainfall > 0 || rainProbability > 0),
+          osmFacilities: fh + fp + ff + fs > 2,
+          nasaClimo: climo.tAvgC != null,
+          gee: satellite.source === 'gee-proxy',
+        });
+
         // 🔥 PERF: Single batchSet instead of 5 separate store calls
         startTransition(() => {
           if (!isMountedRef.current) return;
@@ -226,6 +341,10 @@ export default function useInteractions() {
                 geo,
                 dataConfidence,
                 tempC,
+                intelligenceFeatures,
+                scenarioProjections,
+                intelligenceRecommendations,
+                intelligenceConfidenceScore,
               }
             } : {}),
           });
@@ -244,11 +363,22 @@ export default function useInteractions() {
             eventBus.emitDeferred(EVENTS.ANALYSIS_STARTED, { zone: placeName, year: y });
 
             const analysis = await DataEngine.fetchAIAnalysis({
-              zone: placeName, year: y, baseYear: BASE_YEAR,
-              aqi: realTimeAQI?.aqi, rainfallMm: rainfall,
-              traffic: projectedTraffic, floodRisk: FloodRisk,
+              zone: `${placeName} (${y})`,
+              year: y,
+              baseYear: BASE_YEAR,
+              aqi: finalAQI,
+              rainfallMm: rainfall,
+              traffic: projectedTraffic,
+              floodRisk: FloodRisk,
               peopleAffected: impact.peopleAffected,
               economicLossCr: impact.economicLossCr,
+              features: intelligenceFeatures,
+              placeName,
+              state: geo?.state,
+              district: geo?.district,
+              livability: brainSnap.scores.livability,
+              risk: brainSnap.scores.risk,
+              intelligenceConfidenceScore,
             }, { signal: aiSignal });
 
             if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;

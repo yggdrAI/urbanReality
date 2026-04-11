@@ -26,15 +26,19 @@ const AI_TIMEOUT = 15_000;
  * @returns {string}
  */
 function getPayloadHash(data) {
-  // Round coordinates and values to avoid near-miss cache misses
+  const f = data.features || {};
   const key = [
     data.zone,
     data.year,
-    Math.round(data.aqi / 5) * 5,        // Round AQI to nearest 5
+    Math.round(data.aqi / 5) * 5,
     Math.round(data.rainfallMm),
-    (data.traffic * 10 | 0) / 10,         // Round to 1 decimal
+    (data.traffic * 10 | 0) / 10,
     (data.floodRisk * 10 | 0) / 10,
-    Math.round(data.economicLossCr / 10) * 10, // Round loss to nearest 10
+    Math.round(data.economicLossCr / 10) * 10,
+    Math.round(data.livability ?? 0),
+    Math.round(data.risk ?? 0),
+    f.greenCover ?? '',
+    f.hospitalDensity ?? '',
   ].join(':');
   return `ai:analysis:${key}`;
 }
@@ -45,16 +49,17 @@ function getPayloadHash(data) {
  * @returns {number} 0-1
  */
 function computeConfidence(data) {
-  let score = 0.5; // baseline
-
-  // Higher confidence with more data points
+  let score = 0.35;
   if (data.aqi > 0) score += 0.1;
-  if (data.rainfallMm > 0) score += 0.05;
-  if (data.traffic > 0) score += 0.1;
-  if (data.floodRisk > 0) score += 0.05;
-  if (data.peopleAffected > 0) score += 0.1;
-  if (data.economicLossCr > 0) score += 0.1;
-
+  if (data.rainfallMm > 0) score += 0.06;
+  if (data.traffic > 0) score += 0.08;
+  if (data.floodRisk > 0) score += 0.06;
+  if (data.peopleAffected > 0) score += 0.08;
+  if (data.economicLossCr > 0) score += 0.08;
+  if (data.features && Object.keys(data.features).length > 4) score += 0.12;
+  if (data.intelligenceConfidenceScore > 0) {
+    score += 0.15 * Math.min(1, data.intelligenceConfidenceScore);
+  }
   return Math.min(1, score);
 }
 
@@ -87,6 +92,14 @@ export async function getUrbanAnalysis(raw, options = {}) {
 
       baseYearLossCr: Number(raw?.baseYearLossCr) || null,
       baseYearAQI: Number(raw?.baseYearAQI) || null,
+
+      features: raw?.features || null,
+      placeName: raw?.placeName || null,
+      state: raw?.state || null,
+      district: raw?.district || null,
+      livability: raw?.livability ?? null,
+      risk: raw?.risk ?? null,
+      intelligenceConfidenceScore: raw?.intelligenceConfidenceScore ?? null,
     };
 
     // ---------- SANITIZE ----------
@@ -117,32 +130,41 @@ export async function getUrbanAnalysis(raw, options = {}) {
       comparisonText = `Compared to ${data.baseYear}: Economic loss is ${lossDiff > 0 ? 'HIGHER' : 'LOWER'} by ₹${Math.abs(lossDiff).toFixed(1)} Cr, and AQI is ${aqiDiff > 0 ? 'worse' : 'better'} by ${Math.abs(aqiDiff)} points.`;
     }
 
+    const locLine = [data.placeName, data.district, data.state].filter(Boolean).join(', ') || data.zone;
+    const featJson = data.features
+      ? JSON.stringify(data.features, null, 0).slice(0, 2800)
+      : '{}';
+
     // ---------- PROMPT ----------
     const prompt = `
-Role: Urban Risk & Economics Analyst.
-Context: Analyzing impact data for ${data.zone} in the year ${data.year}.
+You are an urban intelligence AI for India. Explain WHY metrics look the way they do, not generic advice.
+
+LOCATION: ${locLine}
+YEAR: ${data.year}
+LIVABILITY SCORE (model): ${data.livability ?? 'N/A'}/100
+RISK SCORE (model): ${data.risk ?? 'N/A'}/100
+
+FUSED FEATURES (population/OSM/climate/satellite estimates):
+${featJson}
 
 METRICS:
 - AQI: ${data.aqi}
 - Rainfall: ${data.rainfallMm} mm
-- Flood Risk Index: ${data.floodRisk.toFixed(2)} (0-1 scale)
-- Traffic Index: ${data.traffic.toFixed(2)} (0-1 scale)
-- Total Economic Loss: ₹${data.economicLossCr} Crores
-- Pop. Affected: ${data.peopleAffected.toLocaleString()}
+- Flood Risk Index: ${data.floodRisk.toFixed(2)} (0-1)
+- Traffic Index: ${data.traffic.toFixed(2)} (0-1)
+- Economic Loss: ₹${data.economicLossCr} Cr
+- People affected (model): ${data.peopleAffected.toLocaleString()}
 
 COMPARISON:
 ${comparisonText}
 
-TASK:
-Provide a concise 5-point strategic summary (max 160 words):
+Generate (max ~220 words total):
+1) **Key insights** — 2 bullets tying density, healthcare access, green cover, water/flood context, and air quality.
+2) **Risks** — 2 bullets (flood/heat/health) with concrete drivers from the features.
+3) **Opportunities** — 1 bullet (economic/night-light or infra upside if plausible).
+4) **Suggested improvements** — 2 bullets, actionable for Indian cities (drainage, transit, clinics, parks).
 
-1. **Root Cause**: Briefly explain specific factors (Rain/AQI/Traffic) driving the ₹${data.economicLossCr} Cr loss.
-2. **Sector Impact**: Which sector is hit hardest? (Public Health, Transport, or Infrastructure).
-3. **Trend Analysis**: Why is the situation better/worse than the baseline?
-4. **Social Implication**: One sentence on the impact on daily life for the ${data.peopleAffected.toLocaleString()} affected people.
-5. **Mitigation**: Propose ONE high-impact, realistic solution suitable for Indian infrastructure.
-
-Tone: Professional, urgent, data-backed. No filler words.
+Tone: specific, data-driven, realistic. No markdown tables.
 `;
 
     // ---------- API CALL WITH RETRY ----------

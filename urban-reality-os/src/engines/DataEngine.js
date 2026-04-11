@@ -1077,7 +1077,7 @@ class DataEngine {
    */
   async fetchAIAnalysis(payload, options = {}) {
     // Generate cache key from payload
-    const cacheKey = `ai:${JSON.stringify(payload).slice(0, 100)}`;
+    const cacheKey = `ai:${JSON.stringify(payload).slice(0, 280)}`;
 
     // Check cache first
     const cached = CacheEngine.get(cacheKey);

@@ -72,22 +72,12 @@ class SkyAtmosphereRenderer {
         this.map.removeLayer('sky-fallback');
       }
 
-      // Add sky layer
-      this.map.addLayer({
-        id: this.skyLayerId,
-        type: 'sky',
-        paint: {
-          'sky-type': 'atmosphere',
-          'sky-atmosphere-sun': this.getSunPosition(this.currentHour),
-          'sky-atmosphere-sun-intensity': this.getSunIntensity(this.currentHour),
-          'sky-atmosphere-color': 'rgb(86, 154, 214)',
-          'sky-atmosphere-halo-color': 'rgb(202, 226, 246)'
-        }
-      });
-
-      log.info('Sky layer added');
+      // Some MapLibre style validators reject native 'sky' layers at runtime.
+      // Use the custom fallback renderer by default to keep map boot stable.
+      this.map.addLayer(this.createFallbackLayer());
+      log.info('Sky fallback gradient layer added');
     } catch (error) {
-      log.warn('Sky layer unavailable, using fallback gradient layer:', error);
+      log.warn('Failed to add fallback sky layer:', error);
       try {
         this.map.addLayer(this.createFallbackLayer());
         log.info('Sky fallback gradient layer added');

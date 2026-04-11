@@ -45,7 +45,7 @@ import {
 // Hooks
 import useMapEngine from '../hooks/useMapEngine';
 import useLayerSync from '../hooks/useLayerSync';
-import useInteractions from '../hooks/userinteraction';
+import useInteractions from '../hooks/useInteractions';
 import useCameraControls from '../hooks/useCameraControls';
 import useFloodAnimation from '../hooks/useFloodAnimation';
 import useYearProjection from '../hooks/useYearProjection';

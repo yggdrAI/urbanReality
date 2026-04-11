@@ -435,7 +435,7 @@ export default function AuthModal({ onClose }) {
           >
             Forgot password?
           </p>
-        )
+          )}
 
         {import.meta.env.VITE_GOOGLE_CLIENT_ID && ( 
           <GoogleLogin
