@@ -24,6 +24,7 @@ import CacheEngine from '../core/CacheEngine';
 import { createLogger } from '../core/Logger';
 import FrameController from '../core/FrameController';
 import runtimePerfMonitor from '../core/RuntimePerfMonitor';
+import { cityDataCache } from '../utils/urbanIntelligence';
 
 const log = createLogger('DataEngine');
 
@@ -965,6 +966,11 @@ class DataEngine {
   async fetchLocationData(lat, lng, signal) {
     const locationKey = `location:${lat.toFixed(4)}:${lng.toFixed(4)}`;
 
+    const spatialHit = cityDataCache.get(lat, lng);
+    if (spatialHit) {
+      return spatialHit;
+    }
+
     // Deduplication
     if (this._pendingRequests.has(locationKey)) {
       this._stats.deduplicated++;
@@ -981,12 +987,18 @@ class DataEngine {
 
       // Fetch with individual timeouts and fallbacks
       const fetchTasks = [
-        // Place Name (critical)
-        this._fetchPlaceName(lat, lng, signal).catch((err) => {
+        this._reverseGeocode(lat, lng, signal).catch((err) => {
           if (err?.name !== 'AbortError') {
             log.warn('Geocoding failed:', err);
           }
-          return 'Unknown Location';
+          return {
+            placeName: 'Unknown Location',
+            city: null,
+            district: null,
+            state: null,
+            postcode: null,
+            country: null,
+          };
         }),
 
         // AQI (important)
@@ -1017,7 +1029,8 @@ class DataEngine {
         this._fetchTraffic(lat, lng, signal).catch(() => null)
       ];
 
-      const [placeName, realTimeAQI, rainData, trafficJson] = await Promise.all(fetchTasks);
+      const [geo, realTimeAQI, rainData, trafficJson] = await Promise.all(fetchTasks);
+      const placeName = geo?.placeName || 'Unknown Location';
       const realtimeGeo = await this.fetchRealtimeGeoForLocation(lat, lng, { signal }).catch(() => null);
       if (realtimeGeo?.weather?.rainfallMm != null) {
         rainData.rain = realtimeGeo.weather.rainfallMm;
@@ -1029,6 +1042,7 @@ class DataEngine {
 
       return {
         placeName,
+        geo,
         realTimeAQI: results.realTimeAQI || realTimeAQI,
         rainData,
         trafficJson,
@@ -1040,7 +1054,9 @@ class DataEngine {
     this._pendingRequests.set(locationKey, requestPromise);
 
     try {
-      return await requestPromise;
+      const out = await requestPromise;
+      cityDataCache.set(lat, lng, out);
+      return out;
     } finally {
       this._pendingRequests.delete(locationKey);
     }
@@ -1061,7 +1077,7 @@ class DataEngine {
    */
   async fetchAIAnalysis(payload, options = {}) {
     // Generate cache key from payload
-    const cacheKey = `ai:${JSON.stringify(payload).slice(0, 100)}`;
+    const cacheKey = `ai:${JSON.stringify(payload).slice(0, 280)}`;
 
     // Check cache first
     const cached = CacheEngine.get(cacheKey);
@@ -1135,7 +1151,11 @@ class DataEngine {
   // PRIVATE HELPERS
   // ──────────────────────────────────────────────────
 
-  async _fetchPlaceName(lat, lng, signal) {
+  /**
+   * Nominatim reverse geocode — India-wide; extracts city / district / state / pincode.
+   * @returns {Promise<{ placeName: string, city: string|null, district: string|null, state: string|null, postcode: string|null, country: string|null }>}
+   */
+  async _reverseGeocode(lat, lng, signal) {
     const response = await fetch(
       `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`,
       {
@@ -1145,22 +1165,77 @@ class DataEngine {
     );
     if (!response.ok) throw new Error('Geocoding failed');
     const data = await response.json();
-    if (data.address) {
-      const a = data.address;
-      return a.village || a.town || a.city || a.county || a.state || a.country || 'Unknown Location';
+    if (!data.address) {
+      return {
+        placeName: 'Unknown Location',
+        city: null,
+        district: null,
+        state: null,
+        postcode: null,
+        country: null,
+      };
     }
-    return 'Unknown Location';
+    const a = data.address;
+    const city = a.city || a.town || a.village || null;
+    const district = a.state_district || a.county || a.region || null;
+    const state = a.state || null;
+    const postcode = a.postcode || null;
+    const country = a.country || null;
+    const placeName =
+      a.village ||
+      a.town ||
+      a.city_district ||
+      a.city ||
+      a.county ||
+      a.state ||
+      a.country ||
+      'Unknown Location';
+    return { placeName, city, district, state, postcode, country };
+  }
+
+  async _fetchNasaPowerRain(lat, lng, signal) {
+    const end = new Date();
+    const start = new Date();
+    start.setUTCDate(end.getUTCDate() - 7);
+    const fmt = (d) =>
+      d.toISOString().slice(0, 10).replace(/-/g, '');
+    const url = `https://power.larc.nasa.gov/api/temporal/daily/point?parameters=PRECTOTCORR&community=RE&longitude=${lng}&latitude=${lat}&start=${fmt(start)}&end=${fmt(end)}&format=JSON`;
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw new Error('NASA POWER HTTP error');
+    const j = await res.json();
+    const param = j?.properties?.parameter?.PRECTOTCORR;
+    if (!param || typeof param !== 'object') throw new Error('NASA POWER no parameter');
+    const vals = Object.values(param)
+      .map((x) => Number(x))
+      .filter((n) => Number.isFinite(n));
+    if (!vals.length) throw new Error('NASA POWER empty series');
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return {
+      rain: Math.round(avg * 10) / 10,
+      probability: Math.min(100, Math.round(avg * 22)),
+    };
   }
 
   async _fetchRainfall(lat, lng, signal) {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=rain,precipitation_probability&forecast_days=1`;
-    const res = await fetch(url, { signal });
-    if (!res.ok) throw new Error('Open-Meteo error');
-    const data = await res.json();
-    return {
-      rain: data.hourly?.rain?.[0] ?? 0,
-      probability: data.hourly?.precipitation_probability?.[0] ?? 0,
-    };
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=rain,precipitation_probability&forecast_days=1`;
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error('Open-Meteo error');
+      const data = await res.json();
+      return {
+        rain: data.hourly?.rain?.[0] ?? 0,
+        probability: data.hourly?.precipitation_probability?.[0] ?? 0,
+      };
+    } catch (e) {
+      if (e?.name === 'AbortError') throw e;
+      try {
+        return await this._fetchNasaPowerRain(lat, lng, signal);
+      } catch (e2) {
+        if (e2?.name === 'AbortError') throw e2;
+        log.warn('Rainfall primary + NASA fallback failed:', e2?.message || e2);
+        return { rain: 0, probability: 0 };
+      }
+    }
   }
 
   async fetchRealtimeGeoForLocation(lat, lng, options = {}) {

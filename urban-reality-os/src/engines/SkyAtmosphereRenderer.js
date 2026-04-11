@@ -72,12 +72,18 @@ class SkyAtmosphereRenderer {
         this.map.removeLayer('sky-fallback');
       }
 
-      // MapLibre GL doesn't support Mapbox's "sky" layer type
-      // Always use the custom WebGL fallback layer for compatibility
+      // Some MapLibre style validators reject native 'sky' layers at runtime.
+      // Use the custom fallback renderer by default to keep map boot stable.
       this.map.addLayer(this.createFallbackLayer());
       log.info('Sky fallback gradient layer added');
-    } catch (fallbackError) {
-      log.error('Failed to add sky fallback layer:', fallbackError);
+    } catch (error) {
+      log.warn('Failed to add fallback sky layer:', error);
+      try {
+        this.map.addLayer(this.createFallbackLayer());
+        log.info('Sky fallback gradient layer added');
+      } catch (fallbackError) {
+        log.error('Failed to add sky fallback layer:', fallbackError);
+      }
     }
   }
 

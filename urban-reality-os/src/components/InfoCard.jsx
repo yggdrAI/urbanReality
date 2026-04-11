@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { safeNumber, parseRiskNumeric01 } from '../utils/urbanIntelligence';
 
 const InfoCard = memo(function InfoCard({ activeLocation, impactData, urbanAnalysis }) {
   if (!activeLocation && !impactData) return null;
@@ -11,9 +12,16 @@ const InfoCard = memo(function InfoCard({ activeLocation, impactData, urbanAnaly
       <div style={{ fontSize: 13, fontWeight: 600, color: '#f1f5f9' }}>{activeLocation?.placeName || impactData?.zone || 'Context'}</div>
       {impactData && (
         <div style={{ marginTop: 8, fontSize: 12, color: '#cbd5e1', display: 'grid', gap: 4 }}>
-          <div>Risk: {impactData.risk}</div>
-          <div>People: {impactData.people}</div>
-          <div>Loss: {impactData.loss}</div>
+          <div>
+            Risk: {impactData.riskLabel ?? `${Math.round(parseRiskNumeric01(impactData.risk, 0) * 100)}%`}
+          </div>
+          <div>
+            People:{' '}
+            {Number.isFinite(Number(impactData.peopleAffected ?? impactData.people))
+              ? Number(impactData.peopleAffected ?? impactData.people).toLocaleString()
+              : '—'}
+          </div>
+          <div>Loss: ₹{safeNumber(impactData.economicLossCr ?? impactData.loss, 0).toLocaleString()} Cr</div>
         </div>
       )}
       {urbanAnalysis && (
