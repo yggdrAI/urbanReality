@@ -127,18 +127,28 @@ export default function useInteractions() {
           rainData,
           trafficJson,
           realtimeGeo,
+          cityIntel,
         } = await DataEngine.fetchLocationData(lat, lng, signal);
 
         if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
-        const rainfall = rainData ? rainData.rain : 0;
-        const rainProbability = rainData ? rainData.probability : 0;
-        const tempC = realtimeGeo?.weather?.tempC ?? null;
+        const cityPayload = cityIntel && (cityIntel.status === 'success' || cityIntel.data || cityIntel.geo)
+          ? cityIntel
+          : null;
+        const cityLocation = cityPayload?.location || cityPayload?.geo || null;
+        const cityData = cityPayload?.data || null;
+        const resolvedPlaceName = cityLocation
+          ? [cityLocation.city, cityLocation.district, cityLocation.state].filter(Boolean).join(', ')
+          : placeName;
+
+        const rainfall = cityData?.weather?.rainfall_mm ?? (rainData ? rainData.rain : 0);
+        const rainProbability = cityData?.weather?.rain_probability ?? (rainData ? rainData.probability : 0);
+        const tempC = cityData?.weather?.temperature ?? realtimeGeo?.weather?.tempC ?? null;
         lastAQIRef.current = realTimeAQI;
 
         const dataConfidence = deriveDataConfidence({
-          hadGeocode: Boolean(placeName && placeName !== 'Unknown Location'),
-          hadAqi: Boolean(realTimeAQI && Number.isFinite(realTimeAQI.aqi)),
+          hadGeocode: Boolean(resolvedPlaceName && resolvedPlaceName !== 'Unknown Location'),
+          hadAqi: Boolean((realTimeAQI && Number.isFinite(realTimeAQI.aqi)) || Number.isFinite(cityData?.aqi)),
           hadRain: Boolean(rainfall > 0 || rainProbability > 0),
           hadTraffic: Boolean(trafficJson?.flowSegmentData),
         });
@@ -183,11 +193,14 @@ export default function useInteractions() {
           }
         }
 
-        const finalAQI = realTimeAQI?.aqi ?? nearestVal ?? IMPACT_MODEL.baseAQI;
+        const finalAQI = realTimeAQI?.aqi ?? cityData?.aqi ?? nearestVal ?? IMPACT_MODEL.baseAQI;
+        const cityPopulation = Number(cityData?.population?.estimate);
 
         const impact = await runImpactWorker({
           year: y, baseYear: BASE_YEAR,
-          populationBase: macroData?.population?.value,
+          populationBase: Number.isFinite(cityPopulation) && cityPopulation > 0
+            ? cityPopulation
+            : macroData?.population?.value,
           aqi: finalAQI, rainfallMm: rainfall,
           trafficCongestion: projectedTraffic,
           floodRisk: FloodRisk, worldBank: macroData,
@@ -196,10 +209,16 @@ export default function useInteractions() {
         if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
         const fd = DataEngine.getFacilityData() || {};
-        const fh = fd.hospitals?.length ?? 0;
-        const fp = fd.policeStations?.length ?? 0;
+        const fh = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective))
+          ? Number(cityData.infrastructure.hospitals_effective)
+          : (fd.hospitals?.length ?? 0);
+        const fp = Number.isFinite(Number(cityData?.infrastructure?.emergency_services))
+          ? Number(cityData.infrastructure.emergency_services)
+          : (fd.policeStations?.length ?? 0);
         const ff = fd.fireStations?.length ?? 0;
-        const fs = fd.schools?.length ?? fd.school?.length ?? 0;
+        const fs = Number.isFinite(Number(cityData?.infrastructure?.schools))
+          ? Number(cityData.infrastructure.schools)
+          : (fd.schools?.length ?? fd.school?.length ?? 0);
 
         const [climo, geePack] = await Promise.all([
           fuseIndiaEnvironmental(lat, lng, signal),
@@ -296,8 +315,8 @@ export default function useInteractions() {
         );
 
         const intelligenceConfidenceScore = dataFusionConfidence({
-          geocode: Boolean(placeName && placeName !== 'Unknown Location'),
-          aqiLive: Boolean(realTimeAQI && Number.isFinite(realTimeAQI.aqi)),
+          geocode: Boolean(resolvedPlaceName && resolvedPlaceName !== 'Unknown Location'),
+          aqiLive: Boolean((realTimeAQI && Number.isFinite(realTimeAQI.aqi)) || Number.isFinite(cityData?.aqi)),
           rainLive: Boolean(rainfall > 0 || rainProbability > 0),
           osmFacilities: fh + fp + ff + fs > 2,
           nasaClimo: climo.tAvgC != null,
@@ -307,9 +326,12 @@ export default function useInteractions() {
         // 🔥 PERF: Single batchSet instead of 5 separate store calls
         startTransition(() => {
           if (!isMountedRef.current) return;
+          const resolvedPopulation = Number.isFinite(cityPopulation) && cityPopulation > 0
+            ? Math.round(cityPopulation)
+            : impact.population;
           useMapStore.getState().batchSet({
             impactData: {
-              zone: `${placeName} (${y})`,
+              zone: `${resolvedPlaceName} (${y})`,
               peopleAffected: impact.peopleAffected,
               economicLossCr: impact.economicLossCr,
               risk: impact.risk,
@@ -319,38 +341,56 @@ export default function useInteractions() {
             },
             locationPopulation: null,
             demographics: {
-              population: impact.population,
+              population: resolvedPopulation,
               growthRate: 1.6, tfr: 1.9, migrantsPct: 21,
             },
             activeLocation: {
-              lat, lng, placeName,
+              lat, lng, placeName: resolvedPlaceName,
               baseAQI: finalAQI, baseRainfall: rainfall,
               baseTraffic: currentTrafficFactor, baseFloodRisk: FloodRisk,
               worldBank: macroData, sessionId,
-              geo,
+              isInitialLoading: false,
+              geo: cityLocation
+                ? {
+                    ...(geo || {}),
+                    city: cityLocation.city || geo?.city || null,
+                    district: cityLocation.district || geo?.district || null,
+                    state: cityLocation.state || geo?.state || null,
+                    country: cityLocation.country || geo?.country || null,
+                  }
+                : geo,
               dataConfidence,
               economicProxy,
               tempC,
             },
             ...(InteractionEngine.isCurrentSession(sessionId) ? {
               locationData: {
-                placeName, lat, lng, year: y, finalAQI, realTimeAQI,
+                placeName: resolvedPlaceName, lat, lng, year: y, finalAQI, realTimeAQI,
                 rainfall, impact,
-                demographics: { population: impact.population, growthRate: 1.6, tfr: 1.9, migrantsPct: 21 },
+                demographics: { population: resolvedPopulation, growthRate: 1.6, tfr: 1.9, migrantsPct: 21 },
                 analysis: null, analysisLoading: true,
-                geo,
+                geo: cityLocation
+                  ? {
+                      ...(geo || {}),
+                      city: cityLocation.city || geo?.city || null,
+                      district: cityLocation.district || geo?.district || null,
+                      state: cityLocation.state || geo?.state || null,
+                      country: cityLocation.country || geo?.country || null,
+                    }
+                  : geo,
                 dataConfidence,
                 tempC,
                 intelligenceFeatures,
                 scenarioProjections,
                 intelligenceRecommendations,
                 intelligenceConfidenceScore,
+                cityIntel,
               }
             } : {}),
           });
         });
 
-        eventBus.emitDeferred(EVENTS.LOCATION_DATA_READY, { lat, lng, placeName });
+        eventBus.emitDeferred(EVENTS.LOCATION_DATA_READY, { lat, lng, placeName: resolvedPlaceName });
 
         // AI Analysis (background)
         const aiController = InteractionEngine.getClickAbortController();
@@ -360,10 +400,10 @@ export default function useInteractions() {
           try {
             if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
-            eventBus.emitDeferred(EVENTS.ANALYSIS_STARTED, { zone: placeName, year: y });
+            eventBus.emitDeferred(EVENTS.ANALYSIS_STARTED, { zone: resolvedPlaceName, year: y });
 
             const analysis = await DataEngine.fetchAIAnalysis({
-              zone: `${placeName} (${y})`,
+              zone: `${resolvedPlaceName} (${y})`,
               year: y,
               baseYear: BASE_YEAR,
               aqi: finalAQI,
@@ -373,9 +413,9 @@ export default function useInteractions() {
               peopleAffected: impact.peopleAffected,
               economicLossCr: impact.economicLossCr,
               features: intelligenceFeatures,
-              placeName,
-              state: geo?.state,
-              district: geo?.district,
+              placeName: resolvedPlaceName,
+              state: cityLocation?.state || geo?.state,
+              district: cityLocation?.district || geo?.district,
               livability: brainSnap.scores.livability,
               risk: brainSnap.scores.risk,
               intelligenceConfidenceScore,
@@ -391,7 +431,7 @@ export default function useInteractions() {
               useMapStore.getState().setLocationData((prev) =>
                 prev ? { ...prev, analysis: analysis || 'No analysis available.', analysisLoading: false } : null
               );
-              eventBus.emitDeferred(EVENTS.ANALYSIS_READY, { zone: placeName, analysis });
+              eventBus.emitDeferred(EVENTS.ANALYSIS_READY, { zone: resolvedPlaceName, analysis });
             }
           } catch (err) {
             if (err?.name === 'AbortError') return;

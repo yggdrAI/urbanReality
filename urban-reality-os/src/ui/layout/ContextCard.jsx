@@ -9,6 +9,7 @@ import {
 
 const ContextCard = memo(function ContextCard({
   activeLocation,
+  locationData,
   impactData,
   demographics,
   facilityData,
@@ -21,21 +22,27 @@ const ContextCard = memo(function ContextCard({
 }) {
   const model = useMemo(() => {
     if (!activeLocation) return null;
-    const rainfall = safeNumber(activeLocation.rainfall ?? activeLocation.baseRainfall, 0);
+    const cityIntel = locationData?.cityIntel;
+    const cityPayload = cityIntel && (cityIntel.status === 'success' || cityIntel.data) ? cityIntel : null;
+    const cityData = cityPayload?.data || null;
+
+    const rainfall = safeNumber(
+      cityData?.weather?.rainfall_mm ?? activeLocation.rainfall ?? activeLocation.baseRainfall,
+      0
+    );
     const aqi = safeNumber(
-      activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI,
+      cityData?.aqi ?? activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI,
       75
     );
     const greenCover = clamp100(
       Math.max(8, 42 - Math.round((year - 2026) * 0.5) + Math.round((rainfall / 300) * 8))
     );
 
-    const population = Math.round(
-      safeNumber(
-        demographics?.population ?? impactData?.population,
-        420000 * (1 + (year - 2026) * 0.013)
-      )
-    );
+    const popFromCity = Number(cityData?.population?.estimate);
+    const popFromDemographics = Number(demographics?.population ?? impactData?.population);
+    const population = Number.isFinite(popFromCity) && popFromCity > 0
+      ? Math.round(popFromCity)
+      : (Number.isFinite(popFromDemographics) && popFromDemographics > 0 ? Math.round(popFromDemographics) : 0);
     const growthRate = safeNumber(
       demographics?.growthRate ?? 1.3 + (year - 2026) * 0.02,
       1.3
@@ -45,13 +52,20 @@ const ContextCard = memo(function ContextCard({
       1.9
     ).toFixed(2);
 
-    const hospitals = facilityData?.hospitals?.length || 0;
-    const police = facilityData?.policeStations?.length || 0;
+    const hospitals = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective))
+      ? Number(cityData.infrastructure.hospitals_effective)
+      : (facilityData?.hospitals?.length || 0);
+    const police = Number.isFinite(Number(cityData?.infrastructure?.emergency_services))
+      ? Number(cityData.infrastructure.emergency_services)
+      : (facilityData?.policeStations?.length || 0);
     const fire = facilityData?.fireStations?.length || 0;
-    const schools =
-      facilityData?.schools?.length ||
-      facilityData?.school?.length ||
-      Math.round((hospitals + police + fire) * 0.9);
+    const schools = Number.isFinite(Number(cityData?.infrastructure?.schools))
+      ? Number(cityData.infrastructure.schools)
+      : (
+        facilityData?.schools?.length ||
+        facilityData?.school?.length ||
+        Math.round((hospitals + police + fire) * 0.9)
+      );
 
     const risk01 = parseRiskNumeric01(
       impactData?.risk ?? activeLocation?.impact?.risk,
@@ -69,7 +83,7 @@ const ContextCard = memo(function ContextCard({
       impactData?.economicLossCr ??
         impactData?.loss ??
         activeLocation?.impact?.economicLossCr,
-      (population / 100000) * (floodRisk / 6.5)
+      population > 0 ? (population / 100000) * (floodRisk / 6.5) : 0
     );
     const affectedPopulation = Math.round(
       safeNumber(
@@ -92,7 +106,7 @@ const ContextCard = memo(function ContextCard({
       livability,
       riskLevel: healthRisk > 66 ? 'High' : healthRisk > 38 ? 'Moderate' : 'Low',
     };
-  }, [activeLocation, impactData, demographics, facilityData, year]);
+  }, [activeLocation, locationData, impactData, demographics, facilityData, year]);
 
   const intelligence = useMemo(() => {
     if (!activeLocation || !model) return null;
@@ -201,7 +215,7 @@ const ContextCard = memo(function ContextCard({
 
           <Group title="Environment" rows={[['Rainfall', `${safeNumber(model.rainfall, 0)} mm`], ['AQI', String(safeNumber(model.aqi, 0))], ['Green cover', `${safeNumber(model.greenCover, 0)}%`]]} />
           <Group title="Infrastructure" rows={[['Hospitals', model.hospitals], ['Police', model.police], ['Fire', model.fire], ['Schools', model.schools]]} />
-          <Group title="Demographics" rows={[['Population', model.population.toLocaleString()], ['Growth', `${model.growthRate}%`], ['TFR', model.tfr]]} />
+          <Group title="Demographics" rows={[['Population', model.population > 0 ? model.population.toLocaleString() : 'N/A'], ['Growth', `${model.growthRate}%`], ['TFR', model.tfr]]} />
           <Group title="Economy" rows={[['Economic loss', `Rs ${safeNumber(model.economicLoss, 0).toFixed(1)} Cr`], ['Affected people', Math.round(safeNumber(model.affectedPopulation, 0)).toLocaleString()]]} />
           <Group title="Risk" rows={[['Flood risk', `${safeNumber(model.floodRisk, 0)}%`], ['Heat risk', `${safeNumber(model.heatRisk, 0)}%`], ['Health risk', `${safeNumber(model.healthRisk, 0)}%`]]} />
           <Group title="Overall" rows={[['Livability score', `${safeNumber(model.livability, 0)}/100`], ['Risk level', model.riskLevel]]} />

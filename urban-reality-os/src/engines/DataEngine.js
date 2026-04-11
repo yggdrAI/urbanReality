@@ -25,6 +25,7 @@ import { createLogger } from '../core/Logger';
 import FrameController from '../core/FrameController';
 import runtimePerfMonitor from '../core/RuntimePerfMonitor';
 import { cityDataCache } from '../utils/urbanIntelligence';
+import { fetchCityIntelligence } from '../utils/cityIntelApi.js';
 
 const log = createLogger('DataEngine');
 
@@ -987,6 +988,18 @@ class DataEngine {
 
       // Fetch with individual timeouts and fallbacks
       const fetchTasks = [
+        // Unified backend intelligence (primary region-aware source)
+        this._fetchWithTimeout(
+          () => fetchCityIntelligence(lat, lng, { signal, radius: 5000 }),
+          7000,
+          'CityIntel'
+        ).catch((e) => {
+          if (e?.name !== 'AbortError') {
+            log.warn('City intel API failed:', e?.message || e);
+          }
+          return null;
+        }),
+
         this._reverseGeocode(lat, lng, signal).catch((err) => {
           if (err?.name !== 'AbortError') {
             log.warn('Geocoding failed:', err);
@@ -1029,7 +1042,7 @@ class DataEngine {
         this._fetchTraffic(lat, lng, signal).catch(() => null)
       ];
 
-      const [geo, realTimeAQI, rainData, trafficJson] = await Promise.all(fetchTasks);
+      const [cityIntel, geo, realTimeAQI, rainData, trafficJson] = await Promise.all(fetchTasks);
       const placeName = geo?.placeName || 'Unknown Location';
       const realtimeGeo = await this.fetchRealtimeGeoForLocation(lat, lng, { signal }).catch(() => null);
       if (realtimeGeo?.weather?.rainfallMm != null) {
@@ -1047,6 +1060,7 @@ class DataEngine {
         rainData,
         trafficJson,
         realtimeGeo,
+        cityIntel,
         timestamp: Date.now()
       };
     }, PERFORMANCE_CONFIG.cache.api);

@@ -141,10 +141,11 @@ export default function MapView() {
   const { showSuggestions } = useUIToggles();
 
   // ✅ Grouped analysis selector — 1 subscription instead of 4 separate ones
-  const { impactData, demographics, urbanAnalysis, analysisLoading } = useMapStore(
+  const { impactData, demographics, locationData, urbanAnalysis, analysisLoading } = useMapStore(
     useShallow((s) => ({
       impactData: s.impactData,
       demographics: s.demographics,
+      locationData: s.locationData,
       urbanAnalysis: s.urbanAnalysis,
       analysisLoading: s.analysisLoading,
     }))
@@ -417,6 +418,7 @@ export default function MapView() {
         terrainSubLayers={terrainSubLayers}
         impactData={impactData}
         demographics={demographics}
+        locationData={locationData}
         urbanAnalysis={urbanAnalysis}
         analysisLoading={analysisLoading}
         activePanel={activePanel}
@@ -693,6 +695,7 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
   facilityViewMode, setFacilityViewMode,
   facilityData,
   impactData, demographics, urbanAnalysis, analysisLoading,
+  locationData,
   activePanel, appMode, buildMode,
   setActivePanel, setAppMode,
   mapReady, onLocationSelect, onFlyThrough, flyThroughActive,
@@ -839,6 +842,7 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       <LayerSwitcher mapStyle={mapStyle} layers={layers} setLayers={setLayers} setMapStyle={setMapStyle} />
       <ContextCard
         activeLocation={activeLocation}
+        locationData={locationData}
         impactData={impactData}
         demographics={demographics}
         facilityData={facilityData}
