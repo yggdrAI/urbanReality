@@ -1,6 +1,13 @@
 import { memo } from 'react';
 import TerrainController from '../../components/terrain/TerrainController';
 
+const Header = ({ title, subtitle }) => (
+  <div style={{ marginBottom: 12 }}>
+    <div style={{ fontSize: 14, color: '#f1f5f9', fontWeight: 600 }}>{title}</div>
+    <div style={{ fontSize: 12, color: '#94a3b8' }}>{subtitle}</div>
+  </div>
+);
+
 const TerrainPanel = memo(function TerrainPanel({ map, isActive }) {
   return (
     <div>
@@ -9,12 +16,5 @@ const TerrainPanel = memo(function TerrainPanel({ map, isActive }) {
     </div>
   );
 });
-
-const Header = ({ title, subtitle }) => (
-  <div style={{ marginBottom: 12 }}>
-    <div style={{ fontSize: 14, color: '#f1f5f9', fontWeight: 600 }}>{title}</div>
-    <div style={{ fontSize: 12, color: '#94a3b8' }}>{subtitle}</div>
-  </div>
-);
 
 export default TerrainPanel;
