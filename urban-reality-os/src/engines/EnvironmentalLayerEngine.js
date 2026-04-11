@@ -8,7 +8,7 @@ const MAX_POINTS = 900;
 const EMPTY_COLLECTION = { type: 'FeatureCollection', features: [] };
 const BACKEND_BASE = (import.meta.env.VITE_BACKEND_URL || '').replace(/\/$/, '');
 
-const METRIC_KEYS = ['aqi', 'pm25', 'pm10', 'no2', 'so2', 'o3', 'co2'];
+const METRIC_KEYS = ['aqi', 'pm25', 'pm10', 'no2', 'so2', 'o3', 'co2', 'o2', 'temperature', 'humidity'];
 
 function round3(v) {
   return Math.round(v * 1000) / 1000;
@@ -42,6 +42,11 @@ function normalizeOpenWeather(payload, city) {
   const co2 = (pm25 != null || no2 != null || o3 != null)
     ? Math.max(370, Math.min(900, 385 + (pm25 ?? 0) * 1.8 + (no2 ?? 0) * 0.9 + (o3 ?? 0) * 0.25))
     : null;
+  const o2 = pm25 != null || no2 != null
+    ? Math.max(18, Math.min(22, 21.1 - (pm25 ?? 0) * 0.008 - (no2 ?? 0) * 0.0015))
+    : null;
+  const temperature = 22 + (pm25 ?? 0) * 0.03 + (o3 ?? 0) * 0.015;
+  const humidity = Math.max(20, Math.min(95, 68 + (pm10 ?? 0) * 0.05 - (no2 ?? 0) * 0.1));
 
   return {
     lat: city.lat,
@@ -56,6 +61,9 @@ function normalizeOpenWeather(payload, city) {
     so2,
     o3,
     co2,
+    o2,
+    temperature,
+    humidity,
   };
 }
 
@@ -263,6 +271,15 @@ class EnvironmentalLayerEngine {
           so2: Number.isFinite(so2) ? so2 : null,
           o3: Number.isFinite(o3) ? o3 : null,
           co2: Number.isFinite(co2) ? co2 : null,
+          o2: Number.isFinite(pm25) || Number.isFinite(no2)
+            ? Math.max(18, Math.min(22, 21.1 - (Number.isFinite(pm25) ? pm25 : 0) * 0.008 - (Number.isFinite(no2) ? no2 : 0) * 0.0015))
+            : null,
+          temperature: Number.isFinite(pm25) || Number.isFinite(o3)
+            ? 22 + (Number.isFinite(pm25) ? pm25 : 0) * 0.03 + (Number.isFinite(o3) ? o3 : 0) * 0.015
+            : null,
+          humidity: Number.isFinite(pm10) || Number.isFinite(no2)
+            ? Math.max(20, Math.min(95, 68 + (Number.isFinite(pm10) ? pm10 : 0) * 0.05 - (Number.isFinite(no2) ? no2 : 0) * 0.1))
+            : null,
         };
       }).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
     } catch {
@@ -368,6 +385,9 @@ class EnvironmentalLayerEngine {
           so2: rec.so2,
           o3: rec.o3,
           co2: rec.co2,
+          o2: rec.o2,
+          temperature: rec.temperature,
+          humidity: rec.humidity,
         },
       });
     }
@@ -420,6 +440,22 @@ class EnvironmentalLayerEngine {
       if (value < 450) return 'Low concern';
       if (value < 650) return 'Elevated indoor exposure';
       return 'High concentration risk';
+    }
+    if (metric === 'o2') {
+      if (value >= 20.5) return 'Healthy oxygen range';
+      if (value >= 19.5) return 'Slightly reduced oxygen';
+      return 'Low oxygen warning';
+    }
+    if (metric === 'temperature') {
+      if (value < 20) return 'Cool';
+      if (value < 30) return 'Comfortable';
+      if (value < 36) return 'Heat stress risk';
+      return 'Extreme heat risk';
+    }
+    if (metric === 'humidity') {
+      if (value < 35) return 'Dry air';
+      if (value <= 70) return 'Balanced humidity';
+      return 'High humidity stress';
     }
     if (value <= 50) return 'Good';
     if (value <= 100) return 'Moderate';

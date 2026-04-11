@@ -562,6 +562,14 @@ class DataEngine {
     /** @type {Map<string, {healthy: boolean, lastCheck: number, errors: number}>} */
     this._endpointHealth = new Map();
 
+    this._overpassEndpoints = [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass.openstreetmap.ru/api/interpreter',
+    ];
+    this._overpassEndpointCursor = 0;
+    this._overpassBackoffUntil = 0;
+
     this._startMemoryMonitoring();
   }
 
@@ -1354,6 +1362,22 @@ class DataEngine {
   }
 
   async _fetchOverpassFacilities(lat, lng, signal) {
+    const hasStaticFacilities = () => {
+      const facilities = this._facilityData;
+      if (!facilities || typeof facilities !== 'object') return false;
+      return ['hospitals', 'policeStations', 'fireStations', 'schools']
+        .some((key) => Array.isArray(facilities[key]) && facilities[key].length > 0);
+    };
+
+    if (hasStaticFacilities()) {
+      return this._facilityData;
+    }
+
+    const now = Date.now();
+    if (now < this._overpassBackoffUntil) {
+      return null;
+    }
+
     const createTimedFetch = (timeoutMs) => {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -1368,48 +1392,74 @@ class DataEngine {
     let backoffMs = 400;
 
     for (let attempt = 0; attempt < maxRetries; attempt += 1) {
-      const { signal: mergedSignal, cleanup } = createTimedFetch(15000);
-      try {
-        const response = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: overpassQuery,
-          signal: mergedSignal,
-          headers: {
-            'Content-Type': 'text/plain',
-            'User-Agent': 'UrbanRealityOS/2.0',
-          },
+      const endpoints = this._overpassEndpoints
+        .map((endpoint, idx) => ({ endpoint, idx }))
+        .sort((a, b) => {
+          const ra = (a.idx - this._overpassEndpointCursor + this._overpassEndpoints.length) % this._overpassEndpoints.length;
+          const rb = (b.idx - this._overpassEndpointCursor + this._overpassEndpoints.length) % this._overpassEndpoints.length;
+          return ra - rb;
         });
 
-        cleanup();
+      let allRateLimited = true;
 
-        if (!response.ok) {
-          if (response.status >= 500 || response.status === 429) {
-            console.warn(`[DataEngine] Overpass ${lat},${lng} returned HTTP ${response.status}; using empty facility fallback.`);
-            return null;
+      for (const { endpoint, idx } of endpoints) {
+        const { signal: mergedSignal, cleanup } = createTimedFetch(15000);
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            body: overpassQuery,
+            signal: mergedSignal,
+            headers: {
+              'Content-Type': 'text/plain',
+              'User-Agent': 'UrbanRealityOS/2.0',
+            },
+          });
+
+          cleanup();
+
+          if (!response.ok) {
+            if (response.status === 429) {
+              this._overpassBackoffUntil = Date.now() + 90_000;
+              continue;
+            }
+            allRateLimited = false;
+            if (response.status >= 500) {
+              continue;
+            }
+            throw new Error(`Overpass HTTP ${response.status}`);
           }
-          throw new Error(`Overpass HTTP ${response.status}`);
+
+          this._overpassEndpointCursor = (idx + 1) % this._overpassEndpoints.length;
+          this._overpassBackoffUntil = 0;
+          const data = await response.json();
+          return data;
+        } catch (err) {
+          cleanup();
+
+          if (err?.name !== 'AbortError') {
+            allRateLimited = false;
+          }
+
+          if (err?.name === 'AbortError') {
+            console.warn(`[DataEngine] Overpass ${lat},${lng} request aborted (timeout)`);
+          }
         }
-
-        const data = await response.json();
-        return data;
-      } catch (err) {
-        cleanup();
-
-        if (err?.name === 'AbortError') {
-          console.warn(`[DataEngine] Overpass ${lat},${lng} request aborted (timeout)`);
-        } else {
-          console.warn(`[DataEngine] Overpass ${lat},${lng} attempt ${attempt + 1} failed:`, err.message || err);
-        }
-
-        if (attempt < maxRetries - 1) {
-          await new Promise((resolve) => setTimeout(resolve, backoffMs));
-          backoffMs *= 2;
-          continue;
-        }
-
-        // Last attempt failed; return null for graceful degradation
-        return null;
       }
+
+      if (allRateLimited) {
+        this._overpassBackoffUntil = Date.now() + 120_000;
+      }
+
+      if (attempt < maxRetries - 1) {
+        await new Promise((resolve) => setTimeout(resolve, backoffMs));
+        backoffMs *= 2;
+        continue;
+      }
+
+      if (hasStaticFacilities()) {
+        return this._facilityData;
+      }
+      return null;
     }
 
     return null;

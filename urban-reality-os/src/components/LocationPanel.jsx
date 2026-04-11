@@ -55,7 +55,21 @@ function Accordion({ title, icon, defaultOpen = false, children }) {
 }
 
 function LocationPanel({ data, onClose }) {
-  const { placeName, lat, lng, year, finalAQI, realTimeAQI, rainfall, impact, demographics, analysis, analysisLoading } = data;
+  const {
+    placeName,
+    lat,
+    lng,
+    year,
+    finalAQI,
+    realTimeAQI,
+    rainfall,
+    impact,
+    demographics,
+    analysis,
+    analysisLoading,
+    environmentalSignals,
+    cityBrain,
+  } = data;
   const flood01 = impact?.risk != null ? parseRiskNumeric01(impact.risk, 0.3) : null;
 
   const aqiValue = finalAQI ?? realTimeAQI?.aqi;
@@ -63,6 +77,10 @@ function LocationPanel({ data, onClose }) {
   const pm25 = realTimeAQI?.pm25;
   const pm10 = realTimeAQI?.pm10;
   const population = demographics?.population ?? impact?.population;
+  const co2 = environmentalSignals?.co2;
+  const o2 = environmentalSignals?.o2;
+  const temperature = environmentalSignals?.temperature;
+  const humidity = environmentalSignals?.humidity;
 
   const formatPop = (n) => {
     if (!n) return 'N/A';
@@ -117,6 +135,8 @@ function LocationPanel({ data, onClose }) {
 
         <Accordion title="Climate" icon="🌧️" defaultOpen>
           <MetricRow label="Rainfall" value={rainfall ?? 0} unit="mm" />
+          {temperature != null && <MetricRow label="Temperature" value={temperature.toFixed(1)} unit="°C" />}
+          {humidity != null && <MetricRow label="Humidity" value={Math.round(humidity)} unit="%" />}
           {flood01 != null && (
             <MetricRow
               label="Flood Risk"
@@ -136,6 +156,13 @@ function LocationPanel({ data, onClose }) {
           {demographics?.migrantsPct && <MetricRow label="Migrants" value={demographics.migrantsPct} unit="%" />}
         </Accordion>
 
+        <Accordion title="Air Chemistry" icon="🫁">
+          {co2 != null && <MetricRow label="CO2" value={Math.round(co2)} unit="ppm" accent="#38bdf8" />}
+          {o2 != null && <MetricRow label="O2" value={o2.toFixed(2)} unit="%" accent={o2 < 20 ? '#f97316' : '#22c55e'} />}
+          {realTimeAQI?.no2 != null && <MetricRow label="NO2" value={realTimeAQI.no2.toFixed(1)} unit="µg/m³" />}
+          {realTimeAQI?.o3 != null && <MetricRow label="O3" value={realTimeAQI.o3.toFixed(1)} unit="µg/m³" />}
+        </Accordion>
+
         {impact && (
           <Accordion title="Impact Model" icon="📊">
             <MetricRow label="Year" value={year} />
@@ -147,6 +174,14 @@ function LocationPanel({ data, onClose }) {
                 accent="#ef4444"
               />
             )}
+          </Accordion>
+        )}
+
+        {cityBrain && (
+          <Accordion title="CityBrain" icon="🧠" defaultOpen>
+            <MetricRow label="Livability" value={cityBrain?.scores?.livability ?? 'N/A'} unit="/100" accent="#86efac" />
+            <MetricRow label="Risk" value={cityBrain?.scores?.risk ?? 'N/A'} unit="/100" accent="#fca5a5" />
+            {cityBrain?.summary && <p className="text-xs text-slate-400 leading-relaxed mt-2">{cityBrain.summary}</p>}
           </Accordion>
         )}
 

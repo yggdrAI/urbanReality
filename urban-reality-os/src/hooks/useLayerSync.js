@@ -11,6 +11,7 @@ import LayerEngine from '../engines/LayerEngine';
 import FacilityEngine from '../engines/FacilityEngine';
 import DataEngine from '../engines/DataEngine';
 import EnvironmentalLayerEngine from '../engines/EnvironmentalLayerEngine';
+import EnvironmentLayerEngine from '../engines/EnvironmentLayerEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
 import { OPENWEATHER_KEY, TERRAIN_SOURCE_URL } from '../constants/mapConstants';
 import FrameController from '../core/FrameController';
@@ -133,22 +134,55 @@ export default function useLayerSync() {
       const metric = state.environmentMetric || 'aqi';
       const zoom = map.getZoom?.() ?? 10;
       const anchor = state.activeLocation || { lat: 22.9734, lng: 78.6569 };
+      const mapBounds = map.getBounds?.();
+      const bounds = mapBounds
+        ? {
+          north: mapBounds.getNorth?.(),
+          south: mapBounds.getSouth?.(),
+          east: mapBounds.getEast?.(),
+          west: mapBounds.getWest?.(),
+        }
+        : null;
 
       try {
-        const [airGeo, co2Geo, windGeo] = await Promise.all([
+        const o2GeoPromise = shouldAir && metric === 'o2'
+          ? EnvironmentLayerEngine.getGeoJsonForType('o2', bounds, {
+            force,
+            zoom,
+            year: state.year,
+            timeSec,
+            lat: anchor.lat,
+            lng: anchor.lng,
+          })
+          : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection());
+
+        const [airGeo, co2Geo, o2Geo, windGeo] = await Promise.all([
           shouldAir
-            ? EnvironmentalLayerEngine.getGeoJson(metric, { force, zoom, year: state.year })
+            ? (
+              metric === 'o2'
+                ? o2GeoPromise
+                : EnvironmentalLayerEngine.getGeoJson(metric, { force, zoom, year: state.year })
+            )
             : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection()),
           shouldCo2
-            ? EnvironmentalLayerEngine.getGeoJson('co2', { force, zoom, year: state.year })
+            ? EnvironmentLayerEngine.getGeoJsonForType('co2', bounds, {
+              force,
+              zoom,
+              year: state.year,
+              timeSec,
+              lat: anchor.lat,
+              lng: anchor.lng,
+            })
             : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection()),
+          o2GeoPromise,
           shouldWind
-            ? EnvironmentalLayerEngine.getWindAdvectionGeoJson({
+            ? EnvironmentLayerEngine.getGeoJsonForType('wind', bounds, {
               lat: anchor.lat,
               lng: anchor.lng,
               zoom,
               timeSec,
               force,
+              year: state.year,
             })
             : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection()),
         ]);
@@ -158,7 +192,10 @@ export default function useLayerSync() {
           const airPlugin = LayerEngine.getPlugin('env-air-quality');
           const co2Plugin = LayerEngine.getPlugin('env-co2');
           const windPlugin = LayerEngine.getPlugin('env-wind');
-          if (shouldAir && airPlugin) airPlugin.update(map, { geojson: airGeo });
+          if (shouldAir && airPlugin) {
+            const targetGeo = metric === 'o2' ? o2Geo : airGeo;
+            airPlugin.update(map, { geojson: targetGeo, metric });
+          }
           if (shouldCo2 && co2Plugin) co2Plugin.update(map, { geojson: co2Geo });
           if (shouldWind && windPlugin) windPlugin.update(map, { geojson: windGeo });
         });

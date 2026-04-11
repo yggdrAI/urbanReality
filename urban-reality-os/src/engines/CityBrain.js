@@ -13,6 +13,13 @@
  * @property {number} [aqi]
  * @property {number} [rainfallMm]
  * @property {number} [pm25]
+ * @property {number} [pm10]
+ * @property {number} [no2]
+ * @property {number} [o3]
+ * @property {number} [co2]
+ * @property {number} [o2]
+ * @property {number} [temperature]
+ * @property {number} [humidity]
  */
 
 /** @typedef {Object} SimulationSignals
@@ -69,6 +76,7 @@ export class CityBrain {
     this._weights = {
       floodExposure: 32,
       heatExposure: 22,
+      airExposure: 14,
       infraStrain: 18,
       facilityGap: 16,
       growthPressure: 12,
@@ -143,6 +151,14 @@ export class CityBrain {
     const floodRisk = Number(impact.risk ?? 0.25);
     const aqi = Number(realtime.aqi ?? 75);
     const rainfallMm = Number(realtime.rainfallMm ?? 0);
+    const pm25 = Number(realtime.pm25 ?? 0);
+    const pm10 = Number(realtime.pm10 ?? 0);
+    const no2 = Number(realtime.no2 ?? 0);
+    const o3 = Number(realtime.o3 ?? 0);
+    const co2 = Number(realtime.co2 ?? 0);
+    const o2 = Number(realtime.o2 ?? 21.1);
+    const temperature = Number(realtime.temperature ?? realtime.tempC ?? 28);
+    const humidity = Number(realtime.humidity ?? 60);
 
     const infraStressPct = Number(simOut.infrastructureStress ?? 0) / 100;
     const envPct = Number(simOut.environmentalChanges ?? 55) / 100;
@@ -161,7 +177,8 @@ export class CityBrain {
     // Feature vector (0–1) — plug ML model here later
     const features = {
       floodExposure: clamp01(0.5 * floodRisk + 0.3 * simFlood + (rainfallMm / 80) * 0.15 + (layers.flood ? 0.05 : 0)),
-      heatExposure: clamp01((aqi / 200) * 0.6 + simHeat * 0.35 + (layers.aqi ? 0.05 : 0)),
+      heatExposure: clamp01((temperature / 40) * 0.35 + (humidity / 100) * 0.2 + (aqi / 200) * 0.3 + simHeat * 0.15 + (layers.aqi ? 0.05 : 0)),
+      airExposure: clamp01((aqi / 250) * 0.38 + (pm25 / 80) * 0.22 + (pm10 / 120) * 0.18 + (no2 / 80) * 0.12 + (o3 / 120) * 0.1 + (co2 / 1000) * 0.08 + Math.max(0, (21.1 - o2) / 4) * 0.18),
       infraStrain: clamp01(infraStressPct + (1 - envPct) * 0.2 + (layers.traffic ? 0.08 : 0)),
       facilityGap: clamp01(Math.max(0, 2.5 - hospitalsPer100k) / 2.5),
       growthPressure: clamp01((growthRate - 0.5) / 4 + (simOut.populationGrowth?.growthRatePct > 2 ? 0.15 : 0)),
@@ -170,6 +187,7 @@ export class CityBrain {
     const riskScore = clamp100(
       features.floodExposure * this._weights.floodExposure +
         features.heatExposure * this._weights.heatExposure +
+        features.airExposure * this._weights.airExposure +
         features.infraStrain * this._weights.infraStrain +
         features.facilityGap * this._weights.facilityGap +
         features.growthPressure * this._weights.growthPressure
@@ -302,6 +320,18 @@ export class CityBrain {
       },
       summary,
       features,
+      signals: {
+        aqi,
+        rainfallMm,
+        pm25,
+        pm10,
+        no2,
+        o3,
+        co2,
+        o2,
+        temperature,
+        humidity,
+      },
     };
 
     if (delta) {

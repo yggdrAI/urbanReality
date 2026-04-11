@@ -4,12 +4,17 @@ import cookieParser from 'cookie-parser';
 import csrf from 'csurf';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import passport from './config/passport.js';
 import authRoutes from './routes/authRoutes.js';
 import { analyze } from './routes/gemini.js';
 
-// Load environment variables from server/.env or process env
-dotenv.config();
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Load environment variables from server/.env, then fall back to the repo root .env.
+dotenv.config({ path: path.join(__dirname, '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '.env'), override: false });
 
 console.log("EMAIL:", process.env.EMAIL);
 console.log("PASS:", process.env.EMAIL_PASS ? "SET" : "NOT SET");

@@ -9,6 +9,7 @@
 // ================================================
 import { useEffect, useRef } from 'react';
 import { startTransition } from 'react';
+import maplibregl from 'maplibre-gl';
 import useMapStore from '../store/useMapStore';
 import MapEngine from '../engines/MapEngine';
 import DataEngine from '../engines/DataEngine';
@@ -60,6 +61,61 @@ export function destroyImpactWorker() {
     _impactWorker.terminate();
     _impactWorker = null;
   }
+}
+
+function clampValue(value, min, max) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return null;
+  return Math.max(min, Math.min(max, number));
+}
+
+function deriveEnvironmentalSignals({ finalAQI, rainfall, rainProbability, realTimeAQI, tempC, cityData, realTimeGeo }) {
+  const pm25 = Number(realTimeAQI?.pm25 ?? 0);
+  const pm10 = Number(realTimeAQI?.pm10 ?? 0);
+  const no2 = Number(realTimeAQI?.no2 ?? 0);
+  const o3 = Number(realTimeAQI?.o3 ?? 0);
+
+  const temperature = Number(
+    cityData?.weather?.temperature ??
+    realTimeGeo?.weather?.tempC ??
+    tempC ??
+    28
+  );
+
+  const humidity = clampValue(
+    cityData?.weather?.humidity ??
+      (70 + (rainProbability / 100) * 18 - (finalAQI / 400) * 10 - (pm25 / 40) * 4),
+    15,
+    98
+  ) ?? 60;
+
+  const co2 = clampValue(
+    cityData?.co2 ??
+      (385 + pm25 * 2.1 + no2 * 0.8 + o3 * 0.25 + rainfall * 0.9),
+    350,
+    1000
+  ) ?? 385;
+
+  const o2 = clampValue(
+    cityData?.o2 ??
+      (21.1 - pm25 * 0.008 - no2 * 0.0015 - o3 * 0.0005),
+    18,
+    22
+  ) ?? 21.1;
+
+  return {
+    aqi: Number(finalAQI ?? realTimeAQI?.aqi ?? 0),
+    rainfallMm: Number(rainfall ?? 0),
+    rainProbability: Number(rainProbability ?? 0),
+    temperature,
+    humidity,
+    co2,
+    o2,
+    pm25: Number.isFinite(pm25) ? pm25 : null,
+    pm10: Number.isFinite(pm10) ? pm10 : null,
+    no2: Number.isFinite(no2) ? no2 : null,
+    o3: Number.isFinite(o3) ? o3 : null,
+  };
 }
 
 export default function useInteractions() {
@@ -146,6 +202,15 @@ export default function useInteractions() {
         const rainProbability = cityData?.weather?.rain_probability ?? (rainData ? rainData.probability : 0);
         const tempC = cityData?.weather?.temperature ?? realtimeGeo?.weather?.tempC ?? null;
         lastAQIRef.current = realTimeAQI;
+        const environmentalSignals = deriveEnvironmentalSignals({
+          finalAQI,
+          rainfall,
+          rainProbability,
+          realTimeAQI,
+          tempC,
+          cityData,
+          realTimeGeo,
+        });
 
         const dataConfidence = deriveDataConfidence({
           hadGeocode: Boolean(resolvedPlaceName && resolvedPlaceName !== 'Unknown Location'),
@@ -278,6 +343,14 @@ export default function useInteractions() {
             aqi: finalAQI,
             rainfallMm: rainfall,
             tempC: tempForFeatures,
+            temperature: environmentalSignals.temperature,
+            humidity: environmentalSignals.humidity,
+            co2: environmentalSignals.co2,
+            o2: environmentalSignals.o2,
+            pm25: environmentalSignals.pm25,
+            pm10: environmentalSignals.pm10,
+            no2: environmentalSignals.no2,
+            o3: environmentalSignals.o3,
           },
           simulation: st.simulationState || {},
           facilities: {
@@ -368,6 +441,7 @@ export default function useInteractions() {
               locationData: {
                 placeName: resolvedPlaceName, lat, lng, year: y, finalAQI, realTimeAQI,
                 rainfall, impact,
+                environmentalSignals,
                 demographics: { population: resolvedPopulation, growthRate: 1.6, tfr: 1.9, migrantsPct: 21 },
                 analysis: null, analysisLoading: true,
                 geo: cityLocation
@@ -386,6 +460,7 @@ export default function useInteractions() {
                 intelligenceRecommendations,
                 intelligenceConfidenceScore,
                 cityIntel,
+                cityBrain: brainSnap,
               }
             } : {}),
           });
@@ -502,6 +577,19 @@ export default function useInteractions() {
                 dataConfidence: 'estimated',
                 economicProxy: { nightLights01: est.nightLights01 },
                 tempC: null,
+                environmentalSignals: {
+                  aqi: IMPACT_MODEL.baseAQI,
+                  rainfallMm: 2,
+                  rainProbability: 0,
+                  temperature: null,
+                  humidity: null,
+                  co2: null,
+                  o2: null,
+                  pm25: null,
+                  pm10: null,
+                  no2: null,
+                  o3: null,
+                },
               },
               locationData: {
                 placeName: 'Offline estimate',
@@ -512,6 +600,19 @@ export default function useInteractions() {
                 realTimeAQI: null,
                 rainfall: 2,
                 impact,
+                environmentalSignals: {
+                  aqi: IMPACT_MODEL.baseAQI,
+                  rainfallMm: 2,
+                  rainProbability: 0,
+                  temperature: null,
+                  humidity: null,
+                  co2: null,
+                  o2: null,
+                  pm25: null,
+                  pm10: null,
+                  no2: null,
+                  o3: null,
+                },
                 demographics: {
                   population: impact.population,
                   growthRate: 1.6,
@@ -523,6 +624,15 @@ export default function useInteractions() {
                 geo: null,
                 dataConfidence: 'estimated',
                 tempC: null,
+                cityBrain: cityBrain.analyzeUrbanContext({
+                  gis: { layers: useMapStore.getState().layers || {}, mapStyle: useMapStore.getState().mapStyle || 'default', terrainSubLayers: useMapStore.getState().terrainSubLayers || {} },
+                  realtime: { aqi: IMPACT_MODEL.baseAQI, rainfallMm: 2 },
+                  simulation: useMapStore.getState().simulationState || {},
+                  facilities: { hospitals: 0, policeStations: 0, fireStations: 0, schools: 0 },
+                  demographics: { population: impact.population, growthRate: 1.6 },
+                  impact: { risk: impact.risk },
+                  population: impact.population,
+                }),
               },
             });
           });
@@ -593,14 +703,49 @@ export default function useInteractions() {
     const map = MapEngine.getMap();
     if (!map || !map.getCanvas) return;
 
-    const probeLayers = ['env-air-quality-points', 'env-co2-points'].filter((id) => map.getLayer(id));
+    const probeLayers = ['env-air-quality-points', 'env-co2-points', 'env-wind-lines'].filter((id) => map.getLayer(id));
     if (!probeLayers.length) return;
 
     const canvas = map.getCanvas();
     let pointerActive = false;
+    let popup = null;
 
     const setEnvironmentHover = useMapStore.getState().setEnvironmentHover;
     const setEnvironmentSelection = useMapStore.getState().setEnvironmentSelection;
+
+    const ensurePopup = () => {
+      if (!popup) {
+        popup = new maplibregl.Popup({
+          closeButton: false,
+          closeOnClick: false,
+          offset: 14,
+          className: 'env-glass-popup',
+        });
+      }
+      return popup;
+    };
+
+    const popupHtml = (props) => {
+      const metric = String(props.type || '').toUpperCase();
+      if (metric === 'WIND') {
+        const speed = Number(props.speed ?? props.value ?? 0);
+        const direction = Number(props.direction ?? 0);
+        return `<div style="padding:8px 10px;min-width:170px;background:rgba(15,23,42,.76);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);border-radius:10px;color:#e2e8f0;font-size:12px;line-height:1.4;"><div style="font-weight:700;margin-bottom:6px;">Wind</div><div>Speed: <b>${speed.toFixed(1)} km/h</b></div><div>Direction: <b>${direction.toFixed(0)}°</b></div></div>`;
+      }
+      if (metric === 'CO2') {
+        const value = Number(props.value ?? 0);
+        const aqiEq = Math.max(0, Math.min(500, Math.round((value - 350) * 0.45)));
+        const impact = value > 800 ? 'High concentration risk' : value > 600 ? 'Elevated exposure' : 'Low concern';
+        return `<div style="padding:8px 10px;min-width:190px;background:rgba(15,23,42,.76);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);border-radius:10px;color:#e2e8f0;font-size:12px;line-height:1.4;"><div style="font-weight:700;margin-bottom:6px;">CO2</div><div>Pollution: <b>${Math.round(value)} ppm</b></div><div>AQI Eq: <b>${aqiEq}</b></div><div>Impact: <b>${impact}</b></div></div>`;
+      }
+      if (metric === 'O2') {
+        const value = Number(props.value ?? 0);
+        const rating = value >= 75 ? 'Healthy air' : value >= 45 ? 'Moderate air' : 'Low oxygen quality';
+        return `<div style="padding:8px 10px;min-width:190px;background:rgba(15,23,42,.76);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);border-radius:10px;color:#e2e8f0;font-size:12px;line-height:1.4;"><div style="font-weight:700;margin-bottom:6px;">O2</div><div>Oxygen Index: <b>${value.toFixed(1)}</b></div><div>Air Quality: <b>${rating}</b></div></div>`;
+      }
+      const value = Number(props.value ?? 0);
+      return `<div style="padding:8px 10px;min-width:170px;background:rgba(15,23,42,.76);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,.25);border-radius:10px;color:#e2e8f0;font-size:12px;line-height:1.4;"><div style="font-weight:700;margin-bottom:6px;">${metric || 'AQI'}</div><div>Value: <b>${value.toFixed(1)}</b></div></div>`;
+    };
 
     const onMove = throttle((e) => {
       if (!e?.features?.length) return;
@@ -658,6 +803,9 @@ export default function useInteractions() {
         trend,
         ts: Date.now(),
       });
+
+      const p = ensurePopup();
+      p.setLngLat(e.lngLat).setHTML(popupHtml(props)).addTo(map);
     };
 
     for (const layerId of probeLayers) {
@@ -673,6 +821,7 @@ export default function useInteractions() {
         map.off('mouseleave', layerId, onLeave);
         map.off('click', layerId, onClick);
       }
+      if (popup) popup.remove();
       setEnvironmentHover(null);
     };
   }, [loading]);

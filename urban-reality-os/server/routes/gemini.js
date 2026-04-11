@@ -1,6 +1,13 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-const API_KEY = process.env.GEMINI_API_KEY;
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '..', '..', '.env') });
+
+const API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
 if (!API_KEY) {
   console.warn('GEMINI_API_KEY is not set. Gemini backend will return fallback responses.');
 }
@@ -11,9 +18,18 @@ function formatFallbackValue(data, key, defaultValue) {
   return data?.[key] ?? defaultValue;
 }
 
+function buildFallbackAnalysis({ data, metrics, errorMsg }) {
+  const offlinePeople = formatFallbackValue(data, 'people', formatFallbackValue(data, 'population', 'Unknown'));
+  const offlineLoss = formatFallbackValue(data, 'loss', 0);
+  const offlineRisk = formatFallbackValue(data, 'risk', 'Unknown');
+
+  return `Urban analysis (Fallback). ${errorMsg}. Metrics: AQI ${metrics?.aqi ?? 'N/A'}, Traffic ${Math.round((metrics?.traffic ?? 0) * 100)}%, Flood Depth ${metrics?.floodDepth ?? 0}m. Population: ${offlinePeople} people. Baseline loss: ₹${offlineLoss} Cr. Risk level: ${offlineRisk}.`;
+}
+
 export async function analyze(req, res) {
+  const { prompt, data, year, metrics } = req.body || {};
+
   try {
-    const { prompt, data, year, metrics } = req.body;
     const offlinePeople = formatFallbackValue(data, 'people', formatFallbackValue(data, 'population', 'Unknown'));
     const offlineLoss = formatFallbackValue(data, 'loss', 0);
     const offlineRisk = formatFallbackValue(data, 'risk', 'Unknown');
@@ -24,7 +40,7 @@ export async function analyze(req, res) {
       });
     }
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+    const model = genAI.getGenerativeModel({ model: MODEL_NAME });
 
     let finalPrompt = prompt;
 
@@ -61,6 +77,15 @@ export async function analyze(req, res) {
     res.json({ analysis: text });
   } catch (err) {
     console.error('Gemini backend error:', err);
-    res.status(500).json({ error: 'Gemini analysis failed' });
+    const isQuotaError = err?.status === 429 || err?.statusText === 'Too Many Requests';
+    return res.json({
+      analysis: buildFallbackAnalysis({
+        data,
+        metrics,
+        errorMsg: isQuotaError
+          ? 'Gemini quota exhausted'
+          : 'Gemini analysis unavailable',
+      }),
+    });
   }
 }

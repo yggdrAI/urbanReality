@@ -1,7 +1,76 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import useMapStore from '../../store/useMapStore';
+import { useEnvironmentLayerActions, useEnvironmentLayerStore } from '../../store/EnvironmentLayerStore';
 
 const CLICK_DEBOUNCE_MS = 120;
+const ENV_RADIAL_ITEMS = Object.freeze([
+  { key: 'wind', label: 'Wind', angle: -60 },
+  { key: 'co2', label: 'CO2', angle: -20 },
+  { key: 'o2', label: 'O2', angle: 20 },
+]);
+
+const RADIAL_MENU_WIDTH = 270;
+const RADIAL_MENU_HEIGHT = 230;
+
+const EMPTY_ENV_SUBLAYERS = Object.freeze({
+  aqi: false,
+  pm25: false,
+  pm10: false,
+  no2: false,
+  so2: false,
+  o3: false,
+});
+
+function radialOffset(angleDeg, radius = 100) {
+  const rad = (Number(angleDeg) * Math.PI) / 180;
+  const x = Math.cos(rad) * radius;
+  const y = Math.sin(rad) * radius;
+  return {
+    x: Math.round(x),
+    y: Math.round(-y),
+  };
+}
+
+function renderEnvironmentGlyph(key) {
+  if (key === 'wind') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 8h12a3 3 0 1 0-3-3" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M3 16h9" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (key === 'co2') {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.4-1.6A3.5 3.5 0 1 1 18 18Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M11.2 9.7v4.6M9.1 11.1h4.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M17.2 11.3v2.4M16 12.5h2.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3c3.5 4 5.6 7 5.6 9.7A5.6 5.6 0 1 1 6.4 12.7C6.4 10 8.5 7 12 3Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M9.8 13.5c.7 1.1 1.8 1.8 3.2 1.8 1.4 0 2.5-.7 3.2-1.8" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function clampRadialPosition(top, left) {
+  const minTop = 12;
+  const minLeft = RADIAL_MENU_WIDTH / 2 + 12;
+  const maxLeft = window.innerWidth - (RADIAL_MENU_WIDTH / 2) - 12;
+  const maxTop = window.innerHeight - RADIAL_MENU_HEIGHT - 16;
+  return {
+    top: Math.max(minTop, Math.min(maxTop, top)),
+    left: Math.max(minLeft, Math.min(maxLeft, left)),
+  };
+}
 
 let _layerControlStyleInjected = false;
 function ensureLayerControlStyles() {
@@ -24,6 +93,7 @@ function ensureLayerControlStyles() {
       display: inline-flex;
       align-items: center;
       pointer-events: auto;
+      overflow: visible;
     }
 
     .layer-trigger {
@@ -111,6 +181,7 @@ function ensureLayerControlStyles() {
         inset 0 -1px 0 rgba(255,255,255,0.03);
       max-width: min(430px, calc(100vw - 420px));
       overflow-x: auto;
+      overflow-y: visible;
       scrollbar-width: none;
       transition: transform 0.22s ease, opacity 0.22s ease;
       transform: translateY(-50%) translateX(-10px) scale(0.95);
@@ -118,6 +189,7 @@ function ensureLayerControlStyles() {
       pointer-events: none;
       visibility: hidden;
       will-change: transform, opacity;
+      overflow: visible;
     }
 
     .layer-expand-panel::before {
@@ -127,7 +199,7 @@ function ensureLayerControlStyles() {
       top: 0;
       bottom: 0;
       width: 12px;
-    }
+    const rawTop = rect.top - RADIAL_MENU_HEIGHT - 32;
 
     .layer-expand-panel::after {
       content: '';
@@ -164,6 +236,15 @@ function ensureLayerControlStyles() {
       flex-direction: column;
       transform: translateZ(0);
       position: relative;
+    }
+
+    .layer-card-stack {
+      position: relative;
+      width: 62px;
+      min-width: 62px;
+      height: 62px;
+      flex: 0 0 62px;
+      overflow: visible;
     }
 
     .layer-card:hover {
@@ -252,6 +333,98 @@ function ensureLayerControlStyles() {
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+
+    .layer-env-radial {
+      position: fixed;
+      top: var(--radial-top, 100px);
+      left: var(--radial-left, 100px);
+      width: 270px;
+      height: 230px;
+      transform: translateX(-50%) translateY(-4px) scale(0.96);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      will-change: transform, opacity;
+      z-index: 9999;
+      visibility: hidden;
+    }
+
+    .layer-env-radial.is-open {
+      transform: translateX(-50%) translateY(0) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      visibility: visible;
+    }
+
+    .layer-env-radial__item {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+      transform: translate(var(--tx), var(--ty)) scale(0.7);
+      opacity: 0;
+      transition: transform 180ms ease-out, opacity 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
+      will-change: transform, opacity;
+      outline: none;
+      pointer-events: auto;
+    }
+
+    .layer-env-radial__item.open {
+      opacity: 1;
+      transform: translate(var(--tx), var(--ty)) scale(1);
+    }
+
+    .layer-env-radial__glyph {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #f8fafc;
+      filter: drop-shadow(0 2px 10px rgba(0,0,0,0.24));
+    }
+
+    .layer-env-radial__glyph svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .layer-env-radial__text {
+      line-height: 1;
+      font-size: 8px;
+      text-transform: uppercase;
+      font-weight: 900;
+    }
+
+    .layer-env-radial__item:hover,
+    .layer-env-radial__item:focus-visible {
+      border-color: rgba(125, 211, 252, 0.7);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.3), 0 10px 22px rgba(3, 21, 43, 0.38);
+    }
+
+    .layer-env-radial__item.wind { background: linear-gradient(135deg, rgba(125,211,252,0.96), rgba(14,165,233,0.96)); }
+    .layer-env-radial__item.co2 { background: linear-gradient(135deg, rgba(56,189,248,0.96), rgba(37,99,235,0.96)); }
+    .layer-env-radial__item.o2 { background: linear-gradient(135deg, rgba(34,211,238,0.96), rgba(14,165,233,0.96)); }
+
+    .layer-env-radial__item.open:nth-child(1) { transition-delay: 0ms; }
+    .layer-env-radial__item.open:nth-child(2) { transition-delay: 20ms; }
+    .layer-env-radial__item.open:nth-child(3) { transition-delay: 40ms; }
 
     @keyframes layer-pulse {
       0% { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
@@ -464,9 +637,10 @@ const PREVIEWS = {
   `),
 };
 
-const LayerCard = memo(function LayerCard({ id, label, active, previewSrc, onSelect, disabled = false }) {
+const LayerCard = memo(function LayerCard({ id, label, active, previewSrc, onSelect, disabled = false, buttonRef = null }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={`layer-card${active ? ' active' : ''}`}
       onClick={() => {
@@ -492,9 +666,20 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const [isPinnedOpen, setIsPinnedOpen] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
-  const environmentSubLayers = useMapStore((s) => s.environmentSubLayers);
-  const setEnvironmentMetric = useMapStore((s) => s.setEnvironmentMetric);
-  const setEnvironmentSubLayers = useMapStore((s) => s.setEnvironmentSubLayers);
+  const environmentMetric = useMapStore((s) => s.environmentMetric);
+  const environmentLayer = useEnvironmentLayerStore();
+  const {
+    activateEnvironmentLayer,
+    openEnvironmentRadial,
+    closeEnvironmentRadial,
+    toggleEnvironmentRadial,
+    setEnvironmentHovered,
+  } = useEnvironmentLayerActions();
+  const environmentMenuTimerRef = useRef(null);
+  const environmentMenuItemRefs = useRef(ENV_RADIAL_ITEMS.map(() => ({ current: null })));
+  const environmentButtonRef = useRef(null);
+  const environmentRadialRef = useRef(null);
+  const [radialPosition, setRadialPosition] = useState({ top: 100, left: 100 });
 
   ensureLayerControlStyles();
 
@@ -521,9 +706,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const items = useMemo(() => ([
     { id: 'satellite', label: 'Satellite', previewSrc: PREVIEWS.satellite },
     { id: 'terrain', label: 'Terrain', previewSrc: PREVIEWS.terrain },
-    { id: 'airQuality', label: 'Air Quality', previewSrc: PREVIEWS.airQuality },
-    { id: 'co2', label: 'CO2 Emissions', previewSrc: PREVIEWS.co2 },
-    { id: 'wind', label: 'Wind Flow', previewSrc: PREVIEWS.wind },
+    { id: 'airQuality', label: 'Environment', previewSrc: PREVIEWS.airQuality },
     { id: 'drainage', label: 'Drainage', previewSrc: PREVIEWS.drainage },
     { id: 'traffic', label: 'Traffic', previewSrc: PREVIEWS.traffic },
     { id: 'transit', label: 'Transit', previewSrc: PREVIEWS.transit, disabled: true },
@@ -592,7 +775,9 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const isItemActive = useCallback((id) => {
     if (id === 'terrain') return mapStyle === 'terrain';
     if (id === 'satellite') return mapStyle === 'satellite';
-    if (id === 'airQuality') return !!layers.airQuality;
+    if (id === 'airQuality') {
+      return !!layers.airQuality || !!layers.co2Emissions || !!layers.windAdvection || !!environmentLayer?.activeSubLayer;
+    }
     if (id === 'co2') return !!layers.co2Emissions;
     if (id === 'wind') return !!layers.windAdvection;
     if (id === 'traffic') return !!layers.traffic;
@@ -600,29 +785,151 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     if (id === 'facilities') return !!(layers.hospitals || layers.policeStations || layers.fireStations || layers.schools);
     if (id === 'nasa') return !!layers.nasaEvents;
     return activeLayer === id;
-  }, [activeLayer, layers.airQuality, layers.co2Emissions, layers.windAdvection, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
+  }, [activeLayer, environmentLayer?.activeSubLayer, layers.airQuality, layers.co2Emissions, layers.windAdvection, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
 
-  const pollutantOptions = useMemo(() => ([
-    { key: 'aqi', label: 'AQI' },
-    { key: 'pm25', label: 'PM2.5' },
-    { key: 'pm10', label: 'PM10' },
-    { key: 'no2', label: 'NO2' },
-    { key: 'so2', label: 'SO2' },
-    { key: 'o3', label: 'O3' },
-  ]), []);
-
-  const handlePollutantSelect = useCallback((metricKey) => {
-    setEnvironmentMetric(metricKey);
-    setEnvironmentSubLayers((prev) => {
-      const next = {};
-      for (const k of Object.keys(prev || {})) next[k] = false;
-      next[metricKey] = true;
-      return next;
-    });
-    if (!layers.airQuality) {
-      setLayers((prev) => ({ ...prev, airQuality: true, aqi: true }));
+  const clearEnvironmentMenuTimer = useCallback(() => {
+    if (environmentMenuTimerRef.current) {
+      window.clearTimeout(environmentMenuTimerRef.current);
+      environmentMenuTimerRef.current = null;
     }
-  }, [layers.airQuality, setEnvironmentMetric, setEnvironmentSubLayers, setLayers]);
+  }, []);
+
+  const updateRadialAnchor = useCallback(() => {
+    const node = environmentButtonRef.current;
+    if (!node || typeof window === 'undefined') return;
+    const rect = node.getBoundingClientRect();
+    const rawTop = rect.top - RADIAL_MENU_HEIGHT - 32;
+    const rawLeft = rect.left + rect.width / 2;
+    const clamped = clampRadialPosition(rawTop, rawLeft);
+
+    setRadialPosition((prev) => {
+      if (prev.top === clamped.top && prev.left === clamped.left) return prev;
+      return clamped;
+    });
+  }, []);
+
+  const openEnvironmentMenu = useCallback(() => {
+    if (isTouch) return;
+    clearEnvironmentMenuTimer();
+    environmentMenuTimerRef.current = window.setTimeout(() => {
+      updateRadialAnchor();
+      openEnvironmentRadial();
+      setEnvironmentHovered(true);
+      environmentMenuTimerRef.current = null;
+    }, 150);
+  }, [clearEnvironmentMenuTimer, isTouch, openEnvironmentRadial, setEnvironmentHovered, updateRadialAnchor]);
+
+  const isMovingIntoEnvironmentRadial = useCallback((event) => {
+    const relatedTarget = event?.relatedTarget;
+    const radialNode = environmentRadialRef.current;
+    return Boolean(radialNode && relatedTarget && radialNode.contains(relatedTarget));
+  }, []);
+
+  const closeEnvironmentMenu = useCallback((event) => {
+    if (isTouch) return;
+    if (isMovingIntoEnvironmentRadial(event)) return;
+    clearEnvironmentMenuTimer();
+    environmentMenuTimerRef.current = window.setTimeout(() => {
+      closeEnvironmentRadial();
+      environmentMenuTimerRef.current = null;
+    }, 250);
+  }, [clearEnvironmentMenuTimer, closeEnvironmentRadial, isMovingIntoEnvironmentRadial, isTouch]);
+
+  const handleEnvironmentMetricSelect = useCallback((metricKey) => {
+    activateEnvironmentLayer(metricKey);
+  }, [activateEnvironmentLayer]);
+
+  const handleEnvironmentCardClick = useCallback(() => {
+    if (isTouch) {
+      clearEnvironmentMenuTimer();
+      toggleEnvironmentRadial();
+      setEnvironmentHovered(true);
+      return;
+    }
+    handleSelect('airQuality');
+  }, [clearEnvironmentMenuTimer, handleSelect, isTouch, setEnvironmentHovered, toggleEnvironmentRadial]);
+
+  const handleEnvironmentItemKeyDown = useCallback((event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeEnvironmentRadial();
+      return;
+    }
+
+    const currentIndex = ENV_RADIAL_ITEMS.findIndex((item, idx) => environmentMenuItemRefs.current[idx]?.current === event.currentTarget);
+    if (currentIndex < 0) return;
+
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      const next = environmentMenuItemRefs.current[(currentIndex + 1) % ENV_RADIAL_ITEMS.length]?.current;
+      if (next && typeof next.focus === 'function') next.focus();
+      return;
+    }
+
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const prev = environmentMenuItemRefs.current[(currentIndex - 1 + ENV_RADIAL_ITEMS.length) % ENV_RADIAL_ITEMS.length]?.current;
+      if (prev && typeof prev.focus === 'function') prev.focus();
+    }
+  }, [closeEnvironmentRadial]);
+
+  const environmentRadial = environmentLayer?.isRadialOpen && typeof document !== 'undefined'
+    ? createPortal(
+      <div
+        ref={environmentRadialRef}
+        className={`layer-env-radial${environmentLayer?.isRadialOpen ? ' is-open' : ''}`}
+        style={{
+          '--radial-top': `${radialPosition.top}px`,
+          '--radial-left': `${radialPosition.left}px`,
+        }}
+        role="menu"
+        aria-label="Environment layers"
+        onMouseEnter={() => {
+          clearEnvironmentMenuTimer();
+          openEnvironmentRadial();
+          setEnvironmentHovered(true);
+        }}
+        onMouseLeave={closeEnvironmentMenu}
+      >
+        {ENV_RADIAL_ITEMS.map((metric, index) => {
+          const active =
+            (metric.key === 'wind' && environmentLayer?.activeSubLayer === 'wind') ||
+            (metric.key === 'co2' && environmentLayer?.activeSubLayer === 'co2') ||
+            (metric.key === 'o2' && environmentLayer?.activeSubLayer === 'o2') ||
+            (metric.key === 'o2' && Boolean(layers.airQuality) && String(environmentMetric || 'aqi') === 'o2');
+          const offset = radialOffset(metric.angle, 100);
+          return (
+            <button
+              key={metric.key}
+              ref={environmentMenuItemRefs.current[index]}
+              type="button"
+              role="menuitem"
+              className={`layer-env-radial__item ${metric.key}${environmentLayer?.isRadialOpen ? ' open' : ''}${active ? ' active' : ''}`}
+              aria-label={metric.label}
+              aria-pressed={active}
+              onMouseEnter={() => {
+                clearEnvironmentMenuTimer();
+                openEnvironmentRadial();
+                setEnvironmentHovered(true);
+              }}
+              onClick={() => handleEnvironmentMetricSelect(metric.key)}
+              onKeyDown={handleEnvironmentItemKeyDown}
+              style={{
+                '--tx': `${offset.x}px`,
+                '--ty': `${offset.y}px`,
+              }}
+            >
+                        <span className="layer-env-radial__glyph" aria-hidden="true">
+                          {renderEnvironmentGlyph(metric.key)}
+                        </span>
+                        <span className="layer-env-radial__text">{metric.label}</span>
+            </button>
+          );
+        })}
+      </div>,
+      document.body,
+    )
+    : null;
 
   const getNextEnabledLayer = useCallback((direction) => {
     if (!items.length) return null;
@@ -698,9 +1005,11 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     openPanel();
   }, [openPanel]);
 
-  const handlePanelLeave = useCallback(() => {
+  const handlePanelLeave = useCallback((event) => {
+    if (isMovingIntoEnvironmentRadial(event)) return;
     closePanel();
-  }, [closePanel]);
+    closeEnvironmentMenu();
+  }, [closeEnvironmentMenu, closePanel, isMovingIntoEnvironmentRadial]);
 
   const handleTriggerClick = useCallback(() => {
     clearCollapseTimer();
@@ -740,95 +1049,107 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
       if (!root) return;
       if (!root.contains(event.target)) {
         setIsPinnedOpen(false);
+        closeEnvironmentRadial();
       }
     };
     document.addEventListener('pointerdown', handleOutsidePointer);
     return () => document.removeEventListener('pointerdown', handleOutsidePointer);
-  }, [isPinnedOpen, isTouch]);
+  }, [closeEnvironmentRadial, isPinnedOpen, isTouch]);
 
   useEffect(() => () => clearCollapseTimer(), [clearCollapseTimer]);
 
-  return (
-    <div
-      className="layer-hover-control"
-      aria-label="Map layers"
-    >
-      <div className="layer-hover-shell">
-        <button
-          type="button"
-          className={`layer-trigger${finalOpen ? ' is-open' : ''}`}
-          aria-expanded={finalOpen}
-          aria-label="Layers"
-          title="Layers"
-          onClick={handleTriggerClick}
-          onWheel={handleScrollSwitch}
-          onKeyDown={handleKeyDown}
-          onMouseEnter={handleIconHover}
-          onMouseLeave={handleIconLeave}
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 3L3 7.5L12 12L21 7.5L12 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>
-            <path d="M3 12L12 16.5L21 12" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>
-            <path d="M3 16.5L12 21L21 16.5" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>
-          </svg>
-          <span className="layer-tooltip">Layers</span>
-        </button>
+  useEffect(() => {
+    if (!finalOpen) {
+      clearEnvironmentMenuTimer();
+      closeEnvironmentRadial();
+    }
+  }, [clearEnvironmentMenuTimer, closeEnvironmentRadial, finalOpen]);
 
-        <div
-          className={`layer-expand-panel${finalOpen ? ' is-open' : ''}`}
-          onMouseEnter={handlePanelEnter}
-          onMouseLeave={handlePanelLeave}
-        >
-        {items.map((item) => (
-          <LayerCard
-            key={item.id}
-            id={item.id}
-            label={item.label}
-            previewSrc={item.previewSrc}
-            active={isItemActive(item.id)}
-            disabled={!!item.disabled}
-            onSelect={handleSelect}
-          />
-        ))}
-        {layers.airQuality && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              paddingLeft: 8,
-              marginLeft: 2,
-              borderLeft: '1px solid rgba(148,163,184,0.24)',
-            }}
+  useEffect(() => () => clearEnvironmentMenuTimer(), [clearEnvironmentMenuTimer]);
+
+  useEffect(() => {
+    if (!environmentLayer?.isRadialOpen) return;
+    updateRadialAnchor();
+    const onWindowChange = () => updateRadialAnchor();
+    window.addEventListener('resize', onWindowChange);
+    window.addEventListener('scroll', onWindowChange, true);
+    return () => {
+      window.removeEventListener('resize', onWindowChange);
+      window.removeEventListener('scroll', onWindowChange, true);
+    };
+  }, [environmentLayer?.isRadialOpen, updateRadialAnchor]);
+
+  return (
+    <>
+      <div
+        className="layer-hover-control"
+        aria-label="Map layers"
+      >
+        <div className="layer-hover-shell">
+          <button
+            type="button"
+            className={`layer-trigger${finalOpen ? ' is-open' : ''}`}
+            aria-expanded={finalOpen}
+            aria-label="Layers"
+            title="Layers"
+            onClick={handleTriggerClick}
+            onWheel={handleScrollSwitch}
+            onKeyDown={handleKeyDown}
+            onMouseEnter={handleIconHover}
+            onMouseLeave={handleIconLeave}
           >
-            {pollutantOptions.map((opt) => {
-              const active = Boolean(environmentSubLayers?.[opt.key]);
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 3L3 7.5L12 12L21 7.5L12 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>
+              <path d="M3 12L12 16.5L21 12" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>
+              <path d="M3 16.5L12 21L21 16.5" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>
+            </svg>
+            <span className="layer-tooltip">Layers</span>
+          </button>
+
+          <div
+            className={`layer-expand-panel${finalOpen ? ' is-open' : ''}`}
+            onMouseEnter={handlePanelEnter}
+            onMouseLeave={handlePanelLeave}
+          >
+            {items.map((item) => {
+              if (item.id !== 'airQuality') {
+                return (
+                  <LayerCard
+                    key={item.id}
+                    id={item.id}
+                    label={item.label}
+                    previewSrc={item.previewSrc}
+                    active={isItemActive(item.id)}
+                    disabled={!!item.disabled}
+                    onSelect={handleSelect}
+                  />
+                );
+              }
+
               return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  onClick={() => handlePollutantSelect(opt.key)}
-                  style={{
-                    border: active ? '1px solid rgba(56,189,248,0.72)' : '1px solid rgba(148,163,184,0.3)',
-                    borderRadius: 10,
-                    background: active ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.45)',
-                    color: active ? '#e0f2fe' : '#cbd5e1',
-                    fontSize: 10,
-                    fontWeight: 700,
-                    padding: '6px 8px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                  }}
+                <div
+                  key={item.id}
+                  className="layer-card-stack"
+                  onMouseEnter={openEnvironmentMenu}
+                  onMouseLeave={closeEnvironmentMenu}
                 >
-                  {opt.label}
-                </button>
+                  <LayerCard
+                    id={item.id}
+                    label={item.label}
+                    previewSrc={item.previewSrc}
+                    active={isItemActive(item.id)}
+                    disabled={!!item.disabled}
+                    buttonRef={environmentButtonRef}
+                    onSelect={handleEnvironmentCardClick}
+                  />
+                </div>
               );
             })}
           </div>
-        )}
         </div>
       </div>
-    </div>
+      {environmentRadial}
+    </>
   );
 });
 
