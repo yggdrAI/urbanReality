@@ -10,6 +10,7 @@ import MapEngine from '../engines/MapEngine';
 import LayerEngine from '../engines/LayerEngine';
 import FacilityEngine from '../engines/FacilityEngine';
 import DataEngine from '../engines/DataEngine';
+import EnvironmentalLayerEngine from '../engines/EnvironmentalLayerEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
 import { OPENWEATHER_KEY, TERRAIN_SOURCE_URL } from '../constants/mapConstants';
 import FrameController from '../core/FrameController';
@@ -111,6 +112,93 @@ export default function useLayerSync() {
     });
 
     return unsub;
+  }, []);
+
+  // ── Environmental Layers Refresh (AQI/PM/NO2/O3/CO2) ──
+  useEffect(() => {
+    let rafId = null;
+    let taskId = null;
+    let windAnimateTaskId = null;
+
+    const applyUpdate = async (force = false, timeSec = 0) => {
+      const state = useMapStore.getState();
+      const map = MapEngine.getMap();
+      if (!map || state.loading) return;
+
+      const shouldAir = Boolean(state.layers.airQuality);
+      const shouldCo2 = Boolean(state.layers.co2Emissions);
+      const shouldWind = Boolean(state.layers.windAdvection);
+      if (!shouldAir && !shouldCo2 && !shouldWind) return;
+
+      const metric = state.environmentMetric || 'aqi';
+      const zoom = map.getZoom?.() ?? 10;
+      const anchor = state.activeLocation || { lat: 22.9734, lng: 78.6569 };
+
+      try {
+        const [airGeo, co2Geo, windGeo] = await Promise.all([
+          shouldAir
+            ? EnvironmentalLayerEngine.getGeoJson(metric, { force, zoom, year: state.year })
+            : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection()),
+          shouldCo2
+            ? EnvironmentalLayerEngine.getGeoJson('co2', { force, zoom, year: state.year })
+            : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection()),
+          shouldWind
+            ? EnvironmentalLayerEngine.getWindAdvectionGeoJson({
+              lat: anchor.lat,
+              lng: anchor.lng,
+              zoom,
+              timeSec,
+              force,
+            })
+            : Promise.resolve(EnvironmentalLayerEngine.getEmptyCollection()),
+        ]);
+
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          const airPlugin = LayerEngine.getPlugin('env-air-quality');
+          const co2Plugin = LayerEngine.getPlugin('env-co2');
+          const windPlugin = LayerEngine.getPlugin('env-wind');
+          if (shouldAir && airPlugin) airPlugin.update(map, { geojson: airGeo });
+          if (shouldCo2 && co2Plugin) co2Plugin.update(map, { geojson: co2Geo });
+          if (shouldWind && windPlugin) windPlugin.update(map, { geojson: windGeo });
+        });
+      } catch (_) {
+        // Fail silently; layer keeps last known data.
+      }
+    };
+
+    applyUpdate(true);
+    taskId = FrameController.add(() => {
+      if (!document.hidden) applyUpdate(false, Math.floor(Date.now() / 1000));
+    }, 180000, 'environment-refresh', 'background');
+
+    windAnimateTaskId = FrameController.add(() => {
+      const state = useMapStore.getState();
+      if (document.hidden || !state.layers.windAdvection) return;
+      applyUpdate(false, Math.floor(Date.now() / 1000));
+    }, 1400, 'environment-wind-animate', 'idle');
+
+    const unsub = useMapStore.subscribe(
+      (s) => ({
+        air: s.layers.airQuality,
+        co2: s.layers.co2Emissions,
+        wind: s.layers.windAdvection,
+        metric: s.environmentMetric,
+        year: s.year,
+        lat: s.activeLocation?.lat,
+        lng: s.activeLocation?.lng,
+      }),
+      () => {
+        applyUpdate(true, Math.floor(Date.now() / 1000));
+      }
+    );
+
+    return () => {
+      unsub?.();
+      if (rafId) cancelAnimationFrame(rafId);
+      if (taskId !== null) FrameController.remove(taskId);
+      if (windAnimateTaskId !== null) FrameController.remove(windAnimateTaskId);
+    };
   }, []);
 
   // ── AQI Periodic Refresh (5min) — uses fresh store state inside timer

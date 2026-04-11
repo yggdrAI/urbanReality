@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import useMapStore from '../../store/useMapStore';
 
 const CLICK_DEBOUNCE_MS = 120;
 
@@ -417,6 +418,50 @@ const PREVIEWS = {
       <circle cx="95" cy="28" r="4" fill="#f97316" opacity="0.9"/>
     </svg>
   `),
+  airQuality: svgDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+      <rect width="160" height="90" fill="#081022"/>
+      <g opacity="0.85">
+        <circle cx="40" cy="40" r="24" fill="#22c55e"/>
+        <circle cx="80" cy="50" r="28" fill="#eab308"/>
+        <circle cx="118" cy="36" r="22" fill="#ef4444"/>
+      </g>
+      <g opacity="0.45" stroke="#e2e8f0" stroke-width="1.2" fill="none">
+        <path d="M12 70 C40 52, 72 84, 148 58"/>
+      </g>
+    </svg>
+  `),
+  co2: svgDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+      <rect width="160" height="90" fill="#0b1324"/>
+      <defs>
+        <linearGradient id="c" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#38bdf8"/>
+          <stop offset="0.55" stop-color="#fde047"/>
+          <stop offset="1" stop-color="#ef4444"/>
+        </linearGradient>
+      </defs>
+      <rect x="14" y="36" width="132" height="18" rx="9" fill="url(#c)" opacity="0.92"/>
+      <g fill="#cbd5e1" opacity="0.9">
+        <circle cx="26" cy="24" r="2"/><circle cx="132" cy="66" r="2"/>
+      </g>
+    </svg>
+  `),
+  wind: svgDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+      <rect width="160" height="90" fill="#0b1324"/>
+      <g stroke="#7dd3fc" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.9">
+        <path d="M14 26 C 40 12, 66 36, 94 24"/>
+        <path d="M30 46 C 54 30, 82 58, 130 42"/>
+        <path d="M12 66 C 40 52, 78 74, 146 62"/>
+      </g>
+      <g fill="#e2e8f0" opacity="0.8">
+        <polygon points="94,24 88,20 89,27"/>
+        <polygon points="130,42 124,38 125,45"/>
+        <polygon points="146,62 140,58 141,65"/>
+      </g>
+    </svg>
+  `),
 };
 
 const LayerCard = memo(function LayerCard({ id, label, active, previewSrc, onSelect, disabled = false }) {
@@ -447,12 +492,18 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const [isPinnedOpen, setIsPinnedOpen] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
+  const environmentSubLayers = useMapStore((s) => s.environmentSubLayers);
+  const setEnvironmentMetric = useMapStore((s) => s.setEnvironmentMetric);
+  const setEnvironmentSubLayers = useMapStore((s) => s.setEnvironmentSubLayers);
 
   ensureLayerControlStyles();
 
   const derivedActive = useMemo(() => {
     if (mapStyle === 'terrain') return 'terrain';
     if (mapStyle === 'satellite') return 'satellite';
+    if (layers.airQuality) return 'airQuality';
+    if (layers.co2Emissions) return 'co2';
+    if (layers.windAdvection) return 'wind';
     if (layers.drainage) return 'drainage';
     if (layers.traffic) return 'traffic';
     if (layers.hospitals || layers.policeStations || layers.fireStations || layers.schools) return 'facilities';
@@ -470,6 +521,9 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const items = useMemo(() => ([
     { id: 'satellite', label: 'Satellite', previewSrc: PREVIEWS.satellite },
     { id: 'terrain', label: 'Terrain', previewSrc: PREVIEWS.terrain },
+    { id: 'airQuality', label: 'Air Quality', previewSrc: PREVIEWS.airQuality },
+    { id: 'co2', label: 'CO2 Emissions', previewSrc: PREVIEWS.co2 },
+    { id: 'wind', label: 'Wind Flow', previewSrc: PREVIEWS.wind },
     { id: 'drainage', label: 'Drainage', previewSrc: PREVIEWS.drainage },
     { id: 'traffic', label: 'Traffic', previewSrc: PREVIEWS.traffic },
     { id: 'transit', label: 'Transit', previewSrc: PREVIEWS.transit, disabled: true },
@@ -494,6 +548,18 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     }
     if (id === 'traffic') {
       setLayers((prev) => ({ ...prev, traffic: !prev.traffic }));
+      return;
+    }
+    if (id === 'airQuality') {
+      setLayers((prev) => ({ ...prev, airQuality: !prev.airQuality, aqi: !prev.airQuality }));
+      return;
+    }
+    if (id === 'co2') {
+      setLayers((prev) => ({ ...prev, co2Emissions: !prev.co2Emissions }));
+      return;
+    }
+    if (id === 'wind') {
+      setLayers((prev) => ({ ...prev, windAdvection: !prev.windAdvection }));
       return;
     }
     if (id === 'drainage') {
@@ -526,12 +592,37 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const isItemActive = useCallback((id) => {
     if (id === 'terrain') return mapStyle === 'terrain';
     if (id === 'satellite') return mapStyle === 'satellite';
+    if (id === 'airQuality') return !!layers.airQuality;
+    if (id === 'co2') return !!layers.co2Emissions;
+    if (id === 'wind') return !!layers.windAdvection;
     if (id === 'traffic') return !!layers.traffic;
     if (id === 'drainage') return !!layers.drainage;
     if (id === 'facilities') return !!(layers.hospitals || layers.policeStations || layers.fireStations || layers.schools);
     if (id === 'nasa') return !!layers.nasaEvents;
     return activeLayer === id;
-  }, [activeLayer, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
+  }, [activeLayer, layers.airQuality, layers.co2Emissions, layers.windAdvection, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
+
+  const pollutantOptions = useMemo(() => ([
+    { key: 'aqi', label: 'AQI' },
+    { key: 'pm25', label: 'PM2.5' },
+    { key: 'pm10', label: 'PM10' },
+    { key: 'no2', label: 'NO2' },
+    { key: 'so2', label: 'SO2' },
+    { key: 'o3', label: 'O3' },
+  ]), []);
+
+  const handlePollutantSelect = useCallback((metricKey) => {
+    setEnvironmentMetric(metricKey);
+    setEnvironmentSubLayers((prev) => {
+      const next = {};
+      for (const k of Object.keys(prev || {})) next[k] = false;
+      next[metricKey] = true;
+      return next;
+    });
+    if (!layers.airQuality) {
+      setLayers((prev) => ({ ...prev, airQuality: true, aqi: true }));
+    }
+  }, [layers.airQuality, setEnvironmentMetric, setEnvironmentSubLayers, setLayers]);
 
   const getNextEnabledLayer = useCallback((direction) => {
     if (!items.length) return null;
@@ -699,6 +790,42 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
             onSelect={handleSelect}
           />
         ))}
+        {layers.airQuality && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              paddingLeft: 8,
+              marginLeft: 2,
+              borderLeft: '1px solid rgba(148,163,184,0.24)',
+            }}
+          >
+            {pollutantOptions.map((opt) => {
+              const active = Boolean(environmentSubLayers?.[opt.key]);
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => handlePollutantSelect(opt.key)}
+                  style={{
+                    border: active ? '1px solid rgba(56,189,248,0.72)' : '1px solid rgba(148,163,184,0.3)',
+                    borderRadius: 10,
+                    background: active ? 'rgba(56,189,248,0.18)' : 'rgba(15,23,42,0.45)',
+                    color: active ? '#e0f2fe' : '#cbd5e1',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: '6px 8px',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         </div>
       </div>
     </div>

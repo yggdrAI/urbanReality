@@ -191,6 +191,7 @@ export default function useKeyboardShortcuts() {
         case 'r':
         case 'R':
         case 'KeyR': {
+          e.preventDefault();
           if (shouldCycleFacilityView(store)) {
             cycleFacilityViewMode(store);
           } else {
@@ -205,7 +206,9 @@ export default function useKeyboardShortcuts() {
                 speed: 0.8,
                 curve: 1.5,
               });
-              store.setCameraState({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
+              if (store.setCameraState) {
+                store.setCameraState({ bearing: MAP_CONFIG.bearing, pitch: MAP_CONFIG.pitch });
+              }
             }
           }
           break;
@@ -221,21 +224,27 @@ export default function useKeyboardShortcuts() {
         case 'd':
         case 'D':
         case 'KeyD':
+          e.preventDefault();
           // Toggle debug panel
-          store.setDebugMode(!store.debugMode);
+          if (store.setDebugMode) {
+            store.setDebugMode(!store.debugMode);
+          }
           break;
 
         case '1':
+          e.preventDefault();
           // Toggle hospitals
           store.setLayers({ ...store.layers, hospitals: !store.layers.hospitals });
           break;
 
         case '2':
+          e.preventDefault();
           // Toggle police stations
           store.setLayers({ ...store.layers, policeStations: !store.layers.policeStations });
           break;
 
         case '3':
+          e.preventDefault();
           // Toggle fire stations
           store.setLayers({ ...store.layers, fireStations: !store.layers.fireStations });
           break;

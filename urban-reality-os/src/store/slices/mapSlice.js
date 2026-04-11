@@ -8,6 +8,9 @@ export const createMapSlice = (set) => ({
   mapStyle: 'default',
   layers: {
     aqi: true,
+    airQuality: true,
+    co2Emissions: false,
+    windAdvection: false,
     flood: false,
     traffic: false,
     drainage: false,

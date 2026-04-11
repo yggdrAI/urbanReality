@@ -12,6 +12,7 @@ import { startTransition } from 'react';
 import useMapStore from '../store/useMapStore';
 import MapEngine from '../engines/MapEngine';
 import DataEngine from '../engines/DataEngine';
+import EnvironmentalLayerEngine from '../engines/EnvironmentalLayerEngine';
 import InteractionEngine from '../engines/InteractionEngine';
 import LayerEngine from '../engines/LayerEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
@@ -585,6 +586,96 @@ export default function useInteractions() {
       map.off('mouseleave', 'aqi-layer', handleMouseLeave);
     };
   }, [loading]); // No layers.aqi dep — reads from getState()
+
+  // ── Environmental Layer Hover/Click (Air Quality + CO2) ──
+  useEffect(() => {
+    if (loading) return;
+    const map = MapEngine.getMap();
+    if (!map || !map.getCanvas) return;
+
+    const probeLayers = ['env-air-quality-points', 'env-co2-points'].filter((id) => map.getLayer(id));
+    if (!probeLayers.length) return;
+
+    const canvas = map.getCanvas();
+    let pointerActive = false;
+
+    const setEnvironmentHover = useMapStore.getState().setEnvironmentHover;
+    const setEnvironmentSelection = useMapStore.getState().setEnvironmentSelection;
+
+    const onMove = throttle((e) => {
+      if (!e?.features?.length) return;
+      const f = e.features[0];
+      const props = f.properties || {};
+      if (!pointerActive) {
+        canvas.style.cursor = 'pointer';
+        pointerActive = true;
+      }
+      setEnvironmentHover({
+        x: e.point?.x,
+        y: e.point?.y,
+        type: props.type || 'AQI',
+        value: props.value,
+        city: props.city || 'Unknown',
+        healthImpact: props.healthImpact || 'Unknown',
+        pollutants: props.pollutants || null,
+      });
+    }, 140);
+
+    const onLeave = () => {
+      if (pointerActive) {
+        canvas.style.cursor = '';
+        pointerActive = false;
+      }
+      setEnvironmentHover(null);
+    };
+
+    const onClick = async (e) => {
+      const f = e?.features?.[0];
+      if (!f) return;
+      const props = f.properties || {};
+      const metric = String(props.type || 'AQI').toLowerCase();
+      const coords = f.geometry?.coordinates || [];
+      const lat = Number(coords?.[1]);
+      const lng = Number(coords?.[0]);
+
+      setEnvironmentSelection({
+        metric: props.type || 'AQI',
+        value: props.value,
+        city: props.city || 'Unknown',
+        healthImpact: props.healthImpact || 'Unknown',
+        pollutants: props.pollutants || null,
+        trend: [],
+        ts: Date.now(),
+      });
+
+      const trend = await EnvironmentalLayerEngine.getHistoricalSeries(lat, lng, metric === 'co2' ? 'co2' : metric, 72);
+      setEnvironmentSelection({
+        metric: props.type || 'AQI',
+        value: props.value,
+        city: props.city || 'Unknown',
+        healthImpact: props.healthImpact || 'Unknown',
+        pollutants: props.pollutants || null,
+        trend,
+        ts: Date.now(),
+      });
+    };
+
+    for (const layerId of probeLayers) {
+      map.on('mousemove', layerId, onMove);
+      map.on('mouseleave', layerId, onLeave);
+      map.on('click', layerId, onClick);
+    }
+
+    return () => {
+      for (const layerId of probeLayers) {
+        if (!map.getLayer(layerId)) continue;
+        map.off('mousemove', layerId, onMove);
+        map.off('mouseleave', layerId, onLeave);
+        map.off('click', layerId, onClick);
+      }
+      setEnvironmentHover(null);
+    };
+  }, [loading]);
 
   // ── Facility Layer Hover — 🔥 500ms throttle (was 300ms) ──
   useEffect(() => {

@@ -20,6 +20,8 @@ import HeatLayerPlugin from '../layers/terrain/HeatLayerPlugin';
 import GreenCoverLayerPlugin from '../layers/terrain/GreenCoverLayerPlugin';
 import RoadPlannerLayerPlugin from '../layers/terrain/RoadPlannerLayerPlugin';
 import NasaEventsLayerPlugin from '../layers/NasaEventsLayerPlugin';
+import EnvironmentalHeatLayerPlugin from '../layers/EnvironmentalHeatLayerPlugin';
+import EnvironmentalWindLayerPlugin from '../layers/EnvironmentalWindLayerPlugin';
 
 class LayerEngine {
   constructor() {
@@ -49,7 +51,10 @@ class LayerEngine {
       .register(new HeatLayerPlugin())
       .register(new GreenCoverLayerPlugin())
       .register(new RoadPlannerLayerPlugin())
-      .register(new NasaEventsLayerPlugin());
+      .register(new NasaEventsLayerPlugin())
+      .register(new EnvironmentalHeatLayerPlugin('env-air-quality', 'aqi'))
+      .register(new EnvironmentalHeatLayerPlugin('env-co2', 'co2'))
+      .register(new EnvironmentalWindLayerPlugin());
 
     this._registerBuiltins();
   }
@@ -61,6 +66,9 @@ class LayerEngine {
     this.registerLayer('terrain.slope', { group: 'terrain', zIndex: 21, pluginId: 'terrainElevation', enabled: false });
     this.registerLayer('terrain.heat', { group: 'environment', zIndex: 50, pluginId: 'terrainHeat', enabled: false });
     this.registerLayer('environment.aqi', { group: 'environment', zIndex: 51, pluginId: 'aqi', enabled: true });
+    this.registerLayer('environment.airQuality', { group: 'environment', zIndex: 56, pluginId: 'env-air-quality', enabled: true });
+    this.registerLayer('environment.co2', { group: 'environment', zIndex: 57, pluginId: 'env-co2', enabled: false });
+    this.registerLayer('environment.wind', { group: 'environment', zIndex: 58, pluginId: 'env-wind', enabled: false });
     this.registerLayer('environment.rainfall', { group: 'environment', zIndex: 52, pluginId: 'flood', enabled: false });
     this.registerLayer('environment.drainage', { group: 'environment', zIndex: 53, pluginId: 'drainage', enabled: false });
     this.registerLayer('infrastructure.roads', { group: 'infrastructure', zIndex: 31, pluginId: 'terrainRoad', enabled: false });
@@ -292,6 +300,9 @@ class LayerEngine {
       terrainRoad: storeState.terrainSubLayers?.road ? { visible: true } : false,
       // NASA plugin always inits (async) so toggle works immediately; visible flag controls initial visibility
       'nasa-events': { params: { status: 'open', limit: 50 }, visible: !!layers.nasaEvents },
+      'env-air-quality': { geojson: { type: 'FeatureCollection', features: [] }, visible: !!layers.airQuality },
+      'env-co2': { geojson: { type: 'FeatureCollection', features: [] }, visible: !!layers.co2Emissions },
+      'env-wind': { geojson: { type: 'FeatureCollection', features: [] }, visible: !!layers.windAdvection },
     };
 
     this.registry.initAll(map, dataMap, onProgress);
@@ -327,6 +338,9 @@ class LayerEngine {
       terrainGreen: storeState.terrainSubLayers?.green ? { visible: true } : false,
       terrainRoad: storeState.terrainSubLayers?.road ? { visible: true } : false,
       'nasa-events': { params: { status: 'open', limit: 50 }, visible: !!layers.nasaEvents },
+      'env-air-quality': { geojson: { type: 'FeatureCollection', features: [] }, visible: !!layers.airQuality },
+      'env-co2': { geojson: { type: 'FeatureCollection', features: [] }, visible: !!layers.co2Emissions },
+      'env-wind': { geojson: { type: 'FeatureCollection', features: [] }, visible: !!layers.windAdvection },
     };
 
     this.registry.recoverAll(map, dataMap, onProgress);
@@ -566,7 +580,10 @@ class LayerEngine {
     if (!map) return;
     this._currentLayers = layers;
 
-    this.toggleLayer('environment.aqi', map, !!layers.aqi);
+    this.toggleLayer('environment.aqi', map, !!(layers.aqi || layers.airQuality));
+    this.toggleLayer('environment.airQuality', map, !!layers.airQuality);
+    this.toggleLayer('environment.co2', map, !!layers.co2Emissions);
+    this.toggleLayer('environment.wind', map, !!layers.windAdvection);
     this.toggleLayer('environment.rainfall', map, !!layers.flood);
 
     const floodPlugin = this.registry.get('flood');

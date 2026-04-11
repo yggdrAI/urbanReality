@@ -1241,12 +1241,28 @@ const PanelRoot = memo(function PanelRoot({
 // ══════════════════════════════════════════════════
 const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
   const hoveredFacility = useMapStore(s => s.hoveredFacility);
+  const environmentHover = useMapStore(s => s.environmentHover);
+  const environmentSelection = useMapStore(s => s.environmentSelection);
+  const setEnvironmentSelection = useMapStore(s => s.setEnvironmentSelection);
   const tooltipRef = useRef(null);
   const rafRef = useRef(null);
   const pointerRef = useRef({ x: 0, y: 0 });
+  const hoverPayload = hoveredFacility || environmentHover;
+  const predictedEnvValue = (() => {
+    if (!environmentSelection) return 0;
+    const series = environmentSelection.trend || [];
+    if (series.length < 2) return Math.round(Number(environmentSelection.value || 0) * 1.03);
+    const first = Number(series[0]?.value);
+    const last = Number(series[series.length - 1]?.value);
+    const slopePerStep = Number.isFinite(first) && Number.isFinite(last)
+      ? (last - first) / Math.max(1, series.length - 1)
+      : 0;
+    const projected = Number(environmentSelection.value || 0) + slopePerStep * 3;
+    return Math.max(0, Math.round(projected));
+  })();
 
   useEffect(() => {
-    if (!hoveredFacility) return;
+    if (!hoverPayload) return;
 
     const move = (e) => {
       pointerRef.current = { x: e.clientX, y: e.clientY };
@@ -1261,44 +1277,123 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
 
     window.addEventListener('mousemove', move, { passive: true });
 
-    if (tooltipRef.current && hoveredFacility.startX) {
-      tooltipRef.current.style.transform = `translate3d(${hoveredFacility.startX + 15}px, ${hoveredFacility.startY + 15}px, 0)`;
+    const initialX = hoveredFacility?.startX ?? environmentHover?.x;
+    const initialY = hoveredFacility?.startY ?? environmentHover?.y;
+    if (tooltipRef.current && Number.isFinite(initialX) && Number.isFinite(initialY)) {
+      tooltipRef.current.style.transform = `translate3d(${initialX + 15}px, ${initialY + 15}px, 0)`;
     }
 
     return () => {
       window.removeEventListener('mousemove', move);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [hoveredFacility]);
+  }, [hoveredFacility, environmentHover, hoverPayload]);
 
-  if (!hoveredFacility || typeof document === 'undefined') return null;
+  if (!hoverPayload && !environmentSelection) return null;
+  if (typeof document === 'undefined') return null;
 
   return createPortal(
-    <div
-      ref={tooltipRef}
-      style={{
-        position: 'fixed', left: 0, top: 0,
-        background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(12px)',
-        border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8,
-        padding: '12px 16px', color: '#f8fafc', zIndex: 30,
-        pointerEvents: 'none', minWidth: 180, boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
-        willChange: 'transform',
-      }}>
-      <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span>{hoveredFacility.type === 'hospital' ? '🏥' : hoveredFacility.type === 'police' ? '🚔' : '🔥'}</span>
-        {hoveredFacility.name || 'Facility'}
-      </div>
-      <div style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ opacity: 0.8 }}>Response Time:</span>
-          <span style={{ color: '#60a5fa', fontWeight: 600 }}>{hoveredFacility.responseTime || '5'} min</span>
+    <>
+      {hoverPayload && (
+        <div
+          ref={tooltipRef}
+          style={{
+            position: 'fixed', left: 0, top: 0,
+            background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(12px)',
+            border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8,
+            padding: '12px 16px', color: '#f8fafc', zIndex: 30,
+            pointerEvents: 'none', minWidth: 180, boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
+            willChange: 'transform',
+          }}>
+          {hoveredFacility ? (
+            <>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>{hoveredFacility.type === 'hospital' ? '🏥' : hoveredFacility.type === 'police' ? '🚔' : '🔥'}</span>
+                {hoveredFacility.name || 'Facility'}
+              </div>
+              <div style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ opacity: 0.8 }}>Response Time:</span>
+                  <span style={{ color: '#60a5fa', fontWeight: 600 }}>{hoveredFacility.responseTime || '5'} min</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ opacity: 0.8 }}>Coverage Radius:</span>
+                  <span style={{ color: '#34d399', fontWeight: 600 }}>{hoveredFacility.coverageRadius || '2'} km</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span>🌫️</span>
+                {environmentHover?.type || 'AQI'} • {environmentHover?.city || 'Location'}
+              </div>
+              <div style={{ fontSize: 12, color: '#cbd5e1', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ opacity: 0.8 }}>Value:</span>
+                  <span style={{ color: '#facc15', fontWeight: 700 }}>{Math.round(Number(environmentHover?.value || 0))}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ opacity: 0.8 }}>Health:</span>
+                  <span style={{ color: '#93c5fd', fontWeight: 600 }}>{environmentHover?.healthImpact || 'Unknown'}</span>
+                </div>
+              </div>
+            </>
+          )}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span style={{ opacity: 0.8 }}>Coverage Radius:</span>
-          <span style={{ color: '#34d399', fontWeight: 600 }}>{hoveredFacility.coverageRadius || '2'} km</span>
+      )}
+
+      {environmentSelection && (
+        <div
+          style={{
+            position: 'fixed',
+            right: 22,
+            top: 96,
+            zIndex: 28,
+            width: 320,
+            borderRadius: 12,
+            border: '1px solid rgba(148,163,184,0.28)',
+            background: 'rgba(8,15,32,0.9)',
+            backdropFilter: 'blur(10px)',
+            color: '#e2e8f0',
+            padding: 14,
+            boxShadow: '0 14px 32px rgba(0,0,0,0.35)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>{environmentSelection.metric} • {environmentSelection.city}</div>
+            <button
+              type="button"
+              onClick={() => setEnvironmentSelection(null)}
+              style={{ border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: 16 }}
+            >
+              ×
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+            <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
+              <div style={{ fontSize: 10, color: '#94a3b8' }}>Current</div>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>{Math.round(Number(environmentSelection.value || 0))}</div>
+            </div>
+            <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
+              <div style={{ fontSize: 10, color: '#94a3b8' }}>Prediction</div>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>{predictedEnvValue}</div>
+            </div>
+          </div>
+
+          <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 8 }}>{environmentSelection.healthImpact}</div>
+
+          <div style={{ height: 52, borderRadius: 8, background: 'rgba(15,23,42,0.65)', padding: 8, display: 'flex', alignItems: 'flex-end', gap: 3 }}>
+            {(environmentSelection.trend?.slice(-24) || []).map((point, idx, arr) => {
+              const max = Math.max(...arr.map((x) => x.value), 1);
+              const h = Math.max(4, Math.round((point.value / max) * 34));
+              return <div key={`${point.t}-${idx}`} style={{ width: 8, height: h, background: 'linear-gradient(180deg,#38bdf8 0%,#0ea5e9 100%)', borderRadius: 3 }} />;
+            })}
+          </div>
         </div>
-      </div>
-    </div>,
+      )}
+    </>,
     document.body
   );
 });

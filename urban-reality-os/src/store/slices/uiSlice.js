@@ -27,6 +27,17 @@ export const createUiSlice = (set) => ({
   hoveredFacility: null,
   floodMode: false,
   debugMode: false,
+  environmentMetric: 'aqi',
+  environmentSubLayers: {
+    aqi: true,
+    pm25: false,
+    pm10: false,
+    no2: false,
+    so2: false,
+    o3: false,
+  },
+  environmentHover: null,
+  environmentSelection: null,
   notification: null,
 
   setActiveLocation: (loc) => set({ activeLocation: loc }),
@@ -57,6 +68,13 @@ export const createUiSlice = (set) => ({
     savedPlaces: state.savedPlaces.map((item) => (item.id === id ? { ...item, ...updates } : item))
   })),
   setDebugMode: (mode) => set({ debugMode: mode }),
+  setEnvironmentMetric: (metric) => set({ environmentMetric: metric }),
+  setEnvironmentSubLayers: (updater) => set((state) => ({ environmentSubLayers: applyUpdater(updater, state.environmentSubLayers) })),
+  toggleEnvironmentSubLayer: (key) => set((state) => ({
+    environmentSubLayers: { ...state.environmentSubLayers, [key]: !state.environmentSubLayers[key] }
+  })),
+  setEnvironmentHover: (data) => set({ environmentHover: data }),
+  setEnvironmentSelection: (data) => set({ environmentSelection: data }),
   setNotification: (msg) => set({ notification: msg }),
   clearNotification: () => set({ notification: null }),
 });
