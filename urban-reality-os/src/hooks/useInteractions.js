@@ -52,6 +52,7 @@ function buildCityFeatureCollection(cities = []) {
           id: city.id || `${city.name}-${index}`,
           name: city.name,
           state: city.state || '',
+          country: city.country || 'India',
         },
       })),
   };
@@ -66,7 +67,16 @@ function parseOverpassCities(payload) {
       return {
         id: `osm-${item.id}`,
         name: tags['name:en'] || tags.name || null,
-        state: tags['addr:state'] || tags.state || '',
+        state:
+          tags['addr:state'] ||
+          tags.state ||
+          tags['is_in:state'] ||
+          tags['addr:province'] ||
+          '',
+        country:
+          tags['addr:country'] ||
+          tags['is_in:country'] ||
+          'India',
         lat: Number(item.lat),
         lng: Number(item.lon),
       };
@@ -228,13 +238,23 @@ export default function useInteractions() {
       const selectedCityName = selectedCityFeature?.properties?.name
         ? String(selectedCityFeature.properties.name)
         : null;
+      const selectedCityState = selectedCityFeature?.properties?.state
+        ? String(selectedCityFeature.properties.state)
+        : null;
+      const selectedCityCountry = selectedCityFeature?.properties?.country
+        ? String(selectedCityFeature.properties.country)
+        : 'India';
       if (cityToggleMode && !selectedCityName) return;
 
       const now = Date.now();
       if (now - lastClickTime < 400) return; // 🔥 Debounce 300→400ms
       lastClickTime = now;
 
-      const { lng, lat } = e.lngLat;
+      const featureCoordinates = Array.isArray(selectedCityFeature?.geometry?.coordinates)
+        ? selectedCityFeature.geometry.coordinates
+        : null;
+      const lng = Number(featureCoordinates?.[0] ?? e.lngLat.lng);
+      const lat = Number(featureCoordinates?.[1] ?? e.lngLat.lat);
       const y = yearRef.current;
       const macroData = DataEngine.getMacroData();
 
@@ -279,16 +299,17 @@ export default function useInteractions() {
         const cityData = cityPayload?.data || null;
         const cityProfile = resolveCityProfile({
           city: selectedCityName || cityLocation?.city || geo?.city || placeName,
-          state: cityLocation?.state || geo?.state,
+          state: selectedCityState || cityLocation?.state || geo?.state,
           lat,
           lng,
         });
 
-        const resolvedCity = cityLocation?.city || geo?.city || cityProfile?.city || null;
+        const resolvedCity = selectedCityName || cityLocation?.city || geo?.city || cityProfile?.city || null;
         const resolvedDistrict = cityLocation?.district || geo?.district || null;
-        const resolvedState = cityLocation?.state || geo?.state || cityProfile?.state || null;
+        const resolvedState = selectedCityState || cityLocation?.state || geo?.state || cityProfile?.state || null;
+        const resolvedCountry = selectedCityCountry || cityLocation?.country || geo?.country || 'India';
         const resolvedPlaceName = cityLocation
-          ? [cityLocation.city, cityLocation.district, cityLocation.state].filter(Boolean).join(', ')
+          ? [selectedCityName || cityLocation.city, cityLocation.district, resolvedState].filter(Boolean).join(', ')
           : ([resolvedCity, resolvedDistrict, resolvedState].filter(Boolean).join(', ') || selectedCityName || placeName);
 
         const rainfall = cityData?.weather?.rainfall_mm ?? (rainData ? rainData.rain : 0);
@@ -541,13 +562,14 @@ export default function useInteractions() {
                     ...(geo || {}),
                     city: cityLocation.city || geo?.city || cityProfile?.city || null,
                     district: cityLocation.district || geo?.district || null,
-                    state: cityLocation.state || geo?.state || cityProfile?.state || null,
-                    country: cityLocation.country || geo?.country || null,
+                    state: selectedCityState || cityLocation.state || geo?.state || cityProfile?.state || null,
+                    country: selectedCityCountry || cityLocation.country || geo?.country || 'India',
                   }
                 : {
                     ...(geo || {}),
-                    city: geo?.city || cityProfile?.city || null,
-                    state: geo?.state || cityProfile?.state || null,
+                    city: selectedCityName || geo?.city || cityProfile?.city || null,
+                    state: selectedCityState || geo?.state || cityProfile?.state || null,
+                    country: selectedCityCountry || geo?.country || 'India',
                   },
               dataConfidence,
               economicProxy,
@@ -569,15 +591,16 @@ export default function useInteractions() {
                 geo: cityLocation
                   ? {
                       ...(geo || {}),
-                      city: cityLocation.city || geo?.city || cityProfile?.city || null,
+                      city: selectedCityName || cityLocation.city || geo?.city || cityProfile?.city || null,
                       district: cityLocation.district || geo?.district || null,
-                      state: cityLocation.state || geo?.state || cityProfile?.state || null,
-                      country: cityLocation.country || geo?.country || null,
+                      state: selectedCityState || cityLocation.state || geo?.state || cityProfile?.state || null,
+                      country: selectedCityCountry || cityLocation.country || geo?.country || 'India',
                     }
                   : {
                       ...(geo || {}),
-                      city: geo?.city || cityProfile?.city || null,
-                      state: geo?.state || cityProfile?.state || null,
+                      city: selectedCityName || geo?.city || cityProfile?.city || null,
+                      state: selectedCityState || geo?.state || cityProfile?.state || null,
+                      country: selectedCityCountry || geo?.country || 'India',
                     },
                 dataConfidence,
                 tempC,
@@ -846,7 +869,15 @@ export default function useInteractions() {
       const source = map.getSource(CITY_TOGGLE_SOURCE_ID);
       if (!source || typeof source.setData !== 'function') return;
 
-      const staticCities = MAJOR_INDIAN_CITIES.map((city) => ({ ...city, id: `major-${city.name}` }));
+      const staticCities = MAJOR_INDIAN_CITIES.map((city) => {
+        const profile = resolveCityProfile({ city: city.name, lat: city.lat, lng: city.lng });
+        return {
+          ...city,
+          id: `major-${city.name}`,
+          state: profile?.state || '',
+          country: 'India',
+        };
+      });
       if (!cityToggleMode) {
         source.setData(buildCityFeatureCollection([]));
         return;

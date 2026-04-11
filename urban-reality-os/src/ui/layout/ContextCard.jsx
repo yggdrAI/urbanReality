@@ -31,6 +31,20 @@ const ContextCard = memo(function ContextCard({
     };
   }, [activeLocation?.placeName]);
 
+  const headerLocation = useMemo(() => {
+    const cityProfile = locationData?.cityProfile || null;
+    const cityGeo = locationData?.cityIntel?.location || locationData?.cityIntel?.geo || locationData?.geo || activeLocation?.geo || {};
+    const city = cityGeo?.city || cityProfile?.city || parsedPlace.city || 'City';
+    const state = cityGeo?.state || cityProfile?.state || parsedPlace.state || 'State unknown';
+    const country = cityGeo?.country || activeLocation?.geo?.country || 'India';
+    const lat = safeNumber(activeLocation?.lat, 0).toFixed(4);
+    const lng = safeNumber(activeLocation?.lng, 0).toFixed(4);
+    return {
+      title: city,
+      meta: `${lat}, ${lng} | ${state}, ${country}`,
+    };
+  }, [activeLocation?.geo, activeLocation?.lat, activeLocation?.lng, locationData, parsedPlace.city, parsedPlace.state]);
+
   const model = useMemo(() => {
     if (!activeLocation) return null;
     const cityIntel = locationData?.cityIntel;
@@ -40,7 +54,7 @@ const ContextCard = memo(function ContextCard({
     const aqiComponents = realTimeAQI?.components || {};
 
     const rainfall = safeNumber(
-      cityData?.weather?.rainfall_mm ?? activeLocation.rainfall ?? activeLocation.baseRainfall,
+      locationData?.rainfall ?? cityData?.weather?.rainfall_mm ?? activeLocation.rainfall ?? activeLocation.baseRainfall,
       0
     );
     const rainProbability = safeNumber(
@@ -48,7 +62,7 @@ const ContextCard = memo(function ContextCard({
       0
     );
     const aqi = safeNumber(
-      cityData?.aqi ?? activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI,
+      locationData?.finalAQI ?? cityData?.aqi ?? activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI,
       75
     );
     const environmentalSignals = locationData?.environmentalSignals || {};
@@ -271,7 +285,8 @@ const ContextCard = memo(function ContextCard({
         >
           <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 8 }}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{activeLocation.placeName || 'Selected Location'}</div>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>{headerLocation.title}</div>
+              <div style={{ color: '#93c5fd', fontSize: 11 }}>{headerLocation.meta}</div>
               <div style={{ color: '#94a3b8', fontSize: 11 }}>Year {year} intelligence snapshot</div>
               <div style={{ marginTop: 6, fontSize: 10, color: '#64748b' }}>
                 Data confidence: {confidenceUi.emoji} {confidenceUi.label}
