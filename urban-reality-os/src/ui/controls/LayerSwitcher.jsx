@@ -170,7 +170,7 @@ function ensureLayerControlStyles() {
       flex-wrap: nowrap;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
+      padding: 6px 10px;
       border-radius: 16px;
       backdrop-filter: blur(22px) saturate(140%);
       -webkit-backdrop-filter: blur(22px) saturate(140%);
@@ -182,7 +182,7 @@ function ensureLayerControlStyles() {
         inset 0 -1px 0 rgba(255,255,255,0.03);
       width: min(460px, calc(100vw - 112px));
       max-width: min(460px, calc(100vw - 112px));
-      min-height: 84px;
+      min-height: 70px;
       scrollbar-width: none;
       transition: transform 0.22s ease, opacity 0.22s ease;
       transform: translateY(-50%) translateX(-10px) scale(0.95);
@@ -237,9 +237,9 @@ function ensureLayerControlStyles() {
     }
 
     .layer-card {
-      width: 62px;
-      min-width: 62px;
-      height: 62px;
+      width: 56px;
+      min-width: 56px;
+      height: 56px;
       border-radius: 12px;
       overflow: hidden;
       cursor: pointer;
@@ -256,10 +256,10 @@ function ensureLayerControlStyles() {
 
     .layer-card-stack {
       position: relative;
-      width: 62px;
-      min-width: 62px;
-      height: 62px;
-      flex: 0 0 62px;
+      width: 56px;
+      min-width: 56px;
+      height: 56px;
+      flex: 0 0 56px;
       overflow: visible;
     }
 
@@ -316,7 +316,7 @@ function ensureLayerControlStyles() {
     }
 
     .layer-card__label {
-      height: 20px;
+      height: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -325,7 +325,7 @@ function ensureLayerControlStyles() {
       right: 0;
       bottom: 0;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 800;
       letter-spacing: 0.02em;
       color: rgba(226,232,240,0.9);
