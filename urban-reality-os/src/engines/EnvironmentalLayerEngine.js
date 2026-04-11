@@ -201,7 +201,12 @@ class EnvironmentalLayerEngine {
       const chunk = MAJOR_INDIAN_CITIES.slice(i, i + chunkSize);
       const settled = await Promise.allSettled(
         chunk.map(async (city) => {
-          const url = buildBackendUrl('/api/environment/waqi', { lat: city.lat, lng: city.lng });
+          const url = buildBackendUrl('/api/openaq/locations', {
+            lat: city.lat,
+            lng: city.lng,
+            radius: 50000,
+            limit: 1,
+          });
           const response = await fetch(url, { headers: { Accept: 'application/json' } });
           if (!response.ok) return null;
           const json = await response.json();
@@ -211,7 +216,7 @@ class EnvironmentalLayerEngine {
             lat: Number(json.lat),
             lng: Number(json.lng),
             city: json.city || city.name,
-            source: 'waqi-proxy',
+            source: 'openaq-proxy',
             timestamp: Number(json.timestamp) || Date.now(),
             aqi: isFiniteNumber(json.aqi) ? Number(json.aqi) : null,
             pm25: isFiniteNumber(json.pm25) ? Number(json.pm25) : null,
@@ -234,11 +239,17 @@ class EnvironmentalLayerEngine {
 
   async _fetchOpenAQBatch() {
     const apiKey = import.meta.env.VITE_OPENAQ_API_KEY || '';
-    if (!apiKey) return [];
 
     try {
-      const url = 'https://api.openaq.org/v3/locations?limit=60&coordinates=22.7,79.0&radius=1600000';
-      const res = await fetch(url, { headers: { 'X-API-Key': apiKey } });
+      const url = buildBackendUrl('/api/openaq/locations', {
+        lat: 22.7,
+        lng: 79.0,
+        radius: 1600000,
+        limit: 60,
+      });
+      const headers = {};
+      if (apiKey) headers['X-API-Key'] = apiKey;
+      const res = await fetch(url, { headers });
       if (!res.ok) return [];
       const json = await res.json();
       const results = json?.results || [];

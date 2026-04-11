@@ -5,6 +5,7 @@ import logger, { createLogger } from './Logger';
 import PerformanceManager from './PerformanceManager';
 
 const coreLogger = createLogger('EngineCore');
+let lifecycleInitialized = false;
 
 export const EngineCore = {
   performance: PerformanceManager,
@@ -14,10 +15,12 @@ export const EngineCore = {
   logger,
   lifecycle: {
     init() {
+      if (lifecycleInitialized) return;
       try { CacheEngine.init?.(); } catch (_) {}
       try { eventBus.init?.(); } catch (_) {}
       try { FrameController.init?.(); } catch (_) {}
       try { PerformanceManager.init?.(); } catch (_) {}
+      lifecycleInitialized = true;
       coreLogger.info('EngineCore initialized');
     },
     start() {
@@ -37,6 +40,7 @@ export const EngineCore = {
       try { eventBus.destroy?.(); } catch (_) {}
       try { FrameController.destroy?.(); } catch (_) {}
       try { PerformanceManager.destroy?.(); } catch (_) {}
+      lifecycleInitialized = false;
       coreLogger.warn('EngineCore destroyed');
     },
   },

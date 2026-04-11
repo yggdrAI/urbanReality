@@ -199,7 +199,7 @@ function ensureLayerControlStyles() {
       top: 0;
       bottom: 0;
       width: 12px;
-    const rawTop = rect.top - RADIAL_MENU_HEIGHT - 32;
+    }
 
     .layer-expand-panel::after {
       content: '';
@@ -679,6 +679,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const environmentMenuItemRefs = useRef(ENV_RADIAL_ITEMS.map(() => ({ current: null })));
   const environmentButtonRef = useRef(null);
   const environmentRadialRef = useRef(null);
+  const layerControlRef = useRef(null);
   const [radialPosition, setRadialPosition] = useState({ top: 100, left: 100 });
 
   ensureLayerControlStyles();
@@ -1001,6 +1002,16 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     closePanel();
   }, [closePanel]);
 
+  const handleLayerControlEnter = useCallback(() => {
+    openPanel();
+  }, [openPanel]);
+
+  const handleLayerControlLeave = useCallback((event) => {
+    if (isMovingIntoEnvironmentRadial(event)) return;
+    closePanel();
+    closeEnvironmentMenu(event);
+  }, [closeEnvironmentMenu, closePanel, isMovingIntoEnvironmentRadial]);
+
   const handlePanelEnter = useCallback(() => {
     openPanel();
   }, [openPanel]);
@@ -1082,8 +1093,11 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   return (
     <>
       <div
+        ref={layerControlRef}
         className="layer-hover-control"
         aria-label="Map layers"
+        onMouseEnter={handleLayerControlEnter}
+        onMouseLeave={handleLayerControlLeave}
       >
         <div className="layer-hover-shell">
           <button
@@ -1096,7 +1110,6 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
             onWheel={handleScrollSwitch}
             onKeyDown={handleKeyDown}
             onMouseEnter={handleIconHover}
-            onMouseLeave={handleIconLeave}
           >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M12 3L3 7.5L12 12L21 7.5L12 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round"/>

@@ -26,6 +26,7 @@ export default class ThreeJSBuildingRenderer {
     this._contextLost = false;
     this._onContextLost = null;
     this._onContextRestored = null;
+    this._initialized = false;
   }
 
   // ─── MapLibre Custom Layer interface ────────────────────────────────────────
@@ -45,8 +46,17 @@ export default class ThreeJSBuildingRenderer {
   }
 
   _onAdd(map, gl) {
+    if (this._initialized && this._renderer) {
+      return;
+    }
+
+    if (this._renderer) {
+      this.destroy();
+    }
+
     this._map = map;
     this._contextLost = false;
+    this._initialized = true;
 
     // Share MapLibre's WebGL context — no second GPU context
     this._renderer = new THREE.WebGLRenderer({
@@ -246,6 +256,7 @@ export default class ThreeJSBuildingRenderer {
     this._onContextLost = null;
     this._onContextRestored = null;
     this._zoomListener = null;
+    this._initialized = false;
     log.info('ThreeJSBuildingRenderer destroyed');
   }
 

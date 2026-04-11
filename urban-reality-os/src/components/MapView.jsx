@@ -99,6 +99,10 @@ export default function MapView() {
   useEffect(() => {
     EngineCore.lifecycle.init();
     installStressTestGlobals();
+
+    return () => {
+      EngineCore.lifecycle.destroy();
+    };
   }, []);
 
   // ── Hooks ──

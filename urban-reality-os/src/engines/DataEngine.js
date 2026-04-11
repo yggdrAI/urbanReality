@@ -563,9 +563,7 @@ class DataEngine {
     this._endpointHealth = new Map();
 
     this._overpassEndpoints = [
-      'https://overpass-api.de/api/interpreter',
-      'https://overpass.kumi.systems/api/interpreter',
-      'https://overpass.openstreetmap.ru/api/interpreter',
+      '/api/environment/overpass',
     ];
     this._overpassEndpointCursor = 0;
     this._overpassBackoffUntil = 0;
@@ -1386,8 +1384,6 @@ class DataEngine {
       return { controller, signal: mergedSignal, cleanup };
     };
 
-    const overpassQuery = `[out:json][timeout:20];(node(around:5000,${lat},${lng})["amenity"~"hospital|police|fire_station|school"];way(around:5000,${lat},${lng})["amenity"~"hospital|police|fire_station|school"];relation(around:5000,${lat},${lng})["amenity"~"hospital|police|fire_station|school"];);out center;`;
-
     const maxRetries = 3;
     let backoffMs = 400;
 
@@ -1405,12 +1401,11 @@ class DataEngine {
       for (const { endpoint, idx } of endpoints) {
         const { signal: mergedSignal, cleanup } = createTimedFetch(15000);
         try {
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            body: overpassQuery,
+          const response = await fetch(`${endpoint}?lat=${lat}&lng=${lng}&radius=5000`, {
+            method: 'GET',
             signal: mergedSignal,
             headers: {
-              'Content-Type': 'text/plain',
+              Accept: 'application/json',
               'User-Agent': 'UrbanRealityOS/2.0',
             },
           });
