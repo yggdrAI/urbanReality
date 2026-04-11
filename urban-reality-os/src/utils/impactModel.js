@@ -108,12 +108,17 @@ export function calculateImpactModel({
         )
     );
 
-    // ---- RISK ----
-    let risk = "Low 🟡";
-    if (aqi >= 250 || economicLossCr > 1500 || exposure > 0.65) {
-        risk = "Severe 🔴";
-    } else if (aqi >= 150 || economicLossCr > 600 || exposure > 0.45) {
-        risk = "Moderate 🟠";
+    const flood01 = Math.max(0, Math.min(1, floodRisk));
+    const risk01 = Math.max(
+        0,
+        Math.min(1, 0.42 * exposure + 0.38 * flood01 + 0.2 * aqiFactor)
+    );
+
+    let riskLabel = "Low 🟡";
+    if (aqi >= 250 || economicLossCr > 1500 || risk01 >= 0.72 || exposure > 0.68) {
+        riskLabel = "Severe 🔴";
+    } else if (aqi >= 150 || economicLossCr > 600 || risk01 >= 0.48 || exposure > 0.45) {
+        riskLabel = "Moderate 🟠";
     }
 
     return {
@@ -121,6 +126,7 @@ export function calculateImpactModel({
         peopleAffected,
         economicLossCr,
         exposure: Number(exposure.toFixed(2)),
-        risk
+        risk: Number(risk01.toFixed(4)),
+        riskLabel,
     };
 }

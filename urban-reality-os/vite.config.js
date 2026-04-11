@@ -7,7 +7,20 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     hmr: { protocol: 'ws', host: 'localhost', port: 5173 },
-    middlewareMode: false
+    middlewareMode: false,
+    proxy: {
+      // Intel API (Express) — list before `/api` so this prefix wins
+      '/api/city': {
+        target: 'http://localhost:5002',
+        changeOrigin: true,
+        secure: false,
+      },
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+        secure: false,
+      },
+    },
   },
   build: {
     target: 'esnext',
@@ -17,7 +30,8 @@ export default defineConfig({
         manualChunks: {
           'maplibre': ['maplibre-gl'],
           'vendor': ['react', 'react-dom'],
-          'ui': ['framer-motion', 'recharts']
+          'ui': ['framer-motion'],
+          'charts': ['recharts']
         }
       }
     },

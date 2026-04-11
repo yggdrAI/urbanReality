@@ -210,21 +210,28 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
         }
 
         ::-webkit-scrollbar {
-          width: 6px;
+          width: 8px;
+          height: 8px;
         }
 
         ::-webkit-scrollbar-track {
-          background: rgba(255,255,255,0.1);
-          border-radius: 3px;
+          background: transparent;
         }
 
         ::-webkit-scrollbar-thumb {
-          background: rgba(255,255,255,0.3);
-          border-radius: 3px;
+          background: rgba(124, 174, 255, 0.18);
+          border-radius: 999px;
+          border: 2px solid transparent;
+          background-clip: padding-box;
+          box-shadow:
+            inset 0 0 6px rgba(255, 255, 255, 0.08),
+            0 0 4px rgba(0, 0, 0, 0.28);
+          backdrop-filter: blur(6px);
         }
 
         ::-webkit-scrollbar-thumb:hover {
-          background: rgba(255,255,255,0.5);
+          background: rgba(124, 174, 255, 0.3);
+          background-clip: padding-box;
         }
       `}</style>
     </div>

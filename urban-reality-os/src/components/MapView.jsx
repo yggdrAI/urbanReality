@@ -2,19 +2,44 @@
 // MapView.jsx — Thin Orchestrator
 // ✅ Uses grouped selectors (store/selectors.js) → far fewer re-renders
 // ✅ UI split: MapCanvas, PanelRoot, OverlayRoot rendered separately
+// ✅ DebugPanel integration (toggle via D key)
+// ✅ Notification system (replaces alert())
+// ✅ useAnalysisState groups 4 fields into 1 subscription
 // ================================================
-import { useCallback, useRef, useEffect, memo } from 'react';
+import { useState, useCallback, useRef, useEffect, memo, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+// Auth & Toast
+import { ToastContainer } from '../ui/components/ToastContainer';
+import { useOnlineStatus, useAuthSessionRestore } from '../hooks/useAuthSync';
+
+// This headless component absorbs all background map subscriptions
+// preventing MapView from re-rendering during simulations or timeline scrubbing.
+const MapSyncOrchestrator = memo(function MapSyncOrchestrator({ mapReady }) {
+  // Only run interaction hooks if map is ready
+  if (!mapReady) return null;
+
+  useLayerSync();
+  useFloodAnimation();
+  useYearProjection();
+  useInteractions();
+  useOnlineStatus();
+  useAuthSessionRestore();
+  return null;
+});
 
 // Store — grouped selectors
 import useMapStore from '../store/useMapStore';
 import {
-  useMapState,
   useLayers,
   useFloodState,
   useFacilityState,
   useUIToggles,
+  usePanelState,
+  useNotification,
 } from '../store/selectors';
 
 // Hooks
@@ -25,62 +50,224 @@ import useCameraControls from '../hooks/useCameraControls';
 import useFloodAnimation from '../hooks/useFloodAnimation';
 import useYearProjection from '../hooks/useYearProjection';
 import useKeyboardShortcuts from '../hooks/useKeyboardShortcuts';
+import useUrbanIntelligence from '../hooks/useUrbanIntelligence';
+import useAdaptiveLoadManager from '../hooks/useAdaptiveLoadManager';
+import useRenderProfiler from '../hooks/useRenderProfiler';
 
 // Engines
 import MapEngine from '../engines/MapEngine';
 import InteractionEngine from '../engines/InteractionEngine';
 import DataEngine from '../engines/DataEngine';
+import FrameController from '../core/FrameController';
+import NasaEngine from '../engines/NasaEngine';
+import LayerEngine from '../engines/LayerEngine';
+import DisasterEngine from '../engines/DisasterEngine';
+import ImpactEngine from '../engines/ImpactEngine';
+import EngineCore from '../core/EngineCore';
 
 // UI Components
-import TerrainController from './terrain/TerrainController';
 import CoordinateDisplay from './CoordinateDisplay';
-import MapMenu from './MapMenu';
-import SearchBar from './SearchBar';
-import TimeSlider from './TimeSlider';
-import EconomicPanel from './EconomicPanel';
 import CitySuggestions from './CitySuggestions';
-import FacilityStatsPanel from './FacilityStatsPanel';
 import FacilityListPanel from './FacilityListPanel';
+import BottomBar from '../ui/layout/BottomBar';
+import LayerSwitcher from '../ui/controls/LayerSwitcher';
+import { panelSlideLeft } from '../ui/animations/transitions';
+import Sidebar from '../ui/layout/Sidebar';
+import { LoginModal } from '../ui/components/LoginModal';
+import TopSearch from '../ui/layout/TopSearch';
+import ContextCard from '../ui/layout/ContextCard';
+import IntelligenceHub from './IntelligenceHub';
 
+import { addSavedPlace } from '../utils/savedPlaces';
+import { installStressTestGlobals } from '../utils/performanceStressTest';
 import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL } from '../constants/mapConstants';
+import NasaFilterBar from './NasaFilterBar';
+import NasaEventPanel from './NasaEventPanel';
+
+const UrbanIntelligenceUI = lazy(() => import('./UrbanIntelligenceUI'));
+const DebugPanel = lazy(() => import('./DebugPanel'));
+const TerrainPanelUI = lazy(() => import('../ui/panels/TerrainPanel'));
+const FacilityPanelUI = lazy(() => import('../ui/panels/FacilityPanel'));
+const TrafficPanelUI = lazy(() => import('../ui/panels/TrafficPanel'));
 
 export default function MapView() {
+  useRenderProfiler('MapView');
+
+  useEffect(() => {
+    EngineCore.lifecycle.init();
+    installStressTestGlobals();
+  }, []);
+
   // ── Hooks ──
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const { mapContainerRef } = useMapEngine();
-  useLayerSync();
-  useInteractions();
   const { startCityFlyThrough } = useCameraControls();
-  useFloodAnimation();
-  useYearProjection();
   useKeyboardShortcuts();
+  useAdaptiveLoadManager(true);
+  
+  // ── Urban Intelligence System ──
+  const { engines: urbanEngines, isReady: urbanReady, isInitialized: urbanInitialized, initError } = useUrbanIntelligence();
 
   // ── Grouped selectors (minimal re-renders) ──
-  const { loading, error, mapReady, mapStyle } = useMapState();
+  const {
+    loading,
+    error,
+    mapReady,
+    mapStyle,
+    savedPlaceDraft,
+    showSaveLocationTooltip,
+    showSaveLocationModal,
+  } = useMapStore(
+    useShallow((s) => ({
+      loading: s.loading,
+      error: s.error,
+      mapReady: s.mapReady,
+      mapStyle: s.mapStyle,
+      savedPlaceDraft: s.savedPlaceDraft,
+      showSaveLocationTooltip: s.showSaveLocationTooltip,
+      showSaveLocationModal: s.showSaveLocationModal,
+    }))
+  );
   const layers = useLayers();
   const { floodMode } = useFloodState();
-  const { facilityCheckOpen, facilityViewMode } = useFacilityState();
+  const { facilityViewMode } = useFacilityState();
+  const { activePanel, appMode, buildMode } = usePanelState();
   const dataReady = useMapStore((s) => s.dataReady);
   const facilityData = dataReady ? DataEngine.getFacilityData() : null;
-  const { showLayersMenu, showSuggestions } = useUIToggles();
+  const { showSuggestions } = useUIToggles();
+
+  // ✅ Grouped analysis selector — 1 subscription instead of 4 separate ones
+  const { impactData, demographics, urbanAnalysis, analysisLoading, locationData } = useMapStore(
+    useShallow((s) => ({
+      impactData: s.impactData,
+      demographics: s.demographics,
+      urbanAnalysis: s.urbanAnalysis,
+      analysisLoading: s.analysisLoading,
+      locationData: s.locationData,
+    }))
+  );
+  const activeLocation = useMapStore((s) => s.activeLocation);
+  const year = useMapStore((s) => s.year);
+  const simulationState = useMapStore((s) => s.simulationState);
+  const terrainSubLayers = useMapStore((s) => s.terrainSubLayers);
 
   // ── Individual setters (stable refs — won't cause re-renders) ──
   const setError = useMapStore((s) => s.setError);
   const setMapStyle = useMapStore((s) => s.setMapStyle);
   const setLayers = useMapStore((s) => s.setLayers);
-  const impactData = useMapStore((s) => s.impactData);
-  const demographics = useMapStore((s) => s.demographics);
-  const urbanAnalysis = useMapStore((s) => s.urbanAnalysis);
-  const analysisLoading = useMapStore((s) => s.analysisLoading);
-  const setFacilityCheckOpen = useMapStore((s) => s.setFacilityCheckOpen);
-  const setShowLayersMenu = useMapStore((s) => s.setShowLayersMenu);
   const setFacilityViewMode = useMapStore((s) => s.setFacilityViewMode);
   const setFloodMode = useMapStore((s) => s.setFloodMode);
+  const setActivePanel = useMapStore((s) => s.setActivePanel);
+  const setAppMode = useMapStore((s) => s.setAppMode);
+  const setBuildMode = useMapStore((s) => s.setBuildMode);
+  const setSavedPlaceDraft = useMapStore((s) => s.setSavedPlaceDraft);
+  const setShowSaveLocationTooltip = useMapStore((s) => s.setShowSaveLocationTooltip);
+  const setShowSaveLocationModal = useMapStore((s) => s.setShowSaveLocationModal);
+  const setNotification = useMapStore((s) => s.setNotification);
 
-  // ── Stable mapRef (set once on mount) ──
+  // ── Notification ──
+  const notification = useNotification();
+
+  // ── Stable mapRef — updates when map becomes ready ──
   const mapRef = useRef(null);
   useEffect(() => {
     mapRef.current = MapEngine.getMap();
+  }, [mapReady]);
+
+  const [draftName, setDraftName] = useState('');
+  const [draftType, setDraftType] = useState('custom');
+
+  // ── NASA EONET state ──
+  const [nasaEvent, setNasaEvent] = useState(null);
+  const [nasaFilter, setNasaFilter] = useState('all');
+  const [nasaLoading, setNasaLoading] = useState(false);
+  const [nasaLive, setNasaLive] = useState(false);
+  const [nasaStale, setNasaStale] = useState(false);
+  const [nasaLastUpdated, setNasaLastUpdated] = useState(null);
+
+  // ── NASA event select listener + live status ──
+  useEffect(() => {
+    if (!mapReady) return;
+    const map = MapEngine.getMap();
+    if (!map) return;
+    const handler = (e) => setNasaEvent(e.feature ?? null);
+    map.on('nasa:event:select', handler);
+    return () => map.off('nasa:event:select', handler);
+  }, [mapReady]);
+
+  // Mark live when layer is enabled
+  useEffect(() => {
+    if (layers.nasaEvents) {
+      setNasaLive(true);
+      setNasaLastUpdated(new Date());
+    }
+  }, [layers.nasaEvents]);
+
+  // ── Disaster simulation loop ──
+  useEffect(() => {
+    if (!layers.nasaEvents) return;
+
+    const map = MapEngine.getMap();
+    const plugin = LayerEngine.getPlugin('nasa-events');
+
+    DisasterEngine.startLoop((disasters) => {
+      // Push evolved positions to the map layer
+      if (plugin && map) {
+        const fc = { type: 'FeatureCollection', features: disasters };
+        plugin.update(map, fc);
+      }
+
+      // Calculate city impact if a location is active
+      const store = useMapStore.getState();
+      const city  = store.activeLocation;
+      if (city && disasters.length > 0) {
+        const total = ImpactEngine.calculateTotal(disasters, city);
+        store.setSimulationImpact(total);
+      }
+    }, () => {
+      // Return current city interventions from store
+      const state = useMapStore.getState();
+      return {
+        fireStation: state.layers.fireStations,
+        drainage:    state.layers.flood,
+        greenZone:   (state.greenZones?.length ?? 0) > 0,
+      };
+    });
+
+    return () => {
+      DisasterEngine.stopLoop();
+      useMapStore.getState().clearSimulationImpact?.();
+    };
+  }, [layers.nasaEvents]);
+
+  // ── NASA filter change handler ──
+  const handleNasaFilterChange = useCallback(async (category) => {
+    setNasaLoading(true);
+    const map = MapEngine.getMap();
+    // Ensure layer is enabled when user interacts with filter
+    if (map) LayerEngine.enableLayer('environment.nasa', map);
+    let data;
+    if (category === 'all') {
+      data = await NasaEngine.fetchEvents({ status: 'open', limit: 50 });
+    } else {
+      data = NasaEngine.getEventsByCategory(category) ?? await NasaEngine.fetchEvents({ category, status: 'open', limit: 50 });
+    }
+    const plugin = LayerEngine.getPlugin('nasa-events');
+    if (plugin && map) {
+      plugin.update(map, data ?? { type: 'FeatureCollection', features: [] });
+    }
+    setNasaFilter(category);
+    setNasaLoading(false);
+    setNasaLive(true);
+    setNasaStale(false);
+    setNasaLastUpdated(new Date());
   }, []);
+
+  useEffect(() => {
+    if (!savedPlaceDraft) return;
+    setDraftName(savedPlaceDraft.name || 'Custom Location');
+    setDraftType(savedPlaceDraft.type || 'custom');
+  }, [savedPlaceDraft]);
 
   // ── Callbacks ──
   const handleLocationSelect = useCallback((lng, lat, placeName) => {
@@ -108,6 +295,37 @@ export default function MapView() {
     });
   }, []);
 
+  const cancelSavePlace = useCallback(() => {
+    setShowSaveLocationTooltip(false);
+    setShowSaveLocationModal(false);
+    setSavedPlaceDraft(null);
+    window.clearSavedPlaceDraft?.();
+  }, [setSavedPlaceDraft, setShowSaveLocationTooltip, setShowSaveLocationModal]);
+
+  const confirmSaveLocation = useCallback(async () => {
+    if (!savedPlaceDraft) return;
+
+    try {
+      const saved = addSavedPlace({
+        ...savedPlaceDraft,
+        name: draftName || 'Custom Location',
+        type: draftType || 'custom',
+      });
+      if (saved) {
+        setNotification('Location saved successfully.');
+      }
+      cancelSavePlace();
+      useMapStore.getState().setShowSuggestions(true);
+    } catch (err) {
+      setNotification(err?.message || 'Failed to save location.');
+    }
+  }, [savedPlaceDraft, draftName, draftType, cancelSavePlace, setNotification]);
+
+  const toggleSaveModal = useCallback(() => {
+    setShowSaveLocationModal(true);
+    setShowSaveLocationTooltip(false);
+  }, [setShowSaveLocationModal, setShowSaveLocationTooltip]);
+
   const toggleFloodMode = useCallback(() => {
     const state = useMapStore.getState();
     const newFloodMode = !state.floodMode;
@@ -120,11 +338,46 @@ export default function MapView() {
   // ── Render ──
   return (
     <>
-      {/* ── MAP CANVAS (bottom layer) ── */}
-      <div ref={mapContainerRef} style={{ width: '100%', height: '100%', position: 'fixed', top: 0, left: 0, background: '#020617' }} />
+      {/* ── MAP CANVAS (bottom layer) — 🔥 CSS containment prevents layout thrashing ── */}
+      <div ref={mapContainerRef} style={{
+        width: '100%', height: '100%', position: 'fixed', top: 0, left: 0,
+        zIndex: 0,
+        pointerEvents: 'auto',
+        // Robust visual fallback: ensure non-map blank area is never white.
+        background: mapStyle === 'terrain'
+          ? 'radial-gradient(circle at 78% 24%, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, #4d86bf 0%, #79afd9 36%, #a8cfe8 64%, #d7eaf5 100%)'
+          : (mapStyle === 'satellite'
+            ? 'radial-gradient(circle at 50% -25%, #0f1c4a 0%, #060b24 45%, #020617 100%)'
+            : 'transparent'),
+        contain: 'strict',            /* 🔥 Prevents layout/paint from propagating */
+        willChange: 'transform',      /* 🔥 Forces GPU compositing layer */
+      }} />
 
-      {/* ── PANEL ROOT (mid layer — isolated from map re-renders) ── */}
-      <PanelRoot
+      {/* Horizon haze blend: softens terrain-to-sky seam for cinematic realism */}
+      {(mapStyle === 'terrain' || mapStyle === 'satellite') && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            left: 0,
+            right: 0,
+            bottom: '34%',
+            height: '30vh',
+            zIndex: 1,
+            pointerEvents: 'none',
+            mixBlendMode: 'screen',
+            opacity: mapStyle === 'terrain' ? 0.45 : 0.25,
+            background: mapStyle === 'terrain'
+              ? 'linear-gradient(to top, rgba(242,249,255,0.62) 0%, rgba(216,234,248,0.38) 34%, rgba(178,210,236,0.18) 58%, rgba(152,192,224,0.08) 78%, rgba(130,176,214,0.0) 100%)'
+              : 'linear-gradient(to top, rgba(102,126,188,0.32) 0%, rgba(68,90,154,0.18) 42%, rgba(34,50,96,0.0) 100%)',
+          }}
+        />
+      )}
+
+      <MapSyncOrchestrator mapReady={mapReady} />
+
+      {/* ── MODERN LAYOUT ROOT (strict non-overlapping zones) ── */}
+      <ModernLayoutRoot
         loading={loading}
         error={error}
         setError={setError}
@@ -133,30 +386,496 @@ export default function MapView() {
         layers={layers}
         setLayers={setLayers}
         mapRef={mapRef}
-        facilityCheckOpen={facilityCheckOpen}
-        setFacilityCheckOpen={setFacilityCheckOpen}
-        showLayersMenu={showLayersMenu}
-        setShowLayersMenu={setShowLayersMenu}
+        activeLocation={activeLocation}
+        locationData={locationData}
         showSuggestions={showSuggestions}
         facilityViewMode={facilityViewMode}
         setFacilityViewMode={setFacilityViewMode}
         floodMode={floodMode}
         facilityData={facilityData}
+        year={year}
+        simulationState={simulationState}
+        terrainSubLayers={terrainSubLayers}
         impactData={impactData}
         demographics={demographics}
         urbanAnalysis={urbanAnalysis}
         analysisLoading={analysisLoading}
+        activePanel={activePanel}
+        appMode={appMode}
+        buildMode={buildMode}
+        setActivePanel={setActivePanel}
+        setAppMode={setAppMode}
+        setBuildMode={setBuildMode}
         mapReady={mapReady}
         onLocationSelect={handleLocationSelect}
         onToggleFlood={toggleFloodMode}
         startCityFlyThrough={startCityFlyThrough}
+        onRequestLogin={() => setIsLoginOpen(true)}
+        nasaEvent={nasaEvent}
+        setNasaEvent={setNasaEvent}
+        nasaFilter={nasaFilter}
+        nasaLoading={nasaLoading}
+        nasaLive={nasaLive}
+        nasaStale={nasaStale}
+        nasaLastUpdated={nasaLastUpdated}
+        onNasaFilterChange={handleNasaFilterChange}
       />
 
       {/* ── OVERLAY ROOT (top layer — tooltips, popups) ── */}
       <OverlayRoot mapStyle={mapStyle} mapRef={mapRef} />
+
+      {/* ── Save Location Tooltip (minimal, non-invasive) ── */}
+      <AnimatePresence>
+        {showSaveLocationTooltip && savedPlaceDraft && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2 }}
+            style={{
+              position: 'fixed',
+              bottom: 18,
+              right: 18,
+              zIndex: 10010,
+              background: 'rgba(8, 13, 30, 0.88)',
+              border: '1px solid rgba(255,255,255,0.14)',
+              borderRadius: 12,
+              padding: '12px 14px',
+              color: '#f8fafc',
+              boxShadow: '0 14px 35px rgba(0,0,0,0.3)',
+              minWidth: 220,
+              pointerEvents: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+              <div style={{ flexGrow: 1, fontSize: 13, fontWeight: 600 }}>{savedPlaceDraft.name || 'Custom Location'}</div>
+              <span style={{ fontSize: 12, color: '#a5b4fc' }}>Lat: {savedPlaceDraft.coords.lat.toFixed(5)}</span>
+              <span style={{ fontSize: 12, color: '#a5b4fc' }}>Lng: {savedPlaceDraft.coords.lng.toFixed(5)}</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+              <button onClick={cancelSavePlace} style={{ border: '1px solid rgba(148,163,184,0.35)', background: 'rgba(15,23,42,0.7)', color: '#e2e8f0', borderRadius: 6, padding: '5px 10px', fontSize: 12 }}>Cancel</button>
+              <button onClick={toggleSaveModal} style={{ background: '#4f46e5', color: '#fff', border: 'none', borderRadius: 6, padding: '5px 10px', fontSize: 12 }}>Save</button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Save Place Modal ── */}
+      <AnimatePresence>
+        {showSaveLocationModal && savedPlaceDraft && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.94 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 10020,
+              background: 'rgba(3,6,15,0.58)',
+              backdropFilter: 'blur(5px)',
+              display: 'grid', placeItems: 'center',
+              pointerEvents: 'auto',
+            }}
+          >
+            <motion.div
+              initial={{ y: 20, opacity: 0, scale: 0.96 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 16, opacity: 0, scale: 0.97 }}
+              transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
+              style={{
+                width: 'min(420px,90vw)',
+                borderRadius: 16,
+                background: 'rgba(11,17,36,0.95)',
+                border: '1px solid rgba(148,163,184,0.2)',
+                boxShadow: '0 20px 38px rgba(0,0,0,0.4)',
+                padding: 20,
+                pointerEvents: 'auto',
+                color: '#ecf2ff',
+              }}
+            >
+              <h3 style={{ margin: 0, marginBottom: 10, fontSize: 18 }}>Save Place</h3>
+              <p style={{ margin: 0, marginBottom: 16, color: '#a5adce', fontSize: 13 }}>Set a friendly name and category for this location.</p>
+              <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+                <span style={{ color: '#dbeafe', fontSize: 12 }}>Name</span>
+                <input
+                  value={draftName}
+                  onChange={(e) => setDraftName(e.target.value)}
+                  placeholder="Custom Location"
+                  style={{ borderRadius: 8, border: '1px solid rgba(148,163,184,0.32)', background: 'rgba(7,12,25,0.88)', color: '#f8fafc', padding: '10px 12px', outline: 'none' }}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 6, marginBottom: 20 }}>
+                <span style={{ color: '#dbeafe', fontSize: 12 }}>Category</span>
+                <select
+                  value={draftType}
+                  onChange={(e) => setDraftType(e.target.value)}
+                  style={{ borderRadius: 8, border: '1px solid rgba(148,163,184,0.32)', background: 'rgba(7,12,25,0.88)', color: '#f8fafc', padding: '10px 12px', outline: 'none' }}
+                >
+                  <option value="home">Home</option>
+                  <option value="work">Work</option>
+                  <option value="project">Project</option>
+                  <option value="landmark">Landmark</option>
+                  <option value="custom">Custom</option>
+                </select>
+              </label>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <button onClick={cancelSavePlace} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(148,163,184,0.4)', background: 'rgba(15,23,42,0.8)', color: '#cbd5e1', fontWeight: 600 }}>Cancel</button>
+                <button onClick={confirmSaveLocation} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#2563eb', color: 'white', fontWeight: 700 }}>Save</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── FPS HUD ── */}
+      <FPSHUD />
+
+      {/* ── NOTIFICATION TOAST ── */}
+      {notification && <NotificationToast message={notification} />}
+
+      {/* ── TOAST CONTAINER (Auth & Global) ── */}
+      <ToastContainer />
+
+      {/* ── LOGIN MODAL ── */}
+      <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
+
+      {/* ── URBAN INTELLIGENCE UI ── */}
+      {urbanInitialized && (
+        <div style={{ position: 'relative', zIndex: 900 }}>
+          <Suspense fallback={null}>
+            <UrbanIntelligenceUI
+              engines={(urbanEngines && Object.keys(urbanEngines).length > 0) ? urbanEngines : null}
+              initError={initError}
+              onPanelChange={() => {}}
+            />
+          </Suspense>
+        </div>
+      )}
+      {!urbanReady && urbanInitialized && !initError && (
+        <div style={{
+          position: 'fixed',
+          bottom: 120,
+          right: 20,
+          padding: '12px 16px',
+          background: 'rgba(255, 100, 100, 0.9)',
+          color: 'white',
+          borderRadius: '6px',
+          fontSize: '12px',
+          zIndex: 900,
+        }}>
+          ⚠️ Urban Intelligence initializing...
+        </div>
+      )}
+
+      {/* ── DEBUG PANEL (Phase B) ── */}
+      <Suspense fallback={null}>
+        <DebugPanel />
+      </Suspense>
     </>
   );
 }
+
+const PanelLoadingFallback = memo(function PanelLoadingFallback({ label }) {
+  return (
+    <div style={{
+      padding: 10,
+      borderRadius: 8,
+      background: 'rgba(15, 23, 42, 0.65)',
+      border: '1px solid rgba(148,163,184,0.2)',
+      color: '#cbd5e1',
+      fontSize: 12,
+    }}>
+      {label}
+    </div>
+  );
+});
+
+// ══════════════════════════════════════════════════
+// NotificationToast — Auto-dismissing notification
+// ══════════════════════════════════════════════════
+// 🔥 PERF: Static style element — prevents injecting new <style> tags on every render
+let _toastStyleInjected = false;
+function _ensureToastStyle() {
+  if (_toastStyleInjected) return;
+  _toastStyleInjected = true;
+  const style = document.createElement('style');
+  style.textContent = '@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}';
+  document.head.appendChild(style);
+}
+
+const NotificationToast = memo(function NotificationToast({ message }) {
+  _ensureToastStyle();
+  return (
+    <div style={{
+      position: 'fixed',
+      bottom: 80,
+      left: '50%',
+      transform: 'translateX(-50%)',
+      zIndex: 10001,
+      background: 'rgba(15, 23, 42, 0.95)',
+      backdropFilter: 'blur(12px)',
+      border: '1px solid rgba(255,255,255,0.15)',
+      borderRadius: 12,
+      padding: '10px 20px',
+      color: '#f1f5f9',
+      fontSize: 13,
+      fontWeight: 500,
+      fontFamily: "'Inter', sans-serif",
+      boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+      animation: 'slideUp 300ms ease-out',
+    }}>
+      {message}
+    </div>
+  );
+});
+
+// ══════════════════════════════════════════════════
+// FPS HUD — Direct DOM manipulation for performance
+// ══════════════════════════════════════════════════
+const FPSHUD = memo(function FPSHUD() {
+  const containerRef = useRef(null);
+  const debugMode = useMapStore(s => s.debugMode);
+
+  useEffect(() => {
+    if (!debugMode || !containerRef.current) return;
+    const unsub = FrameController.onFPS(({ fps } = {}) => {
+      if (!Number.isFinite(fps)) return;
+      if (containerRef.current) {
+        containerRef.current.textContent = `${fps} FPS`;
+        containerRef.current.style.color = fps >= 50 ? '#4ade80' : fps >= 30 ? '#fbbf24' : '#f87171';
+      }
+    });
+    return unsub;
+  }, [debugMode]);
+
+  if (!debugMode) return null;
+
+  return (
+      <div ref={containerRef} style={{
+      position: 'fixed', top: 12, left: 12, zIndex: 10000,
+      background: 'rgba(5, 8, 16, 0.7)', padding: '4px 8px',
+      borderRadius: '6px', fontFamily: "'Inter', sans-serif",
+      fontSize: '11px', fontWeight: '700', color: '#4ade80',
+      pointerEvents: 'none', border: '1px solid rgba(255,255,255,0.1)',
+      backdropFilter: 'blur(4px)',
+    }}>
+      60 FPS
+    </div>
+  );
+});
+
+const ModernLayoutRoot = memo(function ModernLayoutRoot({
+  loading, error, setError,
+  mapStyle, setMapStyle, layers, setLayers, mapRef,
+  activeLocation,
+  locationData,
+  year,
+  simulationState,
+  terrainSubLayers,
+  showSuggestions,
+  facilityViewMode, setFacilityViewMode,
+  floodMode, facilityData,
+  impactData, demographics, urbanAnalysis, analysisLoading,
+  activePanel, appMode, buildMode,
+  setActivePanel, setAppMode,
+  mapReady, onLocationSelect, onToggleFlood, startCityFlyThrough,
+  onRequestLogin,
+  nasaEvent, setNasaEvent,
+  nasaFilter, nasaLoading, nasaLive, nasaStale, nasaLastUpdated,
+  onNasaFilterChange,
+}) {
+  useRenderProfiler('ModernLayoutRoot');
+  _ensureDockPolishStyle();
+  return (
+    <div style={{ position: 'fixed', inset: 0, zIndex: 10, pointerEvents: 'none' }}>
+      {loading && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 11, background: 'linear-gradient(180deg, rgba(226,236,246,0.9) 0%, rgba(241,246,252,0.82) 100%)', backdropFilter: 'blur(5px)', pointerEvents: 'none', overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 28%), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px)', backgroundSize: '100% 100%, 72px 72px, 72px 72px', opacity: 0.7 }} />
+          <div style={{ position: 'absolute', left: 24, bottom: 24, width: 'min(360px, calc(100vw - 48px))', padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.68)', border: '1px solid rgba(148,163,184,0.25)', boxShadow: '0 12px 32px rgba(15,23,42,0.12)' }}>
+            <div style={{ height: 18, width: '62%', borderRadius: 999, background: 'linear-gradient(90deg, rgba(148,163,184,0.18) 0%, rgba(148,163,184,0.38) 50%, rgba(148,163,184,0.18) 100%)', backgroundSize: '200% 100%', animation: 'loadingShimmer 1.2s linear infinite' }} />
+            <div style={{ height: 10, width: '88%', marginTop: 10, borderRadius: 999, background: 'rgba(148,163,184,0.14)' }} />
+            <div style={{ height: 10, width: '72%', marginTop: 8, borderRadius: 999, background: 'rgba(148,163,184,0.12)' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.12)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.10)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.08)' }} />
+            </div>
+          </div>
+        </div>
+      )}
+      {error && (
+        <div style={{ position: 'fixed', top: 76, left: 84, zIndex: 20, background: 'rgba(220, 38, 38, 0.85)', border: '1px solid rgba(255,255,255,0.16)', borderRadius: 10, color: '#fff', padding: '8px 12px', pointerEvents: 'auto' }}>
+          {error}
+          <button onClick={() => setError(null)} style={{ marginLeft: 10, background: 'transparent', color: '#fff', border: 0, cursor: 'pointer' }}>x</button>
+        </div>
+      )}
+
+      <Sidebar
+        onAction={(key) => {
+          const store = useMapStore.getState();
+          if (key === 'saved-places' || key === 'bookmarks' || key === 'recent-searches') {
+            store.setShowSuggestions(true);
+            return;
+          }
+        if (key === 'projects') {
+          const current = {
+            id: `proj-${Date.now()}`,
+            name: `Scenario ${new Date().toLocaleString()}`,
+            mapStyle: store.mapStyle,
+            layers: store.layers,
+            terrainSubLayers: store.terrainSubLayers,
+            year: store.year,
+          };
+          const prev = JSON.parse(localStorage.getItem('projects') || '[]');
+          localStorage.setItem('projects', JSON.stringify([current, ...prev].slice(0, 20)));
+          store.setNotification('Project snapshot saved.');
+          return;
+        }
+        if (key === 'settings') {
+          const units = localStorage.getItem('units') === 'miles' ? 'km' : 'miles';
+          localStorage.setItem('units', units);
+          store.setNotification(`Units switched to ${units}.`);
+          return;
+        }
+        if (key === 'performance-mode') {
+          const heavyOff = !store.safeMode;
+          if (heavyOff) {
+            store.setLayers((prev) => ({ ...prev, traffic: false, flood: false, floodDepth: false }));
+            store.setTerrainSubLayers((prev) => ({ ...prev, heat: false, flood: false }));
+          }
+          store.setNotification(store.safeMode ? 'Performance mode enabled.' : 'Performance mode disabled.');
+          return;
+        }
+        if (key === 'plugins') {
+          store.setNotification('Plugin marketplace hook is ready.');
+          return;
+        }
+        if (key === 'signin') {
+          onRequestLogin?.();
+          return;
+        }
+      }}
+      onRequestLogin={onRequestLogin}
+      />
+      <div style={{ position: 'fixed', top: 14, left: 80, zIndex: 20, display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
+        <TopSearch onLocationSelect={onLocationSelect} />
+        <button className="interactive ui-dock-btn" onClick={startCityFlyThrough} style={floatingBtnStyle}>Fly Through</button>
+        <button className="interactive ui-dock-btn" onClick={onToggleFlood} style={floatingBtnStyle}>{floodMode ? 'Stop Simulation' : 'Start Simulation'}</button>
+      </div>
+
+      <AnimatePresence mode="wait">
+        {activePanel && (
+          <motion.div
+            key={activePanel}
+            {...panelSlideLeft}
+            style={{
+              position: 'fixed',
+              top: 76,
+              left: 80,
+              width: 312,
+              maxHeight: 'calc(100vh - 168px)',
+              zIndex: 20,
+              borderRadius: 16,
+              border: '1px solid rgba(255,255,255,0.08)',
+              background: 'rgba(20,20,30,0.65)',
+              backdropFilter: 'blur(16px)',
+              boxShadow: '0 8px 20px rgba(2,6,23,0.24)',
+              padding: 12,
+              overflow: 'auto',
+              pointerEvents: 'auto',
+            }}
+          >
+            {activePanel === 'terrain' && (
+              <Suspense fallback={<PanelLoadingFallback label="Loading terrain panel..." />}>
+                <TerrainPanelUI map={mapRef.current} isActive={mapStyle === 'terrain'} />
+              </Suspense>
+            )}
+            {activePanel === 'traffic' && (
+              <Suspense fallback={<PanelLoadingFallback label="Loading traffic panel..." />}>
+                <TrafficPanelUI layers={layers} setLayers={setLayers} />
+              </Suspense>
+            )}
+            {activePanel === 'facility' && (
+              <Suspense fallback={<PanelLoadingFallback label="Loading facility panel..." />}>
+                <FacilityPanelUI layers={layers} setLayers={setLayers} facilityData={facilityData} facilityViewMode={facilityViewMode} setFacilityViewMode={setFacilityViewMode} />
+              </Suspense>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <LayerSwitcher mapStyle={mapStyle} layers={layers} setLayers={setLayers} setMapStyle={setMapStyle} />
+      <ContextCard
+        activeLocation={activeLocation}
+        impactData={impactData}
+        demographics={demographics}
+        facilityData={facilityData}
+        year={year}
+        layers={layers}
+        mapStyle={mapStyle}
+        terrainSubLayers={terrainSubLayers}
+        simulationState={simulationState}
+        onClose={() => useMapStore.getState().setActiveLocation(null)}
+      />
+      <IntelligenceHub
+        locationData={locationData}
+        urbanAnalysis={urbanAnalysis}
+        analysisLoading={analysisLoading}
+        activeLocation={activeLocation}
+      />
+      <BottomBar />
+      <CitySuggestions map={mapRef.current} visible={showSuggestions} />
+      <CoordinateDisplay mapRef={mapRef} />
+      <FacilityListPanel facilityData={facilityData} layers={layers} mapRef={mapRef} />
+      {layers.nasaEvents && (
+        <div style={{ pointerEvents: 'auto' }}>
+          <NasaFilterBar
+            activeFilter={nasaFilter}
+            onFilterChange={onNasaFilterChange}
+            isLoading={nasaLoading}
+            isLive={nasaLive}
+            isStale={nasaStale}
+            lastUpdated={nasaLastUpdated}
+          />
+        </div>
+      )}
+      {nasaEvent !== null && (
+        <div style={{ pointerEvents: 'auto' }}>
+          <NasaEventPanel
+            event={nasaEvent}
+            onClose={() => setNasaEvent(null)}
+          />
+        </div>
+      )}
+    </div>
+  );
+});
+
+let _dockPolishStyleInjected = false;
+function _ensureDockPolishStyle() {
+  if (_dockPolishStyleInjected || typeof document === 'undefined') return;
+  _dockPolishStyleInjected = true;
+  const style = document.createElement('style');
+  style.textContent = `
+    .ui-dock-btn:hover { transform: scale(1.08); }
+    .ui-dock-btn:active { transform: scale(0.97); }
+    @keyframes loadingShimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+const floatingBtnStyle = {
+  border: '1px solid rgba(255,255,255,0.12)',
+  background: 'rgba(15,23,42,0.78)',
+  color: '#e2e8f0',
+  padding: '8px 12px',
+  borderRadius: 12,
+  cursor: 'pointer',
+  backdropFilter: 'blur(12px)',
+  boxShadow: '0 8px 18px rgba(2,6,23,0.2)',
+};
 
 // ══════════════════════════════════════════════════
 // PanelRoot — All UI panels in one isolated subtree
@@ -173,6 +892,8 @@ const PanelRoot = memo(function PanelRoot({
   facilityViewMode, setFacilityViewMode,
   floodMode, facilityData,
   impactData, demographics, urbanAnalysis, analysisLoading,
+  activePanel, appMode, buildMode,
+  setActivePanel, setAppMode, setBuildMode,
   mapReady, onLocationSelect, onToggleFlood, startCityFlyThrough,
 }) {
   return (
@@ -181,14 +902,22 @@ const PanelRoot = memo(function PanelRoot({
       {loading && (
         <div style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(2, 6, 23, 0.9)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          zIndex: 1000, color: '#fff', fontSize: 18,
-          backdropFilter: 'blur(8px)',
+          background: 'linear-gradient(180deg, rgba(226,236,246,0.9) 0%, rgba(241,246,252,0.82) 100%)',
+          backdropFilter: 'blur(5px)',
+          zIndex: 1000,
+          pointerEvents: 'none',
+          overflow: 'hidden',
         }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ marginBottom: 12, fontSize: 32 }}>🗺️</div>
-            <div>Loading map data...</div>
+          <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.88) 0%, rgba(255,255,255,0) 28%), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px)', backgroundSize: '100% 100%, 72px 72px, 72px 72px', opacity: 0.7 }} />
+          <div style={{ position: 'absolute', left: 24, bottom: 24, width: 'min(360px, calc(100vw - 48px))', padding: 16, borderRadius: 16, background: 'rgba(255,255,255,0.68)', border: '1px solid rgba(148,163,184,0.25)', boxShadow: '0 12px 32px rgba(15,23,42,0.12)' }}>
+            <div style={{ height: 18, width: '62%', borderRadius: 999, background: 'linear-gradient(90deg, rgba(148,163,184,0.18) 0%, rgba(148,163,184,0.38) 50%, rgba(148,163,184,0.18) 100%)', backgroundSize: '200% 100%', animation: 'loadingShimmer 1.2s linear infinite' }} />
+            <div style={{ height: 10, width: '88%', marginTop: 10, borderRadius: 999, background: 'rgba(148,163,184,0.14)' }} />
+            <div style={{ height: 10, width: '72%', marginTop: 8, borderRadius: 999, background: 'rgba(148,163,184,0.12)' }} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 14 }}>
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.12)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.10)' }} />
+              <div style={{ height: 56, borderRadius: 12, background: 'rgba(148,163,184,0.08)' }} />
+            </div>
           </div>
         </div>
       )}
@@ -214,10 +943,59 @@ const PanelRoot = memo(function PanelRoot({
         </div>
       )}
 
-      <MapMenu layers={layers} setLayers={setLayers} mapStyle={mapStyle} setMapStyle={setMapStyle} mapRef={mapRef} />
+      <LeftDock
+        activePanel={activePanel}
+        appMode={appMode}
+        buildMode={buildMode}
+        setActivePanel={setActivePanel}
+        setAppMode={setAppMode}
+        setBuildMode={setBuildMode}
+        mapStyle={mapStyle}
+        setMapStyle={setMapStyle}
+        layers={layers}
+        setLayers={setLayers}
+        setFacilityCheckOpen={setFacilityCheckOpen}
+        facilityCheckOpen={facilityCheckOpen}
+      />
       <TerrainController map={mapRef.current} isActive={mapStyle === 'terrain'} />
       <SearchBar mapRef={mapRef} onLocationSelect={onLocationSelect} />
       <TimeSlider />
+      <AnimatePresence>
+        {activePanel === 'traffic' && (
+          <motion.div
+            initial={{ opacity: 0, x: -12, scale: 0.98 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -10, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}
+          >
+            <TrafficPanel layers={layers} />
+          </motion.div>
+        )}
+        {activePanel === 'facility' && (
+          <motion.div
+            initial={{ opacity: 0, x: -12, scale: 0.98 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: -10, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.4, 0, 0.2, 1] }}
+          >
+            <FacilityPanel
+              layers={layers}
+              setLayers={setLayers}
+              facilityData={facilityData}
+              facilityViewMode={facilityViewMode}
+              setFacilityViewMode={setFacilityViewMode}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <InsightPanel
+        insight={urbanAnalysis}
+        loading={analysisLoading}
+        impactData={impactData}
+        demographics={demographics}
+        appMode={appMode}
+        buildMode={buildMode}
+      />
 
       {/* ── Bottom-Left Layer Bar ── */}
       <div style={{ position: 'absolute', bottom: 20, left: 20, zIndex: 20 }}>
@@ -393,6 +1171,9 @@ const PanelRoot = memo(function PanelRoot({
             Left/Right = Rotate<br />Up/Down = Tilt
           </div>
         </div>
+        <div style={{ marginTop: 6, fontSize: 10, color: '#64748b' }}>
+          Double-click = Smart Zoom
+        </div>
       </div>
 
       {/* Control Buttons */}
@@ -442,41 +1223,48 @@ const PanelRoot = memo(function PanelRoot({
 // OverlayRoot — Top-layer tooltips and popups
 // ✅ FIXED: Direct DOM manipulation eliminates 120fps re-renders
 // ══════════════════════════════════════════════════
-function OverlayRoot({ mapStyle, mapRef }) {
+const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
   const hoveredFacility = useMapStore(s => s.hoveredFacility);
   const tooltipRef = useRef(null);
+  const rafRef = useRef(null);
+  const pointerRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
     if (!hoveredFacility) return;
 
     const move = (e) => {
-      // Directly update the DOM element. DO NOT trigger a React re-render.
-      if (tooltipRef.current) {
-        tooltipRef.current.style.transform = `translate3d(${e.clientX + 15}px, ${e.clientY + 15}px, 0)`;
-      }
+      pointerRef.current = { x: e.clientX, y: e.clientY };
+      if (rafRef.current) return;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        if (tooltipRef.current) {
+          tooltipRef.current.style.transform = `translate3d(${pointerRef.current.x + 15}px, ${pointerRef.current.y + 15}px, 0)`;
+        }
+      });
     };
 
-    // Use passive listener for better scroll/mouse performance
     window.addEventListener('mousemove', move, { passive: true });
 
-    // Set initial position based on the facility data
     if (tooltipRef.current && hoveredFacility.startX) {
       tooltipRef.current.style.transform = `translate3d(${hoveredFacility.startX + 15}px, ${hoveredFacility.startY + 15}px, 0)`;
     }
 
-    return () => window.removeEventListener('mousemove', move);
+    return () => {
+      window.removeEventListener('mousemove', move);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, [hoveredFacility]);
 
-  if (!hoveredFacility) return null;
+  if (!hoveredFacility || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       ref={tooltipRef}
       style={{
         position: 'fixed', left: 0, top: 0,
         background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(12px)',
         border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8,
-        padding: '12px 16px', color: '#f8fafc', zIndex: 1000,
+        padding: '12px 16px', color: '#f8fafc', zIndex: 30,
         pointerEvents: 'none', minWidth: 180, boxShadow: '0 4px 20px rgba(0,0,0,0.5)',
         willChange: 'transform',
       }}>
@@ -494,15 +1282,16 @@ function OverlayRoot({ mapStyle, mapRef }) {
           <span style={{ color: '#34d399', fontWeight: 600 }}>{hoveredFacility.coverageRadius || '2'} km</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
-}
+});
 
 // ══════════════════════════════════════════════════
 // Sub-components (private to MapView)
 // ══════════════════════════════════════════════════
 
-function LayerBarButton({ label, active, activeColor = '#3b82f6', onClick, thumbnail, labelColor }) {
+const LayerBarButton = memo(function LayerBarButton({ label, active, activeColor = '#3b82f6', onClick, thumbnail, labelColor }) {
   const borderColor = active ? activeColor : 'rgba(255,255,255,0.08)';
   const bgColor = active ? `${activeColor}33` : 'rgba(255,255,255,0.04)';
   const textColor = labelColor || (active ? '#93c5fd' : '#94a3b8');
@@ -527,9 +1316,9 @@ function LayerBarButton({ label, active, activeColor = '#3b82f6', onClick, thumb
       <span style={{ fontSize: 10, color: textColor, fontWeight: 700, letterSpacing: '0.3px', fontFamily: "'Inter', sans-serif" }}>{label}</span>
     </button>
   );
-}
+});
 
-function SatelliteThumbnail() {
+const SatelliteThumbnail = memo(function SatelliteThumbnail() {
   return (
     <div style={{ width: 50, height: 46, borderRadius: 8, overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #8b7355 0%, #6b5842 25%, #4a3d2e 50%, #8b7355 75%, #a69075 100%)' }} />
@@ -538,9 +1327,9 @@ function SatelliteThumbnail() {
       <div style={{ position: 'absolute', top: '28%', left: '10%', width: '80%', height: 2, background: '#d4a574', transform: 'rotate(-10deg)', opacity: 0.8 }} />
     </div>
   );
-}
+});
 
-function TerrainThumbnail() {
+const TerrainThumbnail = memo(function TerrainThumbnail() {
   return (
     <div style={{ width: 50, height: 46, borderRadius: 8, overflow: 'hidden', position: 'relative', flexShrink: 0 }}>
       <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(135deg, #d4e8d4 0%, #c0d8c0 20%, #8bb08b 40%, #6b8f6b 60%, #4a6f4a 80%, #2a4f2a 100%)' }} />
@@ -551,9 +1340,9 @@ function TerrainThumbnail() {
       </svg>
     </div>
   );
-}
+});
 
-function TrafficThumbnail() {
+const TrafficThumbnail = memo(function TrafficThumbnail() {
   return (
     <div style={{ width: 50, height: 46, borderRadius: 8, background: 'rgba(8,15,35,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <svg width="36" height="36" viewBox="0 0 36 36">
@@ -566,9 +1355,9 @@ function TrafficThumbnail() {
       </svg>
     </div>
   );
-}
+});
 
-function TrafficLegend() {
+const TrafficLegend = memo(function TrafficLegend() {
   return (
     <div
       data-layers-menu
@@ -597,4 +1386,200 @@ function TrafficLegend() {
       </div>
     </div>
   );
-}
+});
+
+const LeftDock = memo(function LeftDock({
+  activePanel, appMode, buildMode,
+  setActivePanel, setAppMode, setBuildMode,
+  mapStyle, setMapStyle,
+  layers, setLayers,
+  setFacilityCheckOpen, facilityCheckOpen,
+}) {
+  const featureItems = [
+    { id: 'terrain', label: 'Terrain', icon: '🏔️', active: activePanel === 'terrain' || mapStyle === 'terrain' },
+    { id: 'traffic', label: 'Traffic', icon: '🚦', active: activePanel === 'traffic' || layers.traffic },
+    { id: 'facility', label: 'Facility', icon: '🏥', active: activePanel === 'facility' || facilityCheckOpen },
+  ];
+
+  const modeItems = [
+    { id: 'explore', label: 'Explore' },
+    { id: 'simulation', label: 'Simulation' },
+    { id: 'planning', label: 'Planning' },
+  ];
+
+  return (
+    <div style={{ position: 'fixed', top: 22, left: 22, zIndex: 10005, display: 'flex', flexDirection: 'column', gap: 14, width: 92 }}>
+      <div style={{ padding: 14, borderRadius: 18, background: 'rgba(8, 12, 28, 0.92)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(16px)', boxShadow: '0 28px 80px rgba(0,0,0,0.28)' }}>
+        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.24em', textTransform: 'uppercase', color: '#94a3b8', marginBottom: 12, textAlign: 'center' }}>Features</div>
+        <div style={{ display: 'grid', gap: 10 }}>
+          {featureItems.map((item) => (
+            <motion.button
+              key={item.id}
+              onClick={() => {
+                const isActive = activePanel === item.id;
+                if (item.id === 'terrain') {
+                  setMapStyle(isActive ? 'default' : 'terrain');
+                  setActivePanel(isActive ? null : 'terrain');
+                  return;
+                }
+                if (item.id === 'traffic') {
+                  setLayers((prev) => ({ ...prev, traffic: !prev.traffic }));
+                  setActivePanel(isActive ? null : 'traffic');
+                  return;
+                }
+                if (item.id === 'facility') {
+                  setFacilityCheckOpen(!isActive);
+                  setActivePanel(isActive ? null : 'facility');
+                  return;
+                }
+              }}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.98 }}
+              style={{
+                borderRadius: 16,
+                border: item.active ? '1px solid rgba(96,165,250,0.65)' : '1px solid rgba(255,255,255,0.08)',
+                background: item.active ? 'rgba(96,165,250,0.16)' : 'rgba(255,255,255,0.05)',
+                color: item.active ? '#e0f2fe' : '#cbd5e1',
+                height: 72,
+                display: 'grid',
+                placeItems: 'center',
+                cursor: 'pointer',
+                transition: 'all 170ms ease',
+                willChange: 'transform, box-shadow',
+              }}
+            >
+              <span style={{ fontSize: 24 }}>{item.icon}</span>
+              <span style={{ fontSize: 10, marginTop: 4, fontWeight: 700 }}>{item.label}</span>
+            </motion.button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ padding: 14, borderRadius: 18, background: 'rgba(8, 12, 28, 0.92)', border: '1px solid rgba(255,255,255,0.08)', backdropFilter: 'blur(16px)', boxShadow: '0 18px 50px rgba(0,0,0,0.22)' }}>
+        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.24em', textTransform: 'uppercase', color: '#94a3b8', marginBottom: 12, textAlign: 'center' }}>Mode</div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {modeItems.map((mode) => (
+            <button
+              key={mode.id}
+              onClick={() => setAppMode(mode.id)}
+              style={{
+                width: '100%', padding: '10px 0', borderRadius: 14,
+                border: appMode === mode.id ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.08)',
+                background: appMode === mode.id ? 'rgba(96,165,250,0.18)' : 'rgba(255,255,255,0.05)',
+                color: appMode === mode.id ? '#f8fbff' : '#cbd5e1',
+                fontSize: 11,
+                fontWeight: 700,
+                cursor: 'pointer',
+                transition: 'all 180ms ease',
+              }}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        onClick={() => setBuildMode((active) => !active)}
+        style={{
+          padding: '12px 0', borderRadius: 16,
+          border: '1px solid rgba(255,255,255,0.1)',
+          background: buildMode ? 'linear-gradient(135deg, #34d399, #22c55e)' : 'rgba(255,255,255,0.05)',
+          color: buildMode ? '#081f0c' : '#e2e8f0',
+          fontSize: 11,
+          fontWeight: 700,
+          cursor: 'pointer',
+          boxShadow: buildMode ? '0 12px 32px rgba(34,197,94,0.22)' : 'none',
+          transition: 'all 180ms ease',
+        }}
+      >
+        {buildMode ? 'Build Mode Active' : 'Enter Build Mode'}
+      </button>
+    </div>
+  );
+});
+
+const TrafficPanel = memo(function TrafficPanel({ layers }) {
+  return (
+    <div style={{ position: 'fixed', top: 120, left: 132, zIndex: 10003, width: 320, borderRadius: 24, padding: 18, background: 'rgba(5, 10, 22, 0.9)', border: '1px solid rgba(96,165,250,0.16)', backdropFilter: 'blur(22px)', boxShadow: '0 26px 80px rgba(0,0,0,0.35)', color: '#e2e8f0' }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span>🚦</span>
+        <span>Traffic Operations</span>
+      </div>
+      <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 18 }}>Live flow analysis and congestion alerts for the current city view.</div>
+      <div style={{ display: 'grid', gap: 14 }}>
+        <div style={{ display: 'grid', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#94a3b8' }}>
+            <span>Layer status</span><strong style={{ color: layers.traffic ? '#60a5fa' : '#94a3b8' }}>{layers.traffic ? 'Enabled' : 'Disabled'}</strong>
+          </div>
+          <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+            <div style={{ width: layers.traffic ? '96%' : '8%', height: '100%', background: layers.traffic ? '#60a5fa' : '#475569', transition: 'width 320ms ease' }} />
+          </div>
+        </div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          <div style={{ fontSize: 11, color: '#94a3b8' }}>Risk alert</div>
+          <div style={{ padding: '12px 14px', borderRadius: 16, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(96,165,250,0.14)' }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: '#fbbf24' }}>Moderate congestion</div>
+            <div style={{ fontSize: 11, marginTop: 4, color: '#cbd5e1' }}>Traffic slowdowns are concentrated around arterial roads and bridge crossings.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+const FacilityPanel = memo(function FacilityPanel({ layers, setLayers, facilityData, facilityViewMode, setFacilityViewMode }) {
+  const counts = {
+    hospitals: facilityData?.hospitals?.length || 0,
+    policeStations: facilityData?.policeStations?.length || 0,
+    fireStations: facilityData?.fireStations?.length || 0,
+  };
+
+  return (
+    <div style={{ position: 'fixed', top: 120, left: 132, zIndex: 10003, width: 320, borderRadius: 24, padding: 18, background: 'rgba(5, 10, 22, 0.9)', border: '1px solid rgba(16,185,129,0.16)', backdropFilter: 'blur(22px)', boxShadow: '0 26px 80px rgba(0,0,0,0.35)', color: '#e2e8f0' }}>
+      <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <span>🏥</span>
+        <span>Facility Intelligence</span>
+      </div>
+      <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 16 }}>Facility coverage, response readiness, and critical gap detection.</div>
+      {['hospitals', 'policeStations', 'fireStations'].map((key) => (
+        <button
+          key={key}
+          onClick={() => setLayers((prev) => ({ ...prev, [key]: !prev[key] }))}
+          style={{
+            width: '100%', padding: '12px 14px', borderRadius: 16,
+            border: `1px solid ${layers[key] ? '#34d399' : 'rgba(255,255,255,0.08)'}`,
+            background: layers[key] ? 'rgba(34,211,153,0.12)' : 'rgba(255,255,255,0.04)',
+            color: layers[key] ? '#d1fae5' : '#cbd5e1',
+            textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            transition: 'all 180ms ease',
+          }}
+        >
+          <span style={{ textTransform: 'capitalize', fontSize: 13, fontWeight: 700 }}>{key.replace(/([A-Z])/g, ' $1')}</span>
+          <span style={{ fontSize: 12, opacity: 0.9 }}>{counts[key]} active</span>
+        </button>
+      ))}
+      <div style={{ marginTop: 16, padding: '14px 16px', borderRadius: 18, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', marginBottom: 10 }}>View Mode</div>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {['coverage', 'gap', 'heatmap'].map((mode) => (
+            <button
+              key={mode}
+              onClick={() => setFacilityViewMode(mode)}
+              style={{
+                width: '100%', padding: '10px 12px', borderRadius: 14,
+                border: facilityViewMode === mode ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.08)',
+                background: facilityViewMode === mode ? 'rgba(96,165,250,0.16)' : 'transparent',
+                color: facilityViewMode === mode ? '#f8fbff' : '#cbd5e1',
+                textTransform: 'capitalize', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+                transition: 'all 180ms ease',
+              }}
+            >
+              {mode}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+});

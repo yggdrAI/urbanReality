@@ -81,9 +81,31 @@ export default class BaseLayerPlugin {
   }
 
   /**
+   * Return canonical source id for a plugin layer.
+   */
+  sourceId(suffix = 'source') {
+    return `${this.id}-${suffix}`;
+  }
+
+  /**
+   * Return canonical layer id for a plugin layer.
+   */
+  layerId(suffix = 'layer') {
+    return `${this.id}-${suffix}`;
+  }
+
+  /**
+   * Return a base layer id (for insertion ordering as reference).
+   */
+  baseLayerId() {
+    return `${this.id}-base`;
+  }
+
+  /**
    * Safe helper to add source only if it doesn't exist.
    */
   _addSource(map, id, config) {
+    if (!map || typeof map.getSource !== 'function' || typeof map.addSource !== 'function') return;
     if (!map.getSource(id)) {
       map.addSource(id, config);
     }
@@ -94,6 +116,7 @@ export default class BaseLayerPlugin {
    * Safe helper to add layer only if it doesn't exist.
    */
   _addLayer(map, config, beforeId) {
+    if (!map || typeof map.getLayer !== 'function' || typeof map.addLayer !== 'function') return;
     if (!map.getLayer(config.id)) {
       if (beforeId && map.getLayer(beforeId)) {
         map.addLayer(config, beforeId);
@@ -102,5 +125,13 @@ export default class BaseLayerPlugin {
       }
     }
     if (!this.layerIds.includes(config.id)) this.layerIds.push(config.id);
+  }
+
+  /**
+   * Set the initialization state of this plugin.
+   * @param {boolean} initialized
+   */
+  _setInitialized(initialized) {
+    this.initialized = !!initialized;
   }
 }

@@ -1,31 +1,64 @@
-# Urban Reality Backend (Auth + Profile + GPS)
+# Urban intelligence backend
 
-This is a minimal Node.js + Express backend scaffold for authentication, user profiles and GPS location storage.
+Stack: **Node (Express)** gateway + **Python (FastAPI)** scoring + optional **PostGIS** + **Redis**.
 
-Quick start
+## Quick start (dev)
 
-1. Copy `.env.example` to `.env` and set `MONGO_URI` and `JWT_SECRET`.
-
-2. Install deps:
+### 1. Postgres + Redis (optional)
 
 ```bash
-cd backend
-npm install
+cd backend && docker compose up -d
+export DATABASE_URL=postgres://urban:urban@localhost:5432/urbanintel
+export REDIS_URL=redis://127.0.0.1:6379
 ```
 
-3. Run server (dev):
+Apply schema manually if the container already existed:
 
 ```bash
+psql "$DATABASE_URL" -f db/schema.sql
+```
+
+### 2. Python AI engine
+
+```bash
+cd backend/ai-engine
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### 3. Node intel API (default port **5002**)
+
+```bash
+cd backend/api-server
+cp .env.example .env
+npm install
 npm run dev
 ```
 
-API endpoints
+Avoids conflicting with the main **`backend/server.js`** app (auth, OpenAQ) on **5000**.
 
-- POST `/api/auth/signup` { name, email, password } -> { token, user }
-- POST `/api/auth/login` { email, password } -> { token, user }
-- GET `/api/user/profile` (Authorization: Bearer <token>) -> user object
-- POST `/api/user/location` (Authorization: Bearer <token>) { lat, lng } -> { message }
+### 4. Main backend + Gemini
 
-Notes
+- Run **`backend/server.js`** on **5000** (auth, `/api/openaq/...`).
+- Run **`urban-reality-os/server`** on **3001** for **`POST /api/urban-analysis`** (CSRF + Gemini).
 
-- This scaffold uses JWT + bcryptjs for auth. It is intentionally minimal; for production hardening add input validation, rate limiting, HTTPS, secure cookie sessions, CSRF protections, etc.
+The intel API on **5002** proxies **`/api/urban-analysis` → 3001** so you can hit it from the same host if needed.
+
+### 5. Frontend (Vite)
+
+`vite.config.js` proxies **`/api/city` → `http://localhost:5002`** and **`/api` → `http://localhost:5000`**.
+
+Example:
+
+```http
+GET http://localhost:5002/api/city?lat=28.6139&lng=77.209
+```
+
+## Environment
+
+See `api-server/.env.example` (`WAQI_TOKEN`, `PYTHON_AI_URL`, `OPENAI_API_KEY`, `REDIS_URL`, `DATABASE_URL`, `GEMINI_BACKEND_URL`).
+
+## Earth Engine
+
+GEE remains **server-side** (service account). Expose a small service that returns NDVI / VIIRS / LST JSON and call it from `dataService` or merge in Node after fetch.

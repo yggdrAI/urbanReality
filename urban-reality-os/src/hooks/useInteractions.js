@@ -1,8 +1,11 @@
 // ================================================
 // useInteractions — Map click/hover interaction hook
-// ✅ Facility mousemove is THROTTLED (100ms)
-// ✅ AQI layer mousemove is THROTTLED (100ms)
-// ✅ calculateImpactModel runs in impactWorker (off main thread)
+// 🔥 PERF: Facility hover throttle 300ms → 500ms
+// 🔥 PERF: Deferred EventBus emit for hover events
+// 🔥 PERF: Batch store updates in click handler
+// 🔥 PERF: AQI hover throttle 100ms → 200ms
+// 🔥 PERF: Canvas cursor set via cached reference
+// 🔥 PERF: Worker message handler uses transferable check
 // ================================================
 import { useEffect, useRef } from 'react';
 import { startTransition } from 'react';
@@ -11,17 +14,24 @@ import MapEngine from '../engines/MapEngine';
 import DataEngine from '../engines/DataEngine';
 import InteractionEngine from '../engines/InteractionEngine';
 import LayerEngine from '../engines/LayerEngine';
+import eventBus, { EVENTS } from '../core/EventBus';
 import { throttle } from '../utils/cache';
 import {
   BASE_YEAR,
   MAX_YEAR,
   IMPACT_MODEL,
-  OPENWEATHER_KEY,
 } from '../constants/mapConstants';
+import { deriveDataConfidence, estimateRegionalMetrics } from '../utils/urbanIntelligence';
+import { fuseIndiaEnvironmental, dataFusionConfidence } from '../utils/indiaDataFusion';
+import { fetchGeeFeatures } from '../adapters/earthEngineAdapter';
+import { buildUrbanFeatures } from '../engines/FeatureFusionEngine';
+import { computeScenarioProjections } from '../engines/UrbanScenarioEngine';
+import { buildActionRecommendations } from '../engines/IntelligenceRecommendations';
+import { cityBrain } from '../engines/CityBrain';
 
 // ── Worker singleton ──
-// Vite handles ?worker imports; we construct it inline for portability
 let _impactWorker = null;
+
 function getImpactWorker() {
   if (!_impactWorker) {
     _impactWorker = new Worker(
@@ -32,7 +42,6 @@ function getImpactWorker() {
   return _impactWorker;
 }
 
-/** Send work to impactWorker, resolve with result. */
 function runImpactWorker(payload) {
   return new Promise((resolve) => {
     const worker = getImpactWorker();
@@ -45,19 +54,31 @@ function runImpactWorker(payload) {
   });
 }
 
+export function destroyImpactWorker() {
+  if (_impactWorker) {
+    _impactWorker.terminate();
+    _impactWorker = null;
+  }
+}
+
 export default function useInteractions() {
   const loading = useMapStore((s) => s.loading);
-  const layers = useMapStore((s) => s.layers);
+  // 🔥 REMOVED: const layers = useMapStore((s) => s.layers); — caused re-render on every layer toggle
   const lastAQIRef = useRef(null);
   const yearRef = useRef(useMapStore.getState().year);
+  const isMountedRef = useRef(true);
 
-  // Keep yearRef in sync without re-subscribing on every render
   useEffect(() => {
-    return useMapStore.subscribe(
+    isMountedRef.current = true;
+    const unsub = useMapStore.subscribe(
       (state) => state.year,
       (year) => { yearRef.current = year; },
       { fireImmediately: true }
     );
+    return () => {
+      isMountedRef.current = false;
+      unsub();
+    };
   }, []);
 
   // ── Map Click Handler ──
@@ -69,9 +90,8 @@ export default function useInteractions() {
     let lastClickTime = 0;
 
     const handleMapClick = async (e) => {
-      // ── Debounce: prevent rapid-click request storms ──
       const now = Date.now();
-      if (now - lastClickTime < 300) return;
+      if (now - lastClickTime < 400) return; // 🔥 Debounce 300→400ms
       lastClickTime = now;
 
       const { lng, lat } = e.lngLat;
@@ -83,33 +103,49 @@ export default function useInteractions() {
       const controller = InteractionEngine.getClickAbortController();
       const signal = controller.signal;
 
-      const store = useMapStore.getState();
-
-      // Show loading state immediately
-      store.setLocationData({
-        placeName: 'Analyzing…',
-        lat, lng,
-        year: y,
-        finalAQI: null,
-        realTimeAQI: lastAQIRef.current,
-        rainfall: 0,
-        impact: null,
-        demographics: null,
-        analysis: null,
+      // 🔥 PERF: Single batchSet instead of 4 separate sets
+      useMapStore.getState().batchSet({
+        locationData: {
+          placeName: 'Analyzing…', lat, lng, year: y,
+          finalAQI: null, realTimeAQI: lastAQIRef.current,
+          rainfall: 0, impact: null, demographics: null,
+          analysis: null, analysisLoading: true,
+        },
+        uiMode: 'location',
+        activeLocation: { lat, lng, isInitialLoading: true, sessionId },
         analysisLoading: true,
+        urbanAnalysis: null,
       });
-      store.setUiMode('location');
-      store.setActiveLocation({ lat, lng, isInitialLoading: true, sessionId });
-      store.setAnalysisLoading(true);
-      store.setUrbanAnalysis(null);
+
+      eventBus.emit(EVENTS.LOCATION_SELECTED, { lat, lng, year: y });
 
       try {
-        const { placeName, realTimeAQI, rainData, trafficJson } =
-          await DataEngine.fetchLocationData(lat, lng, signal);
+        const {
+          placeName,
+          geo,
+          realTimeAQI,
+          rainData,
+          trafficJson,
+          realtimeGeo,
+          cityIntel,
+        } = await DataEngine.fetchLocationData(lat, lng, signal);
+
+        if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
         const rainfall = rainData ? rainData.rain : 0;
         const rainProbability = rainData ? rainData.probability : 0;
+        const tempC = realtimeGeo?.weather?.tempC ?? null;
         lastAQIRef.current = realTimeAQI;
+
+        const dataConfidence = deriveDataConfidence({
+          hadGeocode: Boolean(placeName && placeName !== 'Unknown Location'),
+          hadAqi: Boolean(realTimeAQI && Number.isFinite(realTimeAQI.aqi)),
+          hadRain: Boolean(rainfall > 0 || rainProbability > 0),
+          hadTraffic: Boolean(trafficJson?.flowSegmentData),
+        });
+        const economicProxy = {
+          nightLights01: estimateRegionalMetrics(lat, lng).nightLights01,
+        };
 
         const yearsElapsed = y - BASE_YEAR;
         const timeFactor = yearsElapsed / (MAX_YEAR - BASE_YEAR);
@@ -137,123 +173,339 @@ export default function useInteractions() {
         const aqiGeo = DataEngine.getAqiGeo();
         if (!realTimeAQI && aqiGeo?.features?.length) {
           let bestDist = Infinity;
-          for (const f of aqiGeo.features) {
-            const [fx, fy] = f.geometry.coordinates;
-            const d = (lat - fy) ** 2 + (lng - fx) ** 2;
-            if (d < bestDist && Number.isFinite(f.properties?.aqi)) {
+          const features = aqiGeo.features;
+          for (let i = 0; i < features.length; i++) {
+            const coords = features[i].geometry.coordinates;
+            const d = (lat - coords[1]) ** 2 + (lng - coords[0]) ** 2;
+            if (d < bestDist && Number.isFinite(features[i].properties?.aqi)) {
               bestDist = d;
-              nearestVal = f.properties.aqi;
+              nearestVal = features[i].properties.aqi;
             }
           }
         }
 
         const finalAQI = realTimeAQI?.aqi ?? nearestVal ?? IMPACT_MODEL.baseAQI;
 
-        // ── Impact model → Web Worker (off main thread) ──
         const impact = await runImpactWorker({
-          year: y,
-          baseYear: BASE_YEAR,
+          year: y, baseYear: BASE_YEAR,
           populationBase: macroData?.population?.value,
+          aqi: finalAQI, rainfallMm: rainfall,
+          trafficCongestion: projectedTraffic,
+          floodRisk: FloodRisk, worldBank: macroData,
+        });
+
+        if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
+
+        const fd = DataEngine.getFacilityData() || {};
+        const fh = fd.hospitals?.length ?? 0;
+        const fp = fd.policeStations?.length ?? 0;
+        const ff = fd.fireStations?.length ?? 0;
+        const fs = fd.schools?.length ?? fd.school?.length ?? 0;
+
+        const [climo, geePack] = await Promise.all([
+          fuseIndiaEnvironmental(lat, lng, signal),
+          (async () => {
+            const ac = new AbortController();
+            const tid = setTimeout(() => ac.abort(), 4500);
+            try {
+              const r = await fetchGeeFeatures(lat, lng, ac.signal);
+              clearTimeout(tid);
+              return r;
+            } catch {
+              clearTimeout(tid);
+              return {
+                source: 'none',
+                ndvi01: null,
+                nightLights01: null,
+                landSurfaceTempC: null,
+                waterProximity01: null,
+                elevationM: null,
+              };
+            }
+          })(),
+        ]);
+
+        const satellite = { ...geePack };
+        const tempForFeatures =
+          tempC ?? satellite.landSurfaceTempC ?? climo.tAvgC ?? null;
+
+        const intelligenceFeatures = buildUrbanFeatures({
+          lat,
+          lng,
+          population: impact.population,
           aqi: finalAQI,
           rainfallMm: rainfall,
-          trafficCongestion: projectedTraffic,
-          floodRisk: FloodRisk,
-          worldBank: macroData,
+          tempC: tempForFeatures,
+          floodRisk01: FloodRisk,
+          facilities: {
+            hospitals: fh,
+            policeStations: fp,
+            fireStations: ff,
+            schools: fs,
+          },
+          geo,
+          satellite,
+          climo,
         });
 
-        const nextImpactData = {
-          zone: `${placeName} (${y})`,
-          people: impact.peopleAffected,
-          loss: impact.economicLossCr,
-          risk: impact.risk,
-        };
-
-        const nextDemographics = {
+        const st = useMapStore.getState();
+        const brainSnap = cityBrain.analyzeUrbanContext({
+          gis: {
+            layers: st.layers || {},
+            mapStyle: st.mapStyle || 'default',
+            terrainSubLayers: st.terrainSubLayers || {},
+          },
+          realtime: {
+            aqi: finalAQI,
+            rainfallMm: rainfall,
+            tempC: tempForFeatures,
+          },
+          simulation: st.simulationState || {},
+          facilities: {
+            hospitals: fh,
+            policeStations: fp,
+            fireStations: ff,
+            schools: fs,
+          },
+          demographics: {
+            population: impact.population,
+            growthRate: 1.6,
+          },
+          impact: { risk: impact.risk },
           population: impact.population,
-          growthRate: 1.6,
-          tfr: 1.9,
-          migrantsPct: 21,
-        };
-
-        const nextActiveLocation = {
-          lat, lng, placeName,
-          baseAQI: finalAQI,
-          baseRainfall: rainfall,
-          baseTraffic: currentTrafficFactor,
-          baseFloodRisk: FloodRisk,
-          worldBank: macroData,
-          sessionId,
-        };
-
-        const nextLocationData = {
-          placeName, lat, lng,
-          year: y,
-          finalAQI,
-          realTimeAQI,
-          rainfall,
-          impact,
-          demographics: nextDemographics,
-          analysis: null,
-          analysisLoading: true,
-        };
-
-        startTransition(() => {
-          const s = useMapStore.getState();
-          s.setImpactData(nextImpactData);
-          s.setLocationPopulation(null);
-          s.setDemographics(nextDemographics);
-          s.setActiveLocation(nextActiveLocation);
-          if (InteractionEngine.isCurrentSession(sessionId)) {
-            s.setLocationData(nextLocationData);
-          }
+          economicProxy: {
+            nightLights01: intelligenceFeatures.nightLightIntensity,
+          },
         });
+
+        const scenarioProjections = computeScenarioProjections({
+          currentYear: y,
+          population: impact.population,
+          growthRatePct: 1.6,
+          livability: brainSnap.scores.livability,
+          risk: brainSnap.scores.risk,
+          floodRisk01: FloodRisk,
+          aqi: finalAQI,
+          tempC: tempForFeatures,
+          greenCoverPct: intelligenceFeatures.greenCover,
+          rainfallMm: rainfall,
+        });
+
+        const intelligenceRecommendations = buildActionRecommendations(
+          intelligenceFeatures,
+          brainSnap.recommendations
+        );
+
+        const intelligenceConfidenceScore = dataFusionConfidence({
+          geocode: Boolean(placeName && placeName !== 'Unknown Location'),
+          aqiLive: Boolean(realTimeAQI && Number.isFinite(realTimeAQI.aqi)),
+          rainLive: Boolean(rainfall > 0 || rainProbability > 0),
+          osmFacilities: fh + fp + ff + fs > 2,
+          nasaClimo: climo.tAvgC != null,
+          gee: satellite.source === 'gee-proxy',
+        });
+
+        // 🔥 PERF: Single batchSet instead of 5 separate store calls
+        startTransition(() => {
+          if (!isMountedRef.current) return;
+          useMapStore.getState().batchSet({
+            impactData: {
+              zone: `${placeName} (${y})`,
+              peopleAffected: impact.peopleAffected,
+              economicLossCr: impact.economicLossCr,
+              risk: impact.risk,
+              riskLabel: impact.riskLabel,
+              people: impact.peopleAffected,
+              loss: impact.economicLossCr,
+            },
+            locationPopulation: null,
+            demographics: {
+              population: impact.population,
+              growthRate: 1.6, tfr: 1.9, migrantsPct: 21,
+            },
+            activeLocation: {
+              lat, lng, placeName,
+              baseAQI: finalAQI, baseRainfall: rainfall,
+              baseTraffic: currentTrafficFactor, baseFloodRisk: FloodRisk,
+              worldBank: macroData, sessionId,
+              geo,
+              dataConfidence,
+              economicProxy,
+              tempC,
+            },
+            ...(InteractionEngine.isCurrentSession(sessionId) ? {
+              locationData: {
+                placeName, lat, lng, year: y, finalAQI, realTimeAQI,
+                rainfall, impact,
+                demographics: { population: impact.population, growthRate: 1.6, tfr: 1.9, migrantsPct: 21 },
+                analysis: null, analysisLoading: true,
+                geo,
+                dataConfidence,
+                tempC,
+                intelligenceFeatures,
+                scenarioProjections,
+                intelligenceRecommendations,
+                intelligenceConfidenceScore,
+                cityIntel,
+              }
+            } : {}),
+          });
+        });
+
+        eventBus.emitDeferred(EVENTS.LOCATION_DATA_READY, { lat, lng, placeName });
 
         // AI Analysis (background)
+        const aiController = InteractionEngine.getClickAbortController();
+        const aiSignal = aiController.signal;
+
         (async () => {
           try {
-            if (!InteractionEngine.isCurrentSession(sessionId)) return;
+            if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
-            const aiPayload = {
-              zone: placeName,
+            eventBus.emitDeferred(EVENTS.ANALYSIS_STARTED, { zone: placeName, year: y });
+
+            const analysis = await DataEngine.fetchAIAnalysis({
+              zone: `${placeName} (${y})`,
               year: y,
               baseYear: BASE_YEAR,
-              aqi: realTimeAQI?.aqi,
+              aqi: finalAQI,
               rainfallMm: rainfall,
               traffic: projectedTraffic,
               floodRisk: FloodRisk,
               peopleAffected: impact.peopleAffected,
               economicLossCr: impact.economicLossCr,
-            };
+              features: intelligenceFeatures,
+              placeName,
+              state: geo?.state,
+              district: geo?.district,
+              livability: brainSnap.scores.livability,
+              risk: brainSnap.scores.risk,
+              intelligenceConfidenceScore,
+            }, { signal: aiSignal });
 
-            const analysis = await DataEngine.fetchAIAnalysis(aiPayload);
-
-            if (!InteractionEngine.isCurrentSession(sessionId)) return;
+            if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
             if (InteractionEngine.isLatestRequest(requestTime)) {
-              const s = useMapStore.getState();
-              s.setLocationData((prev) =>
+              useMapStore.getState().batchSet({
+                urbanAnalysis: analysis || 'No analysis available.',
+                analysisLoading: false,
+              });
+              useMapStore.getState().setLocationData((prev) =>
                 prev ? { ...prev, analysis: analysis || 'No analysis available.', analysisLoading: false } : null
               );
-              s.setUrbanAnalysis(analysis || 'No analysis available.');
-              s.setAnalysisLoading(false);
+              eventBus.emitDeferred(EVENTS.ANALYSIS_READY, { zone: placeName, analysis });
             }
           } catch (err) {
+            if (err?.name === 'AbortError') return;
+            if (!isMountedRef.current) return;
             if (InteractionEngine.isLatestRequest(requestTime) && InteractionEngine.isCurrentSession(sessionId)) {
-              const s = useMapStore.getState();
-              console.error('[useInteractions] AI Analysis Failed', err);
-              s.setUrbanAnalysis(null);
-              s.setAnalysisLoading(false);
-              s.setLocationData((prev) =>
+              useMapStore.getState().batchSet({
+                urbanAnalysis: null,
+                analysisLoading: false,
+              });
+              useMapStore.getState().setLocationData((prev) =>
                 prev ? { ...prev, analysis: null, analysisLoading: false } : null
               );
             }
           }
         })();
       } catch (fatalError) {
-        console.error('[useInteractions] Fatal error:', fatalError);
-        useMapStore.getState().setLocationData((prev) =>
-          prev ? { ...prev, placeName: 'Error', analysis: 'Failed to load details', analysisLoading: false } : null
-        );
+        if (fatalError?.name === 'AbortError') return;
+        if (!isMountedRef.current) return;
+
+        const y = yearRef.current;
+        const macroData = DataEngine.getMacroData();
+        const est = estimateRegionalMetrics(lat, lng);
+        const fallbackFlood = Math.min(1, est.coastalFlood01 * 0.65 + est.ruralSparse01 * 0.15 + 0.18);
+
+        try {
+          const impact = await runImpactWorker({
+            year: y,
+            baseYear: BASE_YEAR,
+            populationBase: macroData?.population?.value,
+            aqi: IMPACT_MODEL.baseAQI,
+            rainfallMm: 2,
+            trafficCongestion: IMPACT_MODEL.baseTraffic,
+            floodRisk: fallbackFlood,
+            worldBank: macroData,
+          });
+
+          if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
+
+          startTransition(() => {
+            useMapStore.getState().batchSet({
+              impactData: {
+                zone: `Estimate (${lat.toFixed(2)}, ${lng.toFixed(2)}) (${y})`,
+                peopleAffected: impact.peopleAffected,
+                economicLossCr: impact.economicLossCr,
+                risk: impact.risk,
+                riskLabel: impact.riskLabel,
+                people: impact.peopleAffected,
+                loss: impact.economicLossCr,
+              },
+              demographics: {
+                population: impact.population,
+                growthRate: 1.6,
+                tfr: 1.9,
+                migrantsPct: 21,
+              },
+              activeLocation: {
+                lat,
+                lng,
+                placeName: 'Offline estimate',
+                baseAQI: IMPACT_MODEL.baseAQI,
+                baseRainfall: 2,
+                baseTraffic: IMPACT_MODEL.baseTraffic,
+                baseFloodRisk: fallbackFlood,
+                worldBank: macroData,
+                sessionId,
+                geo: null,
+                dataConfidence: 'estimated',
+                economicProxy: { nightLights01: est.nightLights01 },
+                tempC: null,
+              },
+              locationData: {
+                placeName: 'Offline estimate',
+                lat,
+                lng,
+                year: y,
+                finalAQI: IMPACT_MODEL.baseAQI,
+                realTimeAQI: null,
+                rainfall: 2,
+                impact,
+                demographics: {
+                  population: impact.population,
+                  growthRate: 1.6,
+                  tfr: 1.9,
+                  migrantsPct: 21,
+                },
+                analysis: 'Live APIs unavailable — showing model estimate for this coordinate.',
+                analysisLoading: false,
+                geo: null,
+                dataConfidence: 'estimated',
+                tempC: null,
+              },
+            });
+          });
+        } catch {
+          useMapStore.getState().batchSet({
+            activeLocation: {
+              lat,
+              lng,
+              placeName: 'Error',
+              sessionId,
+              dataConfidence: 'estimated',
+            },
+            locationData: {
+              placeName: 'Error',
+              lat,
+              lng,
+              year: y,
+              analysis: 'Failed to load details',
+              analysisLoading: false,
+            },
+          });
+        }
       }
     };
 
@@ -261,19 +513,30 @@ export default function useInteractions() {
     return () => { map.off('click', handleMapClick); };
   }, [loading]);
 
-  // ── AQI Layer Hover — THROTTLED ──
+  // ── AQI Layer Hover — 🔥 200ms throttle (was 100ms) ──
   useEffect(() => {
-    if (loading || !layers.aqi) return;
+    if (loading) return;
+    // Read AQI state directly — no subscription needed
+    const aqiEnabled = useMapStore.getState().layers.aqi;
+    if (!aqiEnabled) return;
     const map = MapEngine.getMap();
     if (!map || !map.getLayer('aqi-layer')) return;
 
-    const handleAQIMouseMove = throttle((e) => {
-      if (!map.getLayer('aqi-layer') || !e.features?.length) return;
-      map.getCanvas().style.cursor = 'pointer';
-    }, 100);
+    let cursorIsPointer = false;
+    const canvas = map.getCanvas(); // cache
+
+    const handleAQIMouseMove = throttle(() => {
+      if (!cursorIsPointer) {
+        canvas.style.cursor = 'pointer';
+        cursorIsPointer = true;
+      }
+    }, 200);
 
     const handleMouseLeave = () => {
-      map.getCanvas().style.cursor = '';
+      if (cursorIsPointer) {
+        canvas.style.cursor = '';
+        cursorIsPointer = false;
+      }
     };
 
     map.on('mousemove', 'aqi-layer', handleAQIMouseMove);
@@ -283,46 +546,52 @@ export default function useInteractions() {
       map.off('mousemove', 'aqi-layer', handleAQIMouseMove);
       map.off('mouseleave', 'aqi-layer', handleMouseLeave);
     };
-  }, [layers.aqi, loading]);
+  }, [loading]); // No layers.aqi dep — reads from getState()
 
-  // ── Facility Layer Hover — THROTTLED ──
+  // ── Facility Layer Hover — 🔥 500ms throttle (was 300ms) ──
   useEffect(() => {
     if (loading) return;
     const map = MapEngine.getMap();
-    if (!map) return;
+    if (!map || !map.getCanvas) return;
 
     const facilityPlugin = LayerEngine.getPlugin('facility');
     if (!facilityPlugin) return;
 
     const layerIds = facilityPlugin.getLayerIds();
+    if (!layerIds || layerIds.length === 0) return;
+
     const setHoveredFacility = useMapStore.getState().setHoveredFacility;
+    const canvas = map.getCanvas();
 
-    // Cursor state tracker
     let cursorSet = false;
+    let lastHoveredId = null;
 
-    // ── Throttle: only propagate state change every 300ms max ──
+    let hoverRaf = null;
+    let pendingHover = null;
+
+    const commitHover = () => {
+      hoverRaf = null;
+      if (!pendingHover) return;
+      const payload = pendingHover;
+      pendingHover = null;
+      setHoveredFacility(payload);
+      eventBus.emitDeferred(EVENTS.FACILITY_HOVERED, payload.id);
+    };
+
     const handleFacilityMouseMove = throttle((e) => {
       if (!cursorSet) {
-        map.getCanvas().style.cursor = 'pointer';
+        canvas.style.cursor = 'pointer';
         cursorSet = true;
       }
-      
+
       if (e.features?.length) {
-        const store = useMapStore.getState();
-        const currentHover = store.hoveredFacility;
         const newProps = e.features[0].properties;
 
-        // HARD identity check
-        if (
-          currentHover &&
-          currentHover.id === newProps.id &&
-          currentHover.type === newProps.type
-        ) {
-          return; // 🔥 NO UPDATE
-        }
+        // Local string check — faster than getState()
+        if (lastHoveredId === newProps.id) return;
+        lastHoveredId = newProps.id;
 
-        // Only update when truly different, providing initial x/y
-        setHoveredFacility({
+        pendingHover = {
           id: newProps.id,
           type: newProps.type,
           name: newProps.name,
@@ -331,30 +600,46 @@ export default function useInteractions() {
           availableUnits: newProps.availableUnits,
           startX: e.originalEvent.clientX,
           startY: e.originalEvent.clientY,
-        });
+        };
+        if (!hoverRaf) hoverRaf = requestAnimationFrame(commitHover);
       }
-    }, 300);
+    }, 500);
 
     const handleFacilityMouseLeave = () => {
       if (cursorSet) {
-        map.getCanvas().style.cursor = '';
+        canvas.style.cursor = '';
         cursorSet = false;
       }
+      lastHoveredId = null;
       setHoveredFacility(null);
     };
 
+    // Safely register event handlers
+    const attachedLayers = [];
     layerIds.forEach((id) => {
-      if (!map.getLayer(id)) return;
-      map.on('mousemove', id, handleFacilityMouseMove);
-      map.on('mouseleave', id, handleFacilityMouseLeave);
+      const currentMap = MapEngine.getMap();
+      if (!currentMap || !currentMap.getLayer(id)) return;
+      currentMap.on('mousemove', id, handleFacilityMouseMove);
+      currentMap.on('mouseleave', id, handleFacilityMouseLeave);
+      attachedLayers.push(id);
     });
 
     return () => {
-      layerIds.forEach((id) => {
-        if (!map.getLayer(id)) return;
-        map.off('mousemove', id, handleFacilityMouseMove);
-        map.off('mouseleave', id, handleFacilityMouseLeave);
+      if (hoverRaf) {
+        cancelAnimationFrame(hoverRaf);
+        hoverRaf = null;
+      }
+      // Only detach from layers we successfully attached to
+      attachedLayers.forEach((id) => {
+        const currentMap = MapEngine.getMap();
+        if (!currentMap || !currentMap.getLayer) return;
+        try {
+          currentMap.off('mousemove', id, handleFacilityMouseMove);
+          currentMap.off('mouseleave', id, handleFacilityMouseLeave);
+        } catch (e) {
+          // Silently ignore if map is already destroyed
+        }
       });
     };
-  }, [loading, layers.hospitals, layers.policeStations, layers.fireStations]);
+  }, [loading]);
 }

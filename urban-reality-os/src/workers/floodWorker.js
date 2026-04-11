@@ -1,13 +1,29 @@
 self.onmessage = (event) => {
-  const { center, rainIntensity, waterLevel, mapBounds, terrainMetrics } = event.data;
+  const { center, rainIntensity, waterLevel, mapBounds, terrainMetrics, quality = 'medium', perfMode = 'balanced' } = event.data;
 
   const elevationFactor = terrainMetrics?.elevation ?? 0;
   const slopeFactor = terrainMetrics?.slope ?? 0;
   const drainageBonus = terrainMetrics?.drainage ?? 0;
 
   const features = [];
+
+  // Adaptive sampling based on quality hint from main thread
+  // 'low'  → coarser grid, fewer points
+  // 'high'/'ultra' → finer grid, more detail
+  const isLow = quality === 'low';
+  const isHigh = quality === 'high' || quality === 'ultra';
+
   const radius = Math.min(0.02, (waterLevel + rainIntensity / 200) * 0.02);
-  const step = Math.max(0.0004, radius / 18);
+  let step = Math.max(0.0004, radius / (isHigh ? 22 : isLow ? 12 : 18));
+  let maxPoints = isLow ? 900 : isHigh ? 2600 : 2000;
+  if (perfMode === 'low') maxPoints = Math.min(maxPoints, 700);
+  if (perfMode === 'high') maxPoints = Math.max(maxPoints, 2600);
+  const span = radius * 2;
+  const estimatedSteps = Math.max(1, Math.ceil(span / step));
+  if (estimatedSteps * estimatedSteps > maxPoints) {
+    const cappedSteps = Math.max(2, Math.floor(Math.sqrt(maxPoints)));
+    step = Math.max(step, span / cappedSteps);
+  }
 
   for (let dx = -radius; dx <= radius; dx += step) {
     for (let dy = -radius; dy <= radius; dy += step) {

@@ -39,12 +39,18 @@ self.onmessage = (event) => {
     0.30 * rainFactor +
     0.25 * trafficFactor;
 
+  const flood01 = Math.max(0, Math.min(1, floodRisk));
+  const risk01 = Math.max(
+    0,
+    Math.min(1, 0.42 * exposure + 0.38 * flood01 + 0.2 * aqiFactor)
+  );
+
   const peopleAffected = Math.round(population * exposure * 0.25);
 
   // ── Economic loss ──
   const gdpPerCapita = Number(worldBank?.gdpPerCapita?.value) || 2500;
   const productivityLossCr = (peopleAffected * gdpPerCapita * 0.002) / 1e7;
-  const infrastructureLossCr = floodRisk * 1200;
+  const infrastructureLossCr = flood01 * 1200;
   const timeMultiplier = 1 + yearsElapsed * 0.06;
 
   const economicLossCr = Math.min(
@@ -52,12 +58,11 @@ self.onmessage = (event) => {
     Math.round((productivityLossCr + infrastructureLossCr) * timeMultiplier)
   );
 
-  // ── Risk label ──
-  let risk = 'Low 🟡';
-  if (aqi >= 250 || economicLossCr > 1500 || exposure > 0.65) {
-    risk = 'Severe 🔴';
-  } else if (aqi >= 150 || economicLossCr > 600 || exposure > 0.45) {
-    risk = 'Moderate 🟠';
+  let riskLabel = 'Low 🟡';
+  if (aqi >= 250 || economicLossCr > 1500 || risk01 >= 0.72 || exposure > 0.68) {
+    riskLabel = 'Severe 🔴';
+  } else if (aqi >= 150 || economicLossCr > 600 || risk01 >= 0.48 || exposure > 0.45) {
+    riskLabel = 'Moderate 🟠';
   }
 
   self.postMessage({
@@ -65,6 +70,7 @@ self.onmessage = (event) => {
     peopleAffected,
     economicLossCr,
     exposure: Number(exposure.toFixed(2)),
-    risk,
+    risk: Number(risk01.toFixed(4)),
+    riskLabel,
   });
 };

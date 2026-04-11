@@ -45,7 +45,10 @@ export default function EconomicPanel({ data, analysis, analysisLoading, demogra
         </div>
         <div>
           <div style={{ fontSize: 11, textTransform: "uppercase", color: "#94a3b8", letterSpacing: "0.5px" }}>Risk Level</div>
-          <div style={{ fontSize: 15, fontWeight: 600 }}>{data?.risk ?? "—"}</div>
+          <div style={{ fontSize: 15, fontWeight: 600 }}>
+            {data?.riskLabel ??
+              (Number.isFinite(data?.risk) ? `${Math.round(Number(data.risk) * 100)}% composite` : "—")}
+          </div>
         </div>
       </div>
 
