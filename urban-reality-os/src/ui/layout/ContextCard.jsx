@@ -1,6 +1,11 @@
 import { memo, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cityBrain } from '../../engines/CityBrain';
+import {
+  safeNumber,
+  parseRiskNumeric01,
+  clamp100,
+} from '../../utils/urbanIntelligence';
 
 const ContextCard = memo(function ContextCard({
   activeLocation,
@@ -16,26 +21,67 @@ const ContextCard = memo(function ContextCard({
 }) {
   const model = useMemo(() => {
     if (!activeLocation) return null;
-    const rainfall = Number(activeLocation.rainfall ?? activeLocation.baseRainfall ?? 0);
-    const aqi = Number(activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI ?? 75);
-    const greenCover = Math.max(8, 42 - Math.round((year - 2026) * 0.5) + Math.round((rainfall / 300) * 8));
+    const rainfall = safeNumber(activeLocation.rainfall ?? activeLocation.baseRainfall, 0);
+    const aqi = safeNumber(
+      activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI,
+      75
+    );
+    const greenCover = clamp100(
+      Math.max(8, 42 - Math.round((year - 2026) * 0.5) + Math.round((rainfall / 300) * 8))
+    );
 
-    const population = Math.round(demographics?.population ?? impactData?.population ?? 420000 * (1 + (year - 2026) * 0.013));
-    const growthRate = Number(demographics?.growthRate ?? 1.3 + (year - 2026) * 0.02).toFixed(2);
-    const tfr = Number(demographics?.tfr ?? 1.92 - (year - 2026) * 0.003).toFixed(2);
+    const population = Math.round(
+      safeNumber(
+        demographics?.population ?? impactData?.population,
+        420000 * (1 + (year - 2026) * 0.013)
+      )
+    );
+    const growthRate = safeNumber(
+      demographics?.growthRate ?? 1.3 + (year - 2026) * 0.02,
+      1.3
+    ).toFixed(2);
+    const tfr = safeNumber(
+      demographics?.tfr ?? 1.92 - (year - 2026) * 0.003,
+      1.9
+    ).toFixed(2);
 
     const hospitals = facilityData?.hospitals?.length || 0;
     const police = facilityData?.policeStations?.length || 0;
     const fire = facilityData?.fireStations?.length || 0;
-    const schools = facilityData?.schools?.length || facilityData?.school?.length || Math.round((hospitals + police + fire) * 0.9);
+    const schools =
+      facilityData?.schools?.length ||
+      facilityData?.school?.length ||
+      Math.round((hospitals + police + fire) * 0.9);
 
-    const floodRisk = Math.min(99, Math.max(1, Math.round((impactData?.risk ?? activeLocation?.impact?.risk ?? 0.32) * 100)));
-    const heatRisk = Math.min(99, Math.max(1, Math.round((aqi / 3.2) + (year - 2026) * 1.1)));
-    const healthRisk = Math.min(99, Math.round((floodRisk * 0.45) + (heatRisk * 0.55)));
+    const risk01 = parseRiskNumeric01(
+      impactData?.risk ?? activeLocation?.impact?.risk,
+      0.32
+    );
+    const floodRisk = clamp100(Math.max(1, Math.round(risk01 * 100)));
+    const heatRisk = clamp100(
+      Math.max(1, Math.round((aqi / 3.2) + (year - 2026) * 1.1))
+    );
+    const healthRisk = clamp100(
+      Math.round(floodRisk * 0.45 + heatRisk * 0.55)
+    );
 
-    const economicLoss = Number(impactData?.economicLossCr ?? activeLocation?.impact?.economicLossCr ?? (population / 100000) * (floodRisk / 6.5));
-    const affectedPopulation = Number(impactData?.peopleAffected ?? activeLocation?.impact?.peopleAffected ?? Math.round(population * (healthRisk / 220)));
-    const livability = Math.max(1, Math.min(100, Math.round(100 - (healthRisk * 0.55) - (100 - greenCover) * 0.2)));
+    const economicLoss = safeNumber(
+      impactData?.economicLossCr ??
+        impactData?.loss ??
+        activeLocation?.impact?.economicLossCr,
+      (population / 100000) * (floodRisk / 6.5)
+    );
+    const affectedPopulation = Math.round(
+      safeNumber(
+        impactData?.peopleAffected ??
+          impactData?.people ??
+          activeLocation?.impact?.peopleAffected,
+        Math.max(0, population * (healthRisk / 220))
+      )
+    );
+    const livability = clamp100(
+      Math.max(1, Math.round(100 - healthRisk * 0.55 - (100 - greenCover) * 0.2))
+    );
 
     return {
       rainfall, aqi, greenCover,
@@ -59,6 +105,7 @@ const ContextCard = memo(function ContextCard({
       realtime: {
         aqi: model.aqi,
         rainfallMm: model.rainfall,
+        tempC: activeLocation.tempC ?? null,
       },
       simulation: simulationState || {},
       facilities: {
@@ -68,10 +115,25 @@ const ContextCard = memo(function ContextCard({
         schools: model.schools,
       },
       demographics: { ...demographics, population: model.population, growthRate: Number(model.growthRate) },
-      impact: { risk: (impactData?.risk ?? activeLocation?.impact?.risk ?? 0.32) },
+      impact: {
+        risk: parseRiskNumeric01(
+          impactData?.risk ?? activeLocation?.impact?.risk,
+          0.32
+        ),
+      },
       population: model.population,
+      economicProxy: activeLocation.economicProxy || {},
     });
   }, [activeLocation, model, layers, mapStyle, terrainSubLayers, simulationState, demographics, impactData]);
+
+  const confidence = activeLocation?.dataConfidence || 'medium';
+  const confidenceUi =
+    confidence === 'high'
+      ? { label: 'High (API)', emoji: '🟢' }
+      : confidence === 'medium'
+        ? { label: 'Medium (mixed)', emoji: '🟡' }
+        : { label: 'Estimated (model)', emoji: '🔴' };
+  const loadingBrain = Boolean(activeLocation?.isInitialLoading);
 
   return (
     <AnimatePresence>
@@ -94,16 +156,33 @@ const ContextCard = memo(function ContextCard({
             <div>
               <div style={{ fontWeight: 700, fontSize: 14 }}>{activeLocation.placeName || 'Selected Location'}</div>
               <div style={{ color: '#94a3b8', fontSize: 11 }}>Year {year} intelligence snapshot</div>
+              <div style={{ marginTop: 6, fontSize: 10, color: '#64748b' }}>
+                Data confidence: {confidenceUi.emoji} {confidenceUi.label}
+              </div>
             </div>
             <button type="button" onClick={onClose} style={closeBtn}>x</button>
           </header>
 
-          {intelligence && (
+          {loadingBrain ? (
             <section style={{ marginBottom: 10, padding: 10, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+              <div style={{ fontSize: 10, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>CityBrain</div>
+              <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
+                <div style={{ flex: 1, height: 52, borderRadius: 10, background: 'rgba(255,255,255,0.06)' }} />
+                <div style={{ flex: 1, height: 52, borderRadius: 10, background: 'rgba(255,255,255,0.06)' }} />
+              </div>
+              <div style={{ height: 36, borderRadius: 8, background: 'rgba(255,255,255,0.05)' }} />
+            </section>
+          ) : intelligence ? (
+            <motion.section
+              initial={{ opacity: 0.85 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.25 }}
+              style={{ marginBottom: 10, padding: 10, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
+            >
               <div style={{ fontSize: 10, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>CityBrain</div>
               <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
-                <ScorePill label="Livability" value={intelligence.scores.livability} tone="good" />
-                <ScorePill label="Risk" value={intelligence.scores.risk} tone="risk" />
+                <ScorePill label="Livability" value={safeNumber(intelligence.scores.livability, 0)} tone="good" />
+                <ScorePill label="Risk" value={safeNumber(intelligence.scores.risk, 0)} tone="risk" />
               </div>
               <p style={{ margin: 0, fontSize: 11, color: '#cbd5e1', lineHeight: 1.45 }}>{intelligence.summary}</p>
               <ul style={{ margin: '8px 0 0', paddingLeft: 16, fontSize: 11, color: '#e2e8f0' }}>
@@ -117,15 +196,15 @@ const ContextCard = memo(function ContextCard({
                   <li key={r.id} style={{ marginBottom: 4 }}>{r.text}</li>
                 ))}
               </ul>
-            </section>
-          )}
+            </motion.section>
+          ) : null}
 
-          <Group title="Environment" rows={[['Rainfall', `${model.rainfall} mm`], ['AQI', model.aqi], ['Green cover', `${model.greenCover}%`]]} />
+          <Group title="Environment" rows={[['Rainfall', `${safeNumber(model.rainfall, 0)} mm`], ['AQI', String(safeNumber(model.aqi, 0))], ['Green cover', `${safeNumber(model.greenCover, 0)}%`]]} />
           <Group title="Infrastructure" rows={[['Hospitals', model.hospitals], ['Police', model.police], ['Fire', model.fire], ['Schools', model.schools]]} />
           <Group title="Demographics" rows={[['Population', model.population.toLocaleString()], ['Growth', `${model.growthRate}%`], ['TFR', model.tfr]]} />
-          <Group title="Economy" rows={[['Economic loss', `Rs ${model.economicLoss.toFixed(1)} Cr`], ['Affected people', Math.round(model.affectedPopulation).toLocaleString()]]} />
-          <Group title="Risk" rows={[['Flood risk', `${model.floodRisk}%`], ['Heat risk', `${model.heatRisk}%`], ['Health risk', `${model.healthRisk}%`]]} />
-          <Group title="Overall" rows={[['Livability score', `${model.livability}/100`], ['Risk level', model.riskLevel]]} />
+          <Group title="Economy" rows={[['Economic loss', `Rs ${safeNumber(model.economicLoss, 0).toFixed(1)} Cr`], ['Affected people', Math.round(safeNumber(model.affectedPopulation, 0)).toLocaleString()]]} />
+          <Group title="Risk" rows={[['Flood risk', `${safeNumber(model.floodRisk, 0)}%`], ['Heat risk', `${safeNumber(model.heatRisk, 0)}%`], ['Health risk', `${safeNumber(model.healthRisk, 0)}%`]]} />
+          <Group title="Overall" rows={[['Livability score', `${safeNumber(model.livability, 0)}/100`], ['Risk level', model.riskLevel]]} />
         </motion.section>
       )}
     </AnimatePresence>

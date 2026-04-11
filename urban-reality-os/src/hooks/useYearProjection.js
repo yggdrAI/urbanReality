@@ -48,7 +48,10 @@ function computeProjection(activeLocation, year) {
       zone: `${aPlace} (${year})`,
       people: impact.peopleAffected,
       loss: impact.economicLossCr,
+      peopleAffected: impact.peopleAffected,
+      economicLossCr: impact.economicLossCr,
       risk: impact.risk,
+      riskLabel: impact.riskLabel,
     },
     demographics: {
       population: impact.population,

@@ -12,7 +12,7 @@ import InteractionEngine from '../engines/InteractionEngine';
 import PerformanceManager from '../core/PerformanceManager';
 import MapStreamingEngine from '../engines/MapStreamingEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
-import { destroyImpactWorker } from './useInteractions';
+import { destroyImpactWorker } from './userinteraction';
 import { createLogger } from '../core/Logger';
 import maplibregl from 'maplibre-gl';
 import FrameController from '../core/FrameController';

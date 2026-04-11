@@ -2,6 +2,11 @@ import React, { useMemo } from 'react';
 import useMapStore from '../store/useMapStore';
 import DataEngine from '../engines/DataEngine';
 import { cityBrain } from '../engines/CityBrain';
+import {
+  safeNumber,
+  parseRiskNumeric01,
+  clamp100,
+} from '../utils/urbanIntelligence';
 
 const insightStatus = (value) => {
   if (value == null) return { label: 'Unknown', color: '#94a3b8' };
@@ -35,17 +40,33 @@ export default function InsightPanel({
   const schools = facilityData?.schools?.length ?? facilityData?.school?.length ?? 0;
 
   const brain = useMemo(() => {
-    const population = demographics?.population ?? impactData?.people ?? 100000;
-    const aqi = activeLocation?.finalAQI ?? activeLocation?.realTimeAQI?.aqi ?? activeLocation?.baseAQI ?? 75;
-    const rainfall = activeLocation?.rainfall ?? activeLocation?.baseRainfall ?? 0;
+    const population = safeNumber(
+      demographics?.population ?? impactData?.peopleAffected ?? impactData?.people,
+      100000
+    );
+    const aqi = safeNumber(
+      activeLocation?.finalAQI ?? activeLocation?.realTimeAQI?.aqi ?? activeLocation?.baseAQI,
+      75
+    );
+    const rainfall = safeNumber(
+      activeLocation?.rainfall ?? activeLocation?.baseRainfall,
+      0
+    );
     return cityBrain.analyzeUrbanContext({
       gis: { layers, mapStyle, terrainSubLayers },
-      realtime: { aqi, rainfallMm: rainfall },
+      realtime: {
+        aqi,
+        rainfallMm: rainfall,
+        tempC: activeLocation?.tempC ?? null,
+      },
       simulation: simulationState,
       facilities: { hospitals, policeStations: police, fireStations: fire, schools },
       demographics: { ...demographics, population },
-      impact: { risk: impactData?.risk ?? 0.25 },
+      impact: {
+        risk: parseRiskNumeric01(impactData?.risk, 0.25),
+      },
       population,
+      economicProxy: activeLocation?.economicProxy || {},
     });
   }, [
     layers, mapStyle, terrainSubLayers, simulationState,
@@ -53,11 +74,23 @@ export default function InsightPanel({
     hospitals, police, fire, schools,
   ]);
 
-  const floodRisk = impactData?.risk ?? null;
+  const floodRisk = useMemo(() => {
+    if (!impactData || impactData.risk === undefined || impactData.risk === null) {
+      return null;
+    }
+    return parseRiskNumeric01(impactData.risk, 0.28);
+  }, [impactData]);
   const vegetationScore = demographics?.greenCoverPct ?? demographics?.vegetationScore ?? null;
   const healthcareGap = demographics?.healthcareGapKm ?? demographics?.healthcareGap ?? null;
 
   const riskLabel = insightStatus(floodRisk);
+  const confidence = activeLocation?.dataConfidence || 'medium';
+  const confLine =
+    confidence === 'high'
+      ? 'Data confidence: 🟢 High (API)'
+      : confidence === 'medium'
+        ? 'Data confidence: 🟡 Medium (mixed)'
+        : 'Data confidence: 🔴 Estimated (model)';
   const vegetationLabel = insightStatus(vegetationScore != null ? 1 - vegetationScore : null);
 
   const legacyRecommendations = [];
@@ -120,13 +153,14 @@ export default function InsightPanel({
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1, padding: 10, borderRadius: 12, background: 'rgba(34,197,94,0.12)' }}>
               <div style={{ fontSize: 10, color: '#94a3b8' }}>Livability</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#86efac' }}>{brain.scores.livability}</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: '#86efac' }}>{safeNumber(brain.scores.livability, 0)}</div>
             </div>
             <div style={{ flex: 1, padding: 10, borderRadius: 12, background: 'rgba(248,113,113,0.12)' }}>
               <div style={{ fontSize: 10, color: '#94a3b8' }}>Risk</div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: '#fca5a5' }}>{brain.scores.risk}</div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: '#fca5a5' }}>{safeNumber(brain.scores.risk, 0)}</div>
             </div>
           </div>
+          <div style={{ fontSize: 10, color: '#64748b', marginBottom: 8 }}>{confLine}</div>
           <p style={{ margin: 0, fontSize: 12, color: '#e2e8f0', lineHeight: 1.5 }}>{brain.summary}</p>
         </div>
 
@@ -143,7 +177,7 @@ export default function InsightPanel({
         <div style={{ display: 'grid', gap: 10, padding: 14, borderRadius: 18, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
           <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.2em', color: '#94a3b8' }}>Risk Summary</div>
           <div style={{ display: 'grid', gap: 10 }}>
-            <RiskCard title="Flood Risk" value={floodRisk != null ? `${Math.round(floodRisk * 100)}%` : 'N/A'} accent={riskLabel.color} label={riskLabel.label} />
+            <RiskCard title="Flood Risk" value={floodRisk != null ? `${clamp100(floodRisk * 100)}%` : 'No data'} accent={riskLabel.color} label={riskLabel.label} />
             <RiskCard title="Vegetation" value={vegetationScore != null ? `${Math.round((vegetationScore || 0) * 100)}%` : 'N/A'} accent={vegetationLabel.color} label={vegetationScore != null ? (vegetationScore > 0.35 ? 'Healthy' : 'Low') : 'Unknown'} />
             <RiskCard title="Healthcare Gap" value={healthcareGap != null ? `${healthcareGap.toFixed(1)} km` : 'N/A'} accent="#60a5fa" label={healthcareGap != null ? (healthcareGap > 3 ? 'Critical' : 'Improving') : 'Unknown'} />
           </div>

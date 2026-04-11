@@ -21,6 +21,7 @@ import {
   MAX_YEAR,
   IMPACT_MODEL,
 } from '../constants/mapConstants';
+import { deriveDataConfidence, estimateRegionalMetrics } from '../utils/urbanIntelligence';
 
 // ── Worker singleton ──
 let _impactWorker = null;
@@ -113,14 +114,31 @@ export default function useInteractions() {
       eventBus.emit(EVENTS.LOCATION_SELECTED, { lat, lng, year: y });
 
       try {
-        const { placeName, realTimeAQI, rainData, trafficJson } =
-          await DataEngine.fetchLocationData(lat, lng, signal);
+        const {
+          placeName,
+          geo,
+          realTimeAQI,
+          rainData,
+          trafficJson,
+          realtimeGeo,
+        } = await DataEngine.fetchLocationData(lat, lng, signal);
 
         if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
         const rainfall = rainData ? rainData.rain : 0;
         const rainProbability = rainData ? rainData.probability : 0;
+        const tempC = realtimeGeo?.weather?.tempC ?? null;
         lastAQIRef.current = realTimeAQI;
+
+        const dataConfidence = deriveDataConfidence({
+          hadGeocode: Boolean(placeName && placeName !== 'Unknown Location'),
+          hadAqi: Boolean(realTimeAQI && Number.isFinite(realTimeAQI.aqi)),
+          hadRain: Boolean(rainfall > 0 || rainProbability > 0),
+          hadTraffic: Boolean(trafficJson?.flowSegmentData),
+        });
+        const economicProxy = {
+          nightLights01: estimateRegionalMetrics(lat, lng).nightLights01,
+        };
 
         const yearsElapsed = y - BASE_YEAR;
         const timeFactor = yearsElapsed / (MAX_YEAR - BASE_YEAR);
@@ -177,9 +195,12 @@ export default function useInteractions() {
           useMapStore.getState().batchSet({
             impactData: {
               zone: `${placeName} (${y})`,
+              peopleAffected: impact.peopleAffected,
+              economicLossCr: impact.economicLossCr,
+              risk: impact.risk,
+              riskLabel: impact.riskLabel,
               people: impact.peopleAffected,
               loss: impact.economicLossCr,
-              risk: impact.risk,
             },
             locationPopulation: null,
             demographics: {
@@ -191,6 +212,10 @@ export default function useInteractions() {
               baseAQI: finalAQI, baseRainfall: rainfall,
               baseTraffic: currentTrafficFactor, baseFloodRisk: FloodRisk,
               worldBank: macroData, sessionId,
+              geo,
+              dataConfidence,
+              economicProxy,
+              tempC,
             },
             ...(InteractionEngine.isCurrentSession(sessionId) ? {
               locationData: {
@@ -198,6 +223,9 @@ export default function useInteractions() {
                 rainfall, impact,
                 demographics: { population: impact.population, growthRate: 1.6, tfr: 1.9, migrantsPct: 21 },
                 analysis: null, analysisLoading: true,
+                geo,
+                dataConfidence,
+                tempC,
               }
             } : {}),
           });
@@ -252,9 +280,100 @@ export default function useInteractions() {
       } catch (fatalError) {
         if (fatalError?.name === 'AbortError') return;
         if (!isMountedRef.current) return;
-        useMapStore.getState().setLocationData((prev) =>
-          prev ? { ...prev, placeName: 'Error', analysis: 'Failed to load details', analysisLoading: false } : null
-        );
+
+        const y = yearRef.current;
+        const macroData = DataEngine.getMacroData();
+        const est = estimateRegionalMetrics(lat, lng);
+        const fallbackFlood = Math.min(1, est.coastalFlood01 * 0.65 + est.ruralSparse01 * 0.15 + 0.18);
+
+        try {
+          const impact = await runImpactWorker({
+            year: y,
+            baseYear: BASE_YEAR,
+            populationBase: macroData?.population?.value,
+            aqi: IMPACT_MODEL.baseAQI,
+            rainfallMm: 2,
+            trafficCongestion: IMPACT_MODEL.baseTraffic,
+            floodRisk: fallbackFlood,
+            worldBank: macroData,
+          });
+
+          if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
+
+          startTransition(() => {
+            useMapStore.getState().batchSet({
+              impactData: {
+                zone: `Estimate (${lat.toFixed(2)}, ${lng.toFixed(2)}) (${y})`,
+                peopleAffected: impact.peopleAffected,
+                economicLossCr: impact.economicLossCr,
+                risk: impact.risk,
+                riskLabel: impact.riskLabel,
+                people: impact.peopleAffected,
+                loss: impact.economicLossCr,
+              },
+              demographics: {
+                population: impact.population,
+                growthRate: 1.6,
+                tfr: 1.9,
+                migrantsPct: 21,
+              },
+              activeLocation: {
+                lat,
+                lng,
+                placeName: 'Offline estimate',
+                baseAQI: IMPACT_MODEL.baseAQI,
+                baseRainfall: 2,
+                baseTraffic: IMPACT_MODEL.baseTraffic,
+                baseFloodRisk: fallbackFlood,
+                worldBank: macroData,
+                sessionId,
+                geo: null,
+                dataConfidence: 'estimated',
+                economicProxy: { nightLights01: est.nightLights01 },
+                tempC: null,
+              },
+              locationData: {
+                placeName: 'Offline estimate',
+                lat,
+                lng,
+                year: y,
+                finalAQI: IMPACT_MODEL.baseAQI,
+                realTimeAQI: null,
+                rainfall: 2,
+                impact,
+                demographics: {
+                  population: impact.population,
+                  growthRate: 1.6,
+                  tfr: 1.9,
+                  migrantsPct: 21,
+                },
+                analysis: 'Live APIs unavailable — showing model estimate for this coordinate.',
+                analysisLoading: false,
+                geo: null,
+                dataConfidence: 'estimated',
+                tempC: null,
+              },
+            });
+          });
+        } catch {
+          useMapStore.getState().batchSet({
+            activeLocation: {
+              lat,
+              lng,
+              placeName: 'Error',
+              sessionId,
+              dataConfidence: 'estimated',
+            },
+            locationData: {
+              placeName: 'Error',
+              lat,
+              lng,
+              year: y,
+              analysis: 'Failed to load details',
+              analysisLoading: false,
+            },
+          });
+        }
       }
     };
 

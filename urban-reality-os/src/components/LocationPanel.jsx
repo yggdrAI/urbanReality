@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { parseRiskNumeric01, safeNumber } from '../utils/urbanIntelligence';
 
 const AQI_LEVELS = [
   { max: 50, label: 'Good', color: '#22c55e' },
@@ -55,6 +56,7 @@ function Accordion({ title, icon, defaultOpen = false, children }) {
 
 function LocationPanel({ data, onClose }) {
   const { placeName, lat, lng, year, finalAQI, realTimeAQI, rainfall, impact, demographics, analysis, analysisLoading } = data;
+  const flood01 = impact?.risk != null ? parseRiskNumeric01(impact.risk, 0.3) : null;
 
   const aqiValue = finalAQI ?? realTimeAQI?.aqi;
   const aqiLevel = aqiValue != null ? getAQILevel(aqiValue) : null;
@@ -115,7 +117,17 @@ function LocationPanel({ data, onClose }) {
 
         <Accordion title="Climate" icon="🌧️" defaultOpen>
           <MetricRow label="Rainfall" value={rainfall ?? 0} unit="mm" />
-          {impact?.risk != null && <MetricRow label="Flood Risk" value={`${Math.round(impact.risk * 100)}`} unit="%" accent={impact.risk > 0.6 ? '#ef4444' : impact.risk > 0.3 ? '#f97316' : '#22c55e'} />}
+          {flood01 != null && (
+            <MetricRow
+              label="Flood Risk"
+              value={`${Math.round(flood01 * 100)}`}
+              unit="%"
+              accent={flood01 > 0.6 ? '#ef4444' : flood01 > 0.3 ? '#f97316' : '#22c55e'}
+            />
+          )}
+          {impact?.riskLabel != null && (
+            <MetricRow label="Risk band" value={String(impact.riskLabel)} unit="" accent="#94a3b8" />
+          )}
         </Accordion>
 
         <Accordion title="Demographics" icon="👥">
@@ -128,7 +140,13 @@ function LocationPanel({ data, onClose }) {
           <Accordion title="Impact Model" icon="📊">
             <MetricRow label="Year" value={year} />
             {impact.peopleAffected != null && <MetricRow label="People at Risk" value={formatPop(impact.peopleAffected)} accent="#f97316" />}
-            {impact.economicLossCr != null && <MetricRow label="Economic Loss" value={`₹${impact.economicLossCr.toFixed(0)} Cr`} accent="#ef4444" />}
+            {(impact.economicLossCr != null || impact.economicLoss != null) && (
+              <MetricRow
+                label="Economic Loss"
+                value={`₹${safeNumber(impact.economicLossCr ?? impact.economicLoss, 0).toFixed(0)} Cr`}
+                accent="#ef4444"
+              />
+            )}
           </Accordion>
         )}
 
