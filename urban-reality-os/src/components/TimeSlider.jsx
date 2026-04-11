@@ -60,7 +60,7 @@ export default function TimeSlider() {
 
   const monoVal = {
     fontFamily: "'DM Mono', monospace",
-    fontSize: '24px',
+    fontSize: '18px',
     fontWeight: 600,
     color: '#f8fafc',
     letterSpacing: '-0.01em',
@@ -84,7 +84,7 @@ export default function TimeSlider() {
         border: '1px solid rgba(96, 165, 250, 0.12)',
         borderRadius: '14px',
         overflow: 'hidden',
-        width: '100%', minWidth: '340px', maxWidth: '400px',
+        width: '100%', minWidth: '300px', maxWidth: '360px',
         backdropFilter: 'blur(28px)',
         WebkitBackdropFilter: 'blur(28px)',
         boxSizing: 'border-box',
@@ -94,7 +94,7 @@ export default function TimeSlider() {
         <div style={{
           background: 'rgba(37, 99, 235, 0.1)',
           borderBottom: '1px solid rgba(96, 165, 250, 0.08)',
-          padding: '6px 12px',
+          padding: '6px 10px',
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
@@ -105,11 +105,11 @@ export default function TimeSlider() {
           </span>
         </div>
 
-        <div style={{ padding: '10px 12px' }}>
+        <div style={{ padding: '8px 10px' }}>
 
           {/* Simulation Year */}
           <div style={{ marginBottom: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '7px' }}>
               <span style={sectionLabel}>Simulation Year</span>
               <span style={monoVal}>{year}</span>
             </div>
@@ -140,7 +140,7 @@ export default function TimeSlider() {
 
           {/* Sky Time */}
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '7px' }}>
               <span style={sectionLabel}>Sky Time</span>
               <span style={{ ...monoVal, color: '#c7d2fe' }}>{skyLabel}</span>
             </div>
