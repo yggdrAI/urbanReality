@@ -1,0 +1,62 @@
+Date : 2026-04-10 23:34:23
+Directory : f:\urbanReality
+Total : 21 files,  2176 codes, 1 comments, 368 blanks, all 2545 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| JavaScript     |         14 |      2,040 |          4 |        346 |      2,390 |
+| PostCSS        |          1 |         71 |          0 |         11 |         82 |
+| JavaScript JSX |          6 |         65 |         -3 |         11 |         73 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++--------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                           | files      | code       | comment    | blank      | total      |
++--------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                              |         21 |      2,176 |          1 |        368 |      2,545 |
+| urban-reality-os                                                               |         21 |      2,176 |          1 |        368 |      2,545 |
+| urban-reality-os\src                                                           |         21 |      2,176 |          1 |        368 |      2,545 |
+| urban-reality-os\src\components                                                |          4 |        198 |          1 |         26 |        225 |
+| urban-reality-os\src\components (Files)                                        |          3 |        179 |          1 |         22 |        202 |
+| urban-reality-os\src\components\intro                                          |          1 |         19 |          0 |          4 |         23 |
+| urban-reality-os\src\core                                                      |          5 |        467 |          2 |         80 |        549 |
+| urban-reality-os\src\core\building                                             |          5 |        467 |          2 |         80 |        549 |
+| urban-reality-os\src\engines                                                   |          4 |      1,241 |          2 |        222 |      1,465 |
+| urban-reality-os\src\hooks                                                     |          1 |         49 |          0 |          3 |         52 |
+| urban-reality-os\src\layers                                                    |          3 |        282 |          0 |         41 |        323 |
+| urban-reality-os\src\store                                                     |          1 |          1 |          0 |          0 |          1 |
+| urban-reality-os\src\store\slices                                              |          1 |          1 |          0 |          0 |          1 |
+| urban-reality-os\src\ui                                                        |          3 |        -62 |         -4 |         -4 |        -70 |
+| urban-reality-os\src\ui\build                                                  |          2 |        -81 |         -4 |         -4 |        -89 |
+| urban-reality-os\src\ui\controls                                               |          1 |         19 |          0 |          0 |         19 |
++--------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++--------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                                       | language       | code       | comment    | blank      | total      |
++--------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| f:\urbanReality\urban-reality-os\src\components\MapView.jsx                    | JavaScript JSX |          3 |          0 |          1 |          4 |
+| f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.jsx        | JavaScript JSX |        105 |          1 |         10 |        116 |
+| f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.module.css | PostCSS        |         71 |          0 |         11 |         82 |
+| f:\urbanReality\urban-reality-os\src\components\intro\IntroScene.jsx           | JavaScript JSX |         19 |          0 |          4 |         23 |
+| f:\urbanReality\urban-reality-os\src\core\building\AlignEngine.js              | JavaScript     |         52 |          0 |         10 |         62 |
+| f:\urbanReality\urban-reality-os\src\core\building\BuildingManager.js          | JavaScript     |         22 |          0 |          4 |         26 |
+| f:\urbanReality\urban-reality-os\src\core\building\CityPlannerAI.js            | JavaScript     |        155 |          0 |         26 |        181 |
+| f:\urbanReality\urban-reality-os\src\core\building\PlacementEngine.js          | JavaScript     |        185 |          2 |         27 |        214 |
+| f:\urbanReality\urban-reality-os\src\core\building\SnapEngine.js               | JavaScript     |         53 |          0 |         13 |         66 |
+| f:\urbanReality\urban-reality-os\src\engines\AIAssistant.js                    | JavaScript     |        109 |          0 |         12 |        121 |
+| f:\urbanReality\urban-reality-os\src\engines\DrainageEngine.js                 | JavaScript     |        443 |          0 |         86 |        529 |
+| f:\urbanReality\urban-reality-os\src\engines\LayerEngine.js                    | JavaScript     |          7 |          0 |          1 |          8 |
+| f:\urbanReality\urban-reality-os\src\engines\TrafficSimulationEngine.js        | JavaScript     |        682 |          2 |        123 |        807 |
+| f:\urbanReality\urban-reality-os\src\hooks\useUrbanIntelligence.js             | JavaScript     |         49 |          0 |          3 |         52 |
+| f:\urbanReality\urban-reality-os\src\layers\BuildLayerPlugin.js                | JavaScript     |         69 |          0 |          9 |         78 |
+| f:\urbanReality\urban-reality-os\src\layers\DrainageLayerPlugin.js             | JavaScript     |        108 |          0 |         20 |        128 |
+| f:\urbanReality\urban-reality-os\src\layers\TrafficLayerPlugin.js              | JavaScript     |        105 |          0 |         12 |        117 |
+| f:\urbanReality\urban-reality-os\src\store\slices\mapSlice.js                  | JavaScript     |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\src\ui\build\BuildPanel.jsx                   | JavaScript JSX |          8 |         -2 |          1 |          7 |
+| f:\urbanReality\urban-reality-os\src\ui\build\PlacementPreview.jsx             | JavaScript JSX |        -89 |         -2 |         -5 |        -96 |
+| f:\urbanReality\urban-reality-os\src\ui\controls\LayerSwitcher.jsx             | JavaScript JSX |         19 |          0 |          0 |         19 |
+| Total                                                                          |                |      2,176 |          1 |        368 |      2,545 |
++--------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+

@@ -1,0 +1,23 @@
+"filename", "language", "JavaScript JSX", "PostCSS", "JavaScript", "comment", "blank", "total"
+"f:\urbanReality\urban-reality-os\src\components\MapView.jsx", "JavaScript JSX", 3, 0, 0, 0, 1, 4
+"f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.jsx", "JavaScript JSX", 105, 0, 0, 1, 10, 116
+"f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.module.css", "PostCSS", 0, 71, 0, 0, 11, 82
+"f:\urbanReality\urban-reality-os\src\components\intro\IntroScene.jsx", "JavaScript JSX", 19, 0, 0, 0, 4, 23
+"f:\urbanReality\urban-reality-os\src\core\building\AlignEngine.js", "JavaScript", 0, 0, 52, 0, 10, 62
+"f:\urbanReality\urban-reality-os\src\core\building\BuildingManager.js", "JavaScript", 0, 0, 22, 0, 4, 26
+"f:\urbanReality\urban-reality-os\src\core\building\CityPlannerAI.js", "JavaScript", 0, 0, 155, 0, 26, 181
+"f:\urbanReality\urban-reality-os\src\core\building\PlacementEngine.js", "JavaScript", 0, 0, 185, 2, 27, 214
+"f:\urbanReality\urban-reality-os\src\core\building\SnapEngine.js", "JavaScript", 0, 0, 53, 0, 13, 66
+"f:\urbanReality\urban-reality-os\src\engines\AIAssistant.js", "JavaScript", 0, 0, 109, 0, 12, 121
+"f:\urbanReality\urban-reality-os\src\engines\DrainageEngine.js", "JavaScript", 0, 0, 443, 0, 86, 529
+"f:\urbanReality\urban-reality-os\src\engines\LayerEngine.js", "JavaScript", 0, 0, 7, 0, 1, 8
+"f:\urbanReality\urban-reality-os\src\engines\TrafficSimulationEngine.js", "JavaScript", 0, 0, 682, 2, 123, 807
+"f:\urbanReality\urban-reality-os\src\hooks\useUrbanIntelligence.js", "JavaScript", 0, 0, 49, 0, 3, 52
+"f:\urbanReality\urban-reality-os\src\layers\BuildLayerPlugin.js", "JavaScript", 0, 0, 69, 0, 9, 78
+"f:\urbanReality\urban-reality-os\src\layers\DrainageLayerPlugin.js", "JavaScript", 0, 0, 108, 0, 20, 128
+"f:\urbanReality\urban-reality-os\src\layers\TrafficLayerPlugin.js", "JavaScript", 0, 0, 105, 0, 12, 117
+"f:\urbanReality\urban-reality-os\src\store\slices\mapSlice.js", "JavaScript", 0, 0, 1, 0, 0, 1
+"f:\urbanReality\urban-reality-os\src\ui\build\BuildPanel.jsx", "JavaScript JSX", 8, 0, 0, -2, 1, 7
+"f:\urbanReality\urban-reality-os\src\ui\build\PlacementPreview.jsx", "JavaScript JSX", -89, 0, 0, -2, -5, -96
+"f:\urbanReality\urban-reality-os\src\ui\controls\LayerSwitcher.jsx", "JavaScript JSX", 19, 0, 0, 0, 0, 19
+"Total", "-", 65, 71, 2040, 1, 368, 2545

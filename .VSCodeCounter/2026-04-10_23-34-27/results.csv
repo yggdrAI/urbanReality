@@ -1,0 +1,269 @@
+"filename", "language", "JavaScript", "Markdown", "JavaScript JSX", "JSON", "HTML", "PostCSS", "XML", "comment", "blank", "total"
+"f:\urbanReality\package-lock.json", "JSON", 0, 0, 0, 1957, 0, 0, 0, 0, 1, 1958
+"f:\urbanReality\package.json", "JSON", 0, 0, 0, 20, 0, 0, 0, 0, 1, 21
+"f:\urbanReality\tailwind.config.js", "JavaScript", 5, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\details.md", "Markdown", 0, 62, 0, 0, 0, 0, 0, 0, 6, 68
+"f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\diff-details.md", "Markdown", 0, 9, 0, 0, 0, 0, 0, 0, 6, 15
+"f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\diff.md", "Markdown", 0, 12, 0, 0, 0, 0, 0, 0, 7, 19
+"f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\results.json", "JSON", 0, 0, 0, 1, 0, 0, 0, 0, 0, 1
+"f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\results.md", "Markdown", 0, 40, 0, 0, 0, 0, 0, 0, 7, 47
+"f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\design.md", "Markdown", 0, 547, 0, 0, 0, 0, 0, 0, 174, 721
+"f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\requirements.md", "Markdown", 0, 114, 0, 0, 0, 0, 0, 0, 56, 170
+"f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\tasks.md", "Markdown", 0, 133, 0, 0, 0, 0, 0, 0, 32, 165
+"f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\design.md", "Markdown", 0, 572, 0, 0, 0, 0, 0, 0, 166, 738
+"f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\requirements.md", "Markdown", 0, 124, 0, 0, 0, 0, 0, 0, 56, 180
+"f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\tasks.md", "Markdown", 0, 237, 0, 0, 0, 0, 0, 0, 40, 277
+"f:\urbanReality\urban-reality-os\.vite\deps\@react-oauth_google.js", "JavaScript", 253, 0, 0, 0, 0, 0, 0, 2, 2, 257
+"f:\urbanReality\urban-reality-os\.vite\deps\_metadata.json", "JSON", 0, 0, 0, 31, 0, 0, 0, 0, 0, 31
+"f:\urbanReality\urban-reality-os\.vite\deps\chunk-ANYMWHWL.js", "JavaScript", 1005, 0, 0, 0, 0, 0, 0, 20, 4, 1029
+"f:\urbanReality\urban-reality-os\.vite\deps\package.json", "JSON", 0, 0, 0, 3, 0, 0, 0, 0, 1, 4
+"f:\urbanReality\urban-reality-os\.vite\deps\react-dom_client.js", "JavaScript", 20432, 0, 0, 0, 0, 0, 0, 42, 7, 20481
+"f:\urbanReality\urban-reality-os\.vite\deps\react.js", "JavaScript", 4, 0, 0, 0, 0, 0, 0, 1, 1, 6
+"f:\urbanReality\urban-reality-os\ARCHITECTURE_REFERENCE.md", "Markdown", 0, 641, 0, 0, 0, 0, 0, 0, 14, 655
+"f:\urbanReality\urban-reality-os\INTEGRATION_SUMMARY.md", "Markdown", 0, 241, 0, 0, 0, 0, 0, 0, 56, 297
+"f:\urbanReality\urban-reality-os\QUICKSTART.md", "Markdown", 0, 216, 0, 0, 0, 0, 0, 0, 68, 284
+"f:\urbanReality\urban-reality-os\README.md", "Markdown", 0, 27, 0, 0, 0, 0, 0, 0, 17, 44
+"f:\urbanReality\urban-reality-os\URBAN_INTELLIGENCE_INTEGRATION.md", "Markdown", 0, 507, 0, 0, 0, 0, 0, 0, 100, 607
+"f:\urbanReality\urban-reality-os\backend\README.md", "Markdown", 0, 20, 0, 0, 0, 0, 0, 0, 12, 32
+"f:\urbanReality\urban-reality-os\backend\check-user.js", "JavaScript", 26, 0, 0, 0, 0, 0, 0, 0, 7, 33
+"f:\urbanReality\urban-reality-os\backend\config\db.js", "JavaScript", 15, 0, 0, 0, 0, 0, 0, 0, 3, 18
+"f:\urbanReality\urban-reality-os\backend\middleware\authMiddleware.js", "JavaScript", 16, 0, 0, 0, 0, 0, 0, 0, 3, 19
+"f:\urbanReality\urban-reality-os\backend\models\User.js", "JavaScript", 25, 0, 0, 0, 0, 0, 0, 0, 3, 28
+"f:\urbanReality\urban-reality-os\backend\package-lock.json", "JSON", 0, 0, 0, 2642, 0, 0, 0, 0, 1, 2643
+"f:\urbanReality\urban-reality-os\backend\package.json", "JSON", 0, 0, 0, 27, 0, 0, 0, 0, 1, 28
+"f:\urbanReality\urban-reality-os\backend\reset-password.js", "JavaScript", 28, 0, 0, 0, 0, 0, 0, 0, 8, 36
+"f:\urbanReality\urban-reality-os\backend\routes\authRoutes.js", "JavaScript", 130, 0, 0, 0, 0, 0, 0, 13, 36, 179
+"f:\urbanReality\urban-reality-os\backend\routes\userRoutes.js", "JavaScript", 83, 0, 0, 0, 0, 0, 0, 4, 11, 98
+"f:\urbanReality\urban-reality-os\backend\server.js", "JavaScript", 68, 0, 0, 0, 0, 0, 0, 2, 15, 85
+"f:\urbanReality\urban-reality-os\backend\utils\email.js", "JavaScript", 20, 0, 0, 0, 0, 0, 0, 0, 3, 23
+"f:\urbanReality\urban-reality-os\backend\utils\otp.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 0, 2
+"f:\urbanReality\urban-reality-os\eslint.config.js", "JavaScript", 28, 0, 0, 0, 0, 0, 0, 0, 2, 30
+"f:\urbanReality\urban-reality-os\index.html", "HTML", 0, 0, 0, 0, 26, 0, 0, 2, 4, 32
+"f:\urbanReality\urban-reality-os\integrationTest-builder.js", "JavaScript", 274, 0, 0, 0, 0, 0, 0, 36, 50, 360
+"f:\urbanReality\urban-reality-os\integrationTest.js", "JavaScript", 187, 0, 0, 0, 0, 0, 0, 38, 30, 255
+"f:\urbanReality\urban-reality-os\package-lock.json", "JSON", 0, 0, 0, 4517, 0, 0, 0, 0, 1, 4518
+"f:\urbanReality\urban-reality-os\package.json", "JSON", 0, 0, 0, 38, 0, 0, 0, 0, 1, 39
+"f:\urbanReality\urban-reality-os\public\data\aqi.json", "JSON", 0, 0, 0, 29, 0, 0, 0, 0, 1, 30
+"f:\urbanReality\urban-reality-os\public\data\demographics.json", "JSON", 0, 0, 0, 5, 0, 0, 0, 0, 1, 6
+"f:\urbanReality\urban-reality-os\public\data\facilities.json", "JSON", 0, 0, 0, 179, 0, 0, 0, 0, 0, 179
+"f:\urbanReality\urban-reality-os\public\data\flood.json", "JSON", 0, 0, 0, 21, 0, 0, 0, 0, 1, 22
+"f:\urbanReality\urban-reality-os\public\data\traffic.json", "JSON", 0, 0, 0, 29, 0, 0, 0, 0, 1, 30
+"f:\urbanReality\urban-reality-os\public\logo.svg", "XML", 0, 0, 0, 0, 0, 0, 28858, 0, 0, 28858
+"f:\urbanReality\urban-reality-os\public\test-login.html", "HTML", 0, 0, 0, 0, 61, 0, 0, 0, 6, 67
+"f:\urbanReality\urban-reality-os\public\vite.svg", "XML", 0, 0, 0, 0, 0, 0, 1, 0, 0, 1
+"f:\urbanReality\urban-reality-os\server\config\passport.js", "JavaScript", 39, 0, 0, 0, 0, 0, 0, 0, 6, 45
+"f:\urbanReality\urban-reality-os\server\controllers\authController.js", "JavaScript", 170, 0, 0, 0, 0, 0, 0, 0, 37, 207
+"f:\urbanReality\urban-reality-os\server\index.js", "JavaScript", 52, 0, 0, 0, 0, 0, 0, 5, 13, 70
+"f:\urbanReality\urban-reality-os\server\middleware\auth.js", "JavaScript", 15, 0, 0, 0, 0, 0, 0, 0, 4, 19
+"f:\urbanReality\urban-reality-os\server\middleware\authorize.js", "JavaScript", 8, 0, 0, 0, 0, 0, 0, 0, 1, 9
+"f:\urbanReality\urban-reality-os\server\models\AuditLog.js", "JavaScript", 9, 0, 0, 0, 0, 0, 0, 0, 3, 12
+"f:\urbanReality\urban-reality-os\server\models\User.js", "JavaScript", 20, 0, 0, 0, 0, 0, 0, 0, 3, 23
+"f:\urbanReality\urban-reality-os\server\package-lock.json", "JSON", 0, 0, 0, 1163, 0, 0, 0, 0, 1, 1164
+"f:\urbanReality\urban-reality-os\server\package.json", "JSON", 0, 0, 0, 26, 0, 0, 0, 0, 1, 27
+"f:\urbanReality\urban-reality-os\server\routes\auth.js", "JavaScript", 79, 0, 0, 0, 0, 0, 0, 3, 18, 100
+"f:\urbanReality\urban-reality-os\server\routes\authRoutes.js", "JavaScript", 62, 0, 0, 0, 0, 0, 0, 3, 9, 74
+"f:\urbanReality\urban-reality-os\server\routes\gemini.js", "JavaScript", 55, 0, 0, 0, 0, 0, 0, 0, 12, 67
+"f:\urbanReality\urban-reality-os\server\utils\audit.js", "JavaScript", 8, 0, 0, 0, 0, 0, 0, 0, 2, 10
+"f:\urbanReality\urban-reality-os\server\utils\email.js", "JavaScript", 20, 0, 0, 0, 0, 0, 0, 0, 4, 24
+"f:\urbanReality\urban-reality-os\server\utils\hash.js", "JavaScript", 8, 0, 0, 0, 0, 0, 0, 0, 3, 11
+"f:\urbanReality\urban-reality-os\server\utils\otp.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 1, 3
+"f:\urbanReality\urban-reality-os\server\utils\tokens.js", "JavaScript", 23, 0, 0, 0, 0, 0, 0, 0, 6, 29
+"f:\urbanReality\urban-reality-os\src\App.jsx", "JavaScript JSX", 0, 0, 4, 0, 0, 0, 0, 0, 2, 6
+"f:\urbanReality\urban-reality-os\src\animations\motion.js", "JavaScript", 4, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"f:\urbanReality\urban-reality-os\src\components\AuthModal.jsx", "JavaScript JSX", 0, 0, 447, 0, 0, 0, 0, 2, 32, 481
+"f:\urbanReality\urban-reality-os\src\components\BottomLayers.jsx", "JavaScript JSX", 0, 0, 120, 0, 0, 0, 0, 4, 8, 132
+"f:\urbanReality\urban-reality-os\src\components\BuilderUI.jsx", "JavaScript JSX", 0, 0, 190, 0, 0, 0, 0, 12, 26, 228
+"f:\urbanReality\urban-reality-os\src\components\BuilderUI.module.css", "PostCSS", 0, 0, 0, 0, 0, 306, 0, 1, 55, 362
+"f:\urbanReality\urban-reality-os\src\components\CitySuggestions.jsx", "JavaScript JSX", 0, 0, 118, 0, 0, 0, 0, 11, 12, 141
+"f:\urbanReality\urban-reality-os\src\components\CommandBar.jsx", "JavaScript JSX", 0, 0, 114, 0, 0, 0, 0, 1, 12, 127
+"f:\urbanReality\urban-reality-os\src\components\ContextEngine.jsx", "JavaScript JSX", 0, 0, 58, 0, 0, 0, 0, 1, 5, 64
+"f:\urbanReality\urban-reality-os\src\components\ControlDock.jsx", "JavaScript JSX", 0, 0, 148, 0, 0, 0, 0, 4, 10, 162
+"f:\urbanReality\urban-reality-os\src\components\CoordinateDisplay.jsx", "JavaScript JSX", 0, 0, 61, 0, 0, 0, 0, 2, 10, 73
+"f:\urbanReality\urban-reality-os\src\components\DebugPanel.jsx", "JavaScript JSX", 0, 0, 448, 0, 0, 0, 0, 14, 36, 498
+"f:\urbanReality\urban-reality-os\src\components\Drawer.jsx", "JavaScript JSX", 0, 0, 218, 0, 0, 0, 0, 2, 17, 237
+"f:\urbanReality\urban-reality-os\src\components\EconomicImpact.jsx", "JavaScript JSX", 0, 0, 56, 0, 0, 0, 0, 4, 9, 69
+"f:\urbanReality\urban-reality-os\src\components\EconomicPanel.jsx", "JavaScript JSX", 0, 0, 84, 0, 0, 0, 0, 3, 7, 94
+"f:\urbanReality\urban-reality-os\src\components\FacilityListPanel.jsx", "JavaScript JSX", 0, 0, 219, 0, 0, 0, 0, 2, 18, 239
+"f:\urbanReality\urban-reality-os\src\components\FacilityStatsPanel.jsx", "JavaScript JSX", 0, 0, 110, 0, 0, 0, 0, 4, 17, 131
+"f:\urbanReality\urban-reality-os\src\components\InfoCard.jsx", "JavaScript JSX", 0, 0, 26, 0, 0, 0, 0, 0, 3, 29
+"f:\urbanReality\urban-reality-os\src\components\InfoPanel.jsx", "JavaScript JSX", 0, 0, 57, 0, 0, 0, 0, 5, 9, 71
+"f:\urbanReality\urban-reality-os\src\components\InsightPanel.jsx", "JavaScript JSX", 0, 0, 184, 0, 0, 0, 0, 0, 19, 203
+"f:\urbanReality\urban-reality-os\src\components\InsightsPanel.jsx", "JavaScript JSX", 0, 0, 181, 0, 0, 0, 0, 11, 24, 216
+"f:\urbanReality\urban-reality-os\src\components\InsightsPanel.module.css", "PostCSS", 0, 0, 0, 0, 0, 378, 0, 2, 62, 442
+"f:\urbanReality\urban-reality-os\src\components\LayerToggle.jsx", "JavaScript JSX", 0, 0, 215, 0, 0, 0, 0, 3, 10, 228
+"f:\urbanReality\urban-reality-os\src\components\LocationPanel.jsx", "JavaScript JSX", 0, 0, 137, 0, 0, 0, 0, 4, 17, 158
+"f:\urbanReality\urban-reality-os\src\components\LocationPopup.jsx", "JavaScript JSX", 0, 0, 182, 0, 0, 0, 0, 9, 24, 215
+"f:\urbanReality\urban-reality-os\src\components\MapMenu.jsx", "JavaScript JSX", 0, 0, 207, 0, 0, 0, 0, 3, 12, 222
+"f:\urbanReality\urban-reality-os\src\components\MapView.jsx", "JavaScript JSX", 0, 0, 1363, 0, 0, 0, 0, 73, 96, 1532
+"f:\urbanReality\urban-reality-os\src\components\MetricBar.jsx", "JavaScript JSX", 0, 0, 16, 0, 0, 0, 0, 0, 4, 20
+"f:\urbanReality\urban-reality-os\src\components\MetrixHover.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 1, 1
+"f:\urbanReality\urban-reality-os\src\components\NasaEventPanel.jsx", "JavaScript JSX", 0, 0, 105, 0, 0, 0, 0, 10, 14, 129
+"f:\urbanReality\urban-reality-os\src\components\NasaFilterBar.jsx", "JavaScript JSX", 0, 0, 112, 0, 0, 0, 0, 15, 8, 135
+"f:\urbanReality\urban-reality-os\src\components\PredictionViewer.jsx", "JavaScript JSX", 0, 0, 225, 0, 0, 0, 0, 18, 23, 266
+"f:\urbanReality\urban-reality-os\src\components\PredictionViewer.module.css", "PostCSS", 0, 0, 0, 0, 0, 319, 0, 2, 57, 378
+"f:\urbanReality\urban-reality-os\src\components\ResponsiveLocationPanel.jsx", "JavaScript JSX", 0, 0, 52, 0, 0, 0, 0, 7, 9, 68
+"f:\urbanReality\urban-reality-os\src\components\SearchBar.jsx", "JavaScript JSX", 0, 0, 307, 0, 0, 0, 0, 12, 26, 345
+"f:\urbanReality\urban-reality-os\src\components\SearchPanel.jsx", "JavaScript JSX", 0, 0, 44, 0, 0, 0, 0, 0, 4, 48
+"f:\urbanReality\urban-reality-os\src\components\TerrainPanel.jsx", "JavaScript JSX", 0, 0, 139, 0, 0, 0, 0, 5, 9, 153
+"f:\urbanReality\urban-reality-os\src\components\TimeSlider.jsx", "JavaScript JSX", 0, 0, 99, 0, 0, 0, 0, 1, 10, 110
+"f:\urbanReality\urban-reality-os\src\components\TimelineBar.jsx", "JavaScript JSX", 0, 0, 71, 0, 0, 0, 0, 5, 13, 89
+"f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.jsx", "JavaScript JSX", 0, 0, 338, 0, 0, 0, 0, 39, 36, 413
+"f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.module.css", "PostCSS", 0, 0, 0, 0, 0, 279, 0, 29, 49, 357
+"f:\urbanReality\urban-reality-os\src\components\intro\CityBuildAnimation.jsx", "JavaScript JSX", 0, 0, 459, 0, 0, 0, 0, 49, 87, 595
+"f:\urbanReality\urban-reality-os\src\components\intro\IntroOverlay.jsx", "JavaScript JSX", 0, 0, 26, 0, 0, 0, 0, 0, 2, 28
+"f:\urbanReality\urban-reality-os\src\components\intro\IntroScene.jsx", "JavaScript JSX", 0, 0, 304, 0, 0, 0, 0, 69, 71, 444
+"f:\urbanReality\urban-reality-os\src\components\intro\LogoAnimation.jsx", "JavaScript JSX", 0, 0, 57, 0, 0, 0, 0, 0, 4, 61
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\CameraDirector.js", "JavaScript", 31, 0, 0, 0, 0, 0, 0, 11, 9, 51
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\RenderPipeline.js", "JavaScript", 53, 0, 0, 0, 0, 0, 0, 24, 17, 94
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\Timeline.js", "JavaScript", 31, 0, 0, 0, 0, 0, 0, 14, 8, 53
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\WorldBuilder.js", "JavaScript", 70, 0, 0, 0, 0, 0, 0, 18, 15, 103
+"f:\urbanReality\urban-reality-os\src\components\layers\LayerBar.jsx", "JavaScript JSX", 0, 0, 121, 0, 0, 0, 0, 3, 7, 131
+"f:\urbanReality\urban-reality-os\src\components\layers\LayerCard.jsx", "JavaScript JSX", 0, 0, 146, 0, 0, 0, 0, 9, 8, 163
+"f:\urbanReality\urban-reality-os\src\components\layers\LayerEngineService.js", "JavaScript", 84, 0, 0, 0, 0, 0, 0, 16, 16, 116
+"f:\urbanReality\urban-reality-os\src\components\layers\LayerEngineUI.jsx", "JavaScript JSX", 0, 0, 13, 0, 0, 0, 0, 3, 3, 19
+"f:\urbanReality\urban-reality-os\src\components\layers\LayerPanel.jsx", "JavaScript JSX", 0, 0, 150, 0, 0, 0, 0, 4, 16, 170
+"f:\urbanReality\urban-reality-os\src\components\layers\LayerToggleGrid.jsx", "JavaScript JSX", 0, 0, 128, 0, 0, 0, 0, 5, 4, 137
+"f:\urbanReality\urban-reality-os\src\components\terrain\ElevationLayer.jsx", "JavaScript JSX", 0, 0, 133, 0, 0, 0, 0, 3, 10, 146
+"f:\urbanReality\urban-reality-os\src\components\terrain\FloodSimulationLayer.jsx", "JavaScript JSX", 0, 0, 140, 0, 0, 0, 0, 4, 16, 160
+"f:\urbanReality\urban-reality-os\src\components\terrain\GreenCoverLayer.jsx", "JavaScript JSX", 0, 0, 138, 0, 0, 0, 0, 0, 15, 153
+"f:\urbanReality\urban-reality-os\src\components\terrain\HeatLayer.jsx", "JavaScript JSX", 0, 0, 132, 0, 0, 0, 0, 0, 13, 145
+"f:\urbanReality\urban-reality-os\src\components\terrain\RoadPlannerLayer.jsx", "JavaScript JSX", 0, 0, 229, 0, 0, 0, 0, 0, 24, 253
+"f:\urbanReality\urban-reality-os\src\components\terrain\SuitabilityLayer.jsx", "JavaScript JSX", 0, 0, 131, 0, 0, 0, 0, 0, 13, 144
+"f:\urbanReality\urban-reality-os\src\components\terrain\TerrainController.jsx", "JavaScript JSX", 0, 0, 184, 0, 0, 0, 0, 2, 17, 203
+"f:\urbanReality\urban-reality-os\src\components\terrain\TerrainLayer.jsx", "JavaScript JSX", 0, 0, 231, 0, 0, 0, 0, 3, 13, 247
+"f:\urbanReality\urban-reality-os\src\components\ui\SplashScreen.jsx", "JavaScript JSX", 0, 0, 72, 0, 0, 0, 0, 0, 6, 78
+"f:\urbanReality\urban-reality-os\src\config\performance.js", "JavaScript", 86, 0, 0, 0, 0, 0, 0, 14, 12, 112
+"f:\urbanReality\urban-reality-os\src\constants\mapConstants.js", "JavaScript", 84, 0, 0, 0, 0, 0, 0, 3, 13, 100
+"f:\urbanReality\urban-reality-os\src\context\AuthContext.jsx", "JavaScript JSX", 0, 0, 78, 0, 0, 0, 0, 0, 13, 91
+"f:\urbanReality\urban-reality-os\src\core\CacheEngine.js", "JavaScript", 295, 0, 0, 0, 0, 0, 0, 70, 42, 407
+"f:\urbanReality\urban-reality-os\src\core\EngineCore.js", "JavaScript", 45, 0, 0, 0, 0, 0, 0, 0, 5, 50
+"f:\urbanReality\urban-reality-os\src\core\EventBus.js", "JavaScript", 289, 0, 0, 0, 0, 0, 0, 35, 35, 359
+"f:\urbanReality\urban-reality-os\src\core\FrameController.js", "JavaScript", 300, 0, 0, 0, 0, 0, 0, 47, 58, 405
+"f:\urbanReality\urban-reality-os\src\core\Logger.js", "JavaScript", 189, 0, 0, 0, 0, 0, 0, 9, 39, 237
+"f:\urbanReality\urban-reality-os\src\core\PerformanceManager.js", "JavaScript", 161, 0, 0, 0, 0, 0, 0, 0, 25, 186
+"f:\urbanReality\urban-reality-os\src\core\building\AlignEngine.js", "JavaScript", 52, 0, 0, 0, 0, 0, 0, 0, 10, 62
+"f:\urbanReality\urban-reality-os\src\core\building\BudgetSystem.js", "JavaScript", 45, 0, 0, 0, 0, 0, 0, 0, 10, 55
+"f:\urbanReality\urban-reality-os\src\core\building\BuildingManager.js", "JavaScript", 508, 0, 0, 0, 0, 0, 0, 6, 75, 589
+"f:\urbanReality\urban-reality-os\src\core\building\BuildingRegistry.js", "JavaScript", 88, 0, 0, 0, 0, 0, 0, 0, 5, 93
+"f:\urbanReality\urban-reality-os\src\core\building\CityPlannerAI.js", "JavaScript", 155, 0, 0, 0, 0, 0, 0, 0, 26, 181
+"f:\urbanReality\urban-reality-os\src\core\building\ImpactSystem.js", "JavaScript", 45, 0, 0, 0, 0, 0, 0, 0, 7, 52
+"f:\urbanReality\urban-reality-os\src\core\building\PlacementEngine.js", "JavaScript", 1017, 0, 0, 0, 0, 0, 0, 6, 149, 1172
+"f:\urbanReality\urban-reality-os\src\core\building\SnapEngine.js", "JavaScript", 53, 0, 0, 0, 0, 0, 0, 0, 13, 66
+"f:\urbanReality\urban-reality-os\src\engines\AIAssistant.js", "JavaScript", 638, 0, 0, 0, 0, 0, 0, 188, 96, 922
+"f:\urbanReality\urban-reality-os\src\engines\BuildEngine.js", "JavaScript", 710, 0, 0, 0, 0, 0, 0, 197, 150, 1057
+"f:\urbanReality\urban-reality-os\src\engines\CityBrain.js", "JavaScript", 484, 0, 0, 0, 0, 0, 0, 121, 86, 691
+"f:\urbanReality\urban-reality-os\src\engines\DataEngine.js", "JavaScript", 1086, 0, 0, 0, 0, 0, 0, 277, 207, 1570
+"f:\urbanReality\urban-reality-os\src\engines\DisasterEngine.js", "JavaScript", 111, 0, 0, 0, 0, 0, 0, 36, 26, 173
+"f:\urbanReality\urban-reality-os\src\engines\DrainageEngine.js", "JavaScript", 443, 0, 0, 0, 0, 0, 0, 0, 86, 529
+"f:\urbanReality\urban-reality-os\src\engines\FacilityEngine.js", "JavaScript", 443, 0, 0, 0, 0, 0, 0, 51, 78, 572
+"f:\urbanReality\urban-reality-os\src\engines\ImpactEngine.js", "JavaScript", 44, 0, 0, 0, 0, 0, 0, 23, 10, 77
+"f:\urbanReality\urban-reality-os\src\engines\InteractionEngine.js", "JavaScript", 496, 0, 0, 0, 0, 0, 0, 167, 123, 786
+"f:\urbanReality\urban-reality-os\src\engines\LayerEngine.js", "JavaScript", 470, 0, 0, 0, 0, 0, 0, 96, 79, 645
+"f:\urbanReality\urban-reality-os\src\engines\MapEngine.js", "JavaScript", 723, 0, 0, 0, 0, 0, 0, 140, 98, 961
+"f:\urbanReality\urban-reality-os\src\engines\NasaEngine.js", "JavaScript", 191, 0, 0, 0, 0, 0, 0, 12, 36, 239
+"f:\urbanReality\urban-reality-os\src\engines\PlanningEngine.js", "JavaScript", 351, 0, 0, 0, 0, 0, 0, 150, 76, 577
+"f:\urbanReality\urban-reality-os\src\engines\PredictionEngine.js", "JavaScript", 65, 0, 0, 0, 0, 0, 0, 21, 15, 101
+"f:\urbanReality\urban-reality-os\src\engines\SatelliteEngine.js", "JavaScript", 529, 0, 0, 0, 0, 0, 0, 178, 116, 823
+"f:\urbanReality\urban-reality-os\src\engines\SimulationEngine.js", "JavaScript", 363, 0, 0, 0, 0, 0, 0, 121, 81, 565
+"f:\urbanReality\urban-reality-os\src\engines\SkyAtmosphereRenderer.js", "JavaScript", 357, 0, 0, 0, 0, 0, 0, 89, 53, 499
+"f:\urbanReality\urban-reality-os\src\engines\SpaceRenderer.js", "JavaScript", 192, 0, 0, 0, 0, 0, 0, 49, 42, 283
+"f:\urbanReality\urban-reality-os\src\engines\TerrainEngine.js", "JavaScript", 213, 0, 0, 0, 0, 0, 0, 3, 34, 250
+"f:\urbanReality\urban-reality-os\src\engines\ThreeJSBuildingRenderer.js", "JavaScript", 208, 0, 0, 0, 0, 0, 0, 67, 48, 323
+"f:\urbanReality\urban-reality-os\src\engines\TrafficSimulationEngine.js", "JavaScript", 682, 0, 0, 0, 0, 0, 0, 2, 123, 807
+"f:\urbanReality\urban-reality-os\src\hooks\map\useCinematic.js", "JavaScript", 62, 0, 0, 0, 0, 0, 0, 8, 12, 82
+"f:\urbanReality\urban-reality-os\src\hooks\useAuthSync.js", "JavaScript", 26, 0, 0, 0, 0, 0, 0, 13, 9, 48
+"f:\urbanReality\urban-reality-os\src\hooks\useCameraControls.js", "JavaScript", 287, 0, 0, 0, 0, 0, 0, 25, 45, 357
+"f:\urbanReality\urban-reality-os\src\hooks\useFloodAnimation.js", "JavaScript", 74, 0, 0, 0, 0, 0, 0, 8, 16, 98
+"f:\urbanReality\urban-reality-os\src\hooks\useInteractions.js", "JavaScript", 320, 0, 0, 0, 0, 0, 0, 22, 53, 395
+"f:\urbanReality\urban-reality-os\src\hooks\useKeyboardShortcuts.js", "JavaScript", 186, 0, 0, 0, 0, 0, 0, 16, 26, 228
+"f:\urbanReality\urban-reality-os\src\hooks\useLayerSync.js", "JavaScript", 183, 0, 0, 0, 0, 0, 0, 10, 35, 228
+"f:\urbanReality\urban-reality-os\src\hooks\useLocationMetrics.js", "JavaScript", 122, 0, 0, 0, 0, 0, 0, 13, 22, 157
+"f:\urbanReality\urban-reality-os\src\hooks\useMapEngine.js", "JavaScript", 388, 0, 0, 0, 0, 0, 0, 25, 54, 467
+"f:\urbanReality\urban-reality-os\src\hooks\useOptimizations.js", "JavaScript", 59, 0, 0, 0, 0, 0, 0, 13, 16, 88
+"f:\urbanReality\urban-reality-os\src\hooks\useUrbanIntelligence.js", "JavaScript", 333, 0, 0, 0, 0, 0, 0, 48, 51, 432
+"f:\urbanReality\urban-reality-os\src\hooks\useYearProjection.js", "JavaScript", 79, 0, 0, 0, 0, 0, 0, 16, 17, 112
+"f:\urbanReality\urban-reality-os\src\index.css", "PostCSS", 0, 0, 0, 0, 0, 370, 0, 9, 60, 439
+"f:\urbanReality\urban-reality-os\src\layers\AqiLayerPlugin.js", "JavaScript", 62, 0, 0, 0, 0, 0, 0, 10, 6, 78
+"f:\urbanReality\urban-reality-os\src\layers\BaseLayerPlugin.js", "JavaScript", 76, 0, 0, 0, 0, 0, 0, 49, 13, 138
+"f:\urbanReality\urban-reality-os\src\layers\BuildLayerPlugin.js", "JavaScript", 441, 0, 0, 0, 0, 0, 0, 4, 70, 515
+"f:\urbanReality\urban-reality-os\src\layers\BuildingsLayerPlugin.js", "JavaScript", 514, 0, 0, 0, 0, 0, 0, 67, 70, 651
+"f:\urbanReality\urban-reality-os\src\layers\DrainageLayerPlugin.js", "JavaScript", 108, 0, 0, 0, 0, 0, 0, 0, 20, 128
+"f:\urbanReality\urban-reality-os\src\layers\FacilityLayerPlugin.js", "JavaScript", 120, 0, 0, 0, 0, 0, 0, 23, 13, 156
+"f:\urbanReality\urban-reality-os\src\layers\FloodLayerPlugin.js", "JavaScript", 107, 0, 0, 0, 0, 0, 0, 25, 11, 143
+"f:\urbanReality\urban-reality-os\src\layers\LayerRegistry.js", "JavaScript", 56, 0, 0, 0, 0, 0, 0, 43, 10, 109
+"f:\urbanReality\urban-reality-os\src\layers\NDVILayerPlugin.js", "JavaScript", 191, 0, 0, 0, 0, 0, 0, 37, 41, 269
+"f:\urbanReality\urban-reality-os\src\layers\NasaEventsLayerPlugin.js", "JavaScript", 389, 0, 0, 0, 0, 0, 0, 33, 63, 485
+"f:\urbanReality\urban-reality-os\src\layers\PlanningLayerPlugin.js", "JavaScript", 212, 0, 0, 0, 0, 0, 0, 38, 42, 292
+"f:\urbanReality\urban-reality-os\src\layers\PredictionLayerPlugin.js", "JavaScript", 192, 0, 0, 0, 0, 0, 0, 34, 36, 262
+"f:\urbanReality\urban-reality-os\src\layers\TrafficLayerPlugin.js", "JavaScript", 172, 0, 0, 0, 0, 0, 0, 12, 22, 206
+"f:\urbanReality\urban-reality-os\src\layers\terrain\ElevationLayerPlugin.js", "JavaScript", 237, 0, 0, 0, 0, 0, 0, 25, 25, 287
+"f:\urbanReality\urban-reality-os\src\layers\terrain\GreenCoverLayerPlugin.js", "JavaScript", 120, 0, 0, 0, 0, 0, 0, 4, 19, 143
+"f:\urbanReality\urban-reality-os\src\layers\terrain\HeatLayerPlugin.js", "JavaScript", 155, 0, 0, 0, 0, 0, 0, 6, 16, 177
+"f:\urbanReality\urban-reality-os\src\layers\terrain\RoadPlannerLayerPlugin.js", "JavaScript", 139, 0, 0, 0, 0, 0, 0, 4, 27, 170
+"f:\urbanReality\urban-reality-os\src\layers\terrain\SuitabilityLayerPlugin.js", "JavaScript", 138, 0, 0, 0, 0, 0, 0, 4, 23, 165
+"f:\urbanReality\urban-reality-os\src\layers\terrain\TerrainFloodPlugin.js", "JavaScript", 232, 0, 0, 0, 0, 0, 0, 30, 29, 291
+"f:\urbanReality\urban-reality-os\src\main.jsx", "JavaScript JSX", 0, 0, 46, 0, 0, 0, 0, 4, 10, 60
+"f:\urbanReality\urban-reality-os\src\pages\Dashboard.jsx", "JavaScript JSX", 0, 0, 8, 0, 0, 0, 0, 0, 2, 10
+"f:\urbanReality\urban-reality-os\src\renderers\RealisticBuildingRenderer.js", "JavaScript", 517, 0, 0, 0, 0, 0, 0, 71, 76, 664
+"f:\urbanReality\urban-reality-os\src\renderers\RealisticSkyRenderer.js", "JavaScript", 293, 0, 0, 0, 0, 0, 0, 13, 34, 340
+"f:\urbanReality\urban-reality-os\src\state\useBudgetStore.js", "JavaScript", 38, 0, 0, 0, 0, 0, 0, 0, 6, 44
+"f:\urbanReality\urban-reality-os\src\state\useBuildStore.js", "JavaScript", 53, 0, 0, 0, 0, 0, 0, 0, 5, 58
+"f:\urbanReality\urban-reality-os\src\store\selectors.js", "JavaScript", 89, 0, 0, 0, 0, 0, 0, 21, 17, 127
+"f:\urbanReality\urban-reality-os\src\store\slices\authSlice.js", "JavaScript", 245, 0, 0, 0, 0, 0, 0, 28, 40, 313
+"f:\urbanReality\urban-reality-os\src\store\slices\mapSlice.js", "JavaScript", 75, 0, 0, 0, 0, 0, 0, 3, 5, 83
+"f:\urbanReality\urban-reality-os\src\store\slices\simulationSlice.js", "JavaScript", 21, 0, 0, 0, 0, 0, 0, 0, 2, 23
+"f:\urbanReality\urban-reality-os\src\store\slices\uiSlice.js", "JavaScript", 59, 0, 0, 0, 0, 0, 0, 0, 4, 63
+"f:\urbanReality\urban-reality-os\src\store\slices\utils.js", "JavaScript", 2, 0, 0, 0, 0, 0, 0, 0, 1, 3
+"f:\urbanReality\urban-reality-os\src\store\useMapStore.js", "JavaScript", 12, 0, 0, 0, 0, 0, 0, 0, 3, 15
+"f:\urbanReality\urban-reality-os\src\ui\animations\transitions.js", "JavaScript", 16, 0, 0, 0, 0, 0, 0, 0, 3, 19
+"f:\urbanReality\urban-reality-os\src\ui\build\BuildPanel.jsx", "JavaScript JSX", 0, 0, 342, 0, 0, 0, 0, 5, 48, 395
+"f:\urbanReality\urban-reality-os\src\ui\build\BuildingCard.jsx", "JavaScript JSX", 0, 0, 37, 0, 0, 0, 0, 2, 7, 46
+"f:\urbanReality\urban-reality-os\src\ui\build\PlacementPreview.jsx", "JavaScript JSX", 0, 0, 267, 0, 0, 0, 0, 3, 54, 324
+"f:\urbanReality\urban-reality-os\src\ui\build\build-panel.css", "PostCSS", 0, 0, 0, 0, 0, 233, 0, 0, 38, 271
+"f:\urbanReality\urban-reality-os\src\ui\components\AccountSection.jsx", "JavaScript JSX", 0, 0, 226, 0, 0, 0, 0, 23, 17, 266
+"f:\urbanReality\urban-reality-os\src\ui\components\LoginModal.jsx", "JavaScript JSX", 0, 0, 563, 0, 0, 0, 0, 22, 35, 620
+"f:\urbanReality\urban-reality-os\src\ui\components\LoginModalNew.jsx", "JavaScript JSX", 0, 0, 515, 0, 0, 0, 0, 18, 25, 558
+"f:\urbanReality\urban-reality-os\src\ui\components\LoginModal_backup.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 1, 1, 2
+"f:\urbanReality\urban-reality-os\src\ui\components\ToastContainer.jsx", "JavaScript JSX", 0, 0, 198, 0, 0, 0, 0, 27, 19, 244
+"f:\urbanReality\urban-reality-os\src\ui\controls\LayerSwitcher.jsx", "JavaScript JSX", 0, 0, 662, 0, 0, 0, 0, 4, 43, 709
+"f:\urbanReality\urban-reality-os\src\ui\layout\BottomBar.jsx", "JavaScript JSX", 0, 0, 33, 0, 0, 0, 0, 0, 3, 36
+"f:\urbanReality\urban-reality-os\src\ui\layout\ContextCard.jsx", "JavaScript JSX", 0, 0, 151, 0, 0, 0, 0, 0, 15, 166
+"f:\urbanReality\urban-reality-os\src\ui\layout\LeftDock.jsx", "JavaScript JSX", 0, 0, 79, 0, 0, 0, 0, 0, 8, 87
+"f:\urbanReality\urban-reality-os\src\ui\layout\RightPanel.jsx", "JavaScript JSX", 0, 0, 68, 0, 0, 0, 0, 0, 4, 72
+"f:\urbanReality\urban-reality-os\src\ui\layout\SavedPlaceItem.jsx", "JavaScript JSX", 0, 0, 59, 0, 0, 0, 0, 0, 5, 64
+"f:\urbanReality\urban-reality-os\src\ui\layout\Sidebar.jsx", "JavaScript JSX", 0, 0, 36, 0, 0, 0, 0, 0, 4, 40
+"f:\urbanReality\urban-reality-os\src\ui\layout\TopBar.jsx", "JavaScript JSX", 0, 0, 67, 0, 0, 0, 0, 0, 4, 71
+"f:\urbanReality\urban-reality-os\src\ui\layout\TopSearch.jsx", "JavaScript JSX", 0, 0, 110, 0, 0, 0, 0, 0, 10, 120
+"f:\urbanReality\urban-reality-os\src\ui\panels\FacilityPanel.jsx", "JavaScript JSX", 0, 0, 70, 0, 0, 0, 0, 0, 7, 77
+"f:\urbanReality\urban-reality-os\src\ui\panels\TerrainPanel.jsx", "JavaScript JSX", 0, 0, 17, 0, 0, 0, 0, 0, 4, 21
+"f:\urbanReality\urban-reality-os\src\ui\panels\TrafficPanel.jsx", "JavaScript JSX", 0, 0, 32, 0, 0, 0, 0, 0, 4, 36
+"f:\urbanReality\urban-reality-os\src\utils\aqi.js", "JavaScript", 52, 0, 0, 0, 0, 0, 0, 6, 11, 69
+"f:\urbanReality\urban-reality-os\src\utils\cache.js", "JavaScript", 130, 0, 0, 0, 0, 0, 0, 21, 28, 179
+"f:\urbanReality\urban-reality-os\src\utils\demographics.js", "JavaScript", 32, 0, 0, 0, 0, 0, 0, 21, 12, 65
+"f:\urbanReality\urban-reality-os\src\utils\economicLoss.js", "JavaScript", 24, 0, 0, 0, 0, 0, 0, 6, 7, 37
+"f:\urbanReality\urban-reality-os\src\utils\economics.js", "JavaScript", 107, 0, 0, 0, 0, 0, 0, 2, 10, 119
+"f:\urbanReality\urban-reality-os\src\utils\fetchers.js", "JavaScript", 20, 0, 0, 0, 0, 0, 0, 0, 4, 24
+"f:\urbanReality\urban-reality-os\src\utils\gemini.js", "JavaScript", 146, 0, 0, 0, 0, 0, 0, 47, 30, 223
+"f:\urbanReality\urban-reality-os\src\utils\impactModel.js", "JavaScript", 93, 0, 0, 0, 0, 0, 0, 14, 20, 127
+"f:\urbanReality\urban-reality-os\src\utils\performance.js", "JavaScript", 72, 0, 0, 0, 0, 0, 0, 16, 17, 105
+"f:\urbanReality\urban-reality-os\src\utils\rainfall.js", "JavaScript", 23, 0, 0, 0, 0, 0, 0, 0, 4, 27
+"f:\urbanReality\urban-reality-os\src\utils\safeFetch.js", "JavaScript", 77, 0, 0, 0, 0, 0, 0, 42, 24, 143
+"f:\urbanReality\urban-reality-os\src\utils\savedPlaces.js", "JavaScript", 85, 0, 0, 0, 0, 0, 0, 0, 17, 102
+"f:\urbanReality\urban-reality-os\src\utils\worldBank.js", "JavaScript", 111, 0, 0, 0, 0, 0, 0, 17, 26, 154
+"f:\urbanReality\urban-reality-os\src\workers\buildingSubmersionWorker.js", "JavaScript", 145, 0, 0, 0, 0, 0, 0, 0, 22, 167
+"f:\urbanReality\urban-reality-os\src\workers\elevationIntelligenceWorker.js", "JavaScript", 54, 0, 0, 0, 0, 0, 0, 1, 8, 63
+"f:\urbanReality\urban-reality-os\src\workers\floodPropagationWorker.js", "JavaScript", 149, 0, 0, 0, 0, 0, 0, 8, 30, 187
+"f:\urbanReality\urban-reality-os\src\workers\floodWorker.js", "JavaScript", 43, 0, 0, 0, 0, 0, 0, 3, 9, 55
+"f:\urbanReality\urban-reality-os\src\workers\geospatialIngestWorker.js", "JavaScript", 74, 0, 0, 0, 0, 0, 0, 0, 11, 85
+"f:\urbanReality\urban-reality-os\src\workers\heatDynamicsWorker.js", "JavaScript", 59, 0, 0, 0, 0, 0, 0, 2, 11, 72
+"f:\urbanReality\urban-reality-os\src\workers\impactWorker.js", "JavaScript", 50, 0, 0, 0, 0, 0, 0, 9, 12, 71
+"f:\urbanReality\urban-reality-os\src\workers\planningWorker.js", "JavaScript", 203, 0, 0, 0, 0, 0, 0, 36, 40, 279
+"f:\urbanReality\urban-reality-os\src\workers\predictionWorker.js", "JavaScript", 155, 0, 0, 0, 0, 0, 0, 38, 39, 232
+"f:\urbanReality\urban-reality-os\src\workers\satelliteWorker.js", "JavaScript", 203, 0, 0, 0, 0, 0, 0, 51, 49, 303
+"f:\urbanReality\urban-reality-os\src\workers\simulationWorker.js", "JavaScript", 42, 0, 0, 0, 0, 0, 0, 5, 9, 56
+"f:\urbanReality\urban-reality-os\src\workers\terrainWorker.js", "JavaScript", 36, 0, 0, 0, 0, 0, 0, 0, 6, 42
+"f:\urbanReality\urban-reality-os\tailwind.config.js", "JavaScript", 11, 0, 0, 0, 0, 0, 0, 2, 2, 15
+"f:\urbanReality\urban-reality-os\test-shader.js", "JavaScript", 7, 0, 0, 0, 0, 0, 0, 0, 0, 7
+"f:\urbanReality\urban-reality-os\vite.config.js", "JavaScript", 41, 0, 0, 0, 0, 0, 0, 0, 2, 43
+"f:\urbanReality\vite.config.js", "JavaScript", 5, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"Total", "-", 45104, 3502, 12913, 10688, 87, 1885, 28859, 4172, 6556, 113766

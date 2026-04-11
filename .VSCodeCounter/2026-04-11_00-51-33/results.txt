@@ -1,0 +1,354 @@
+Date : 2026-04-11 00:51:33
+Directory : f:\urbanReality
+Total : 262 files,  101317 codes, 3994 comments, 5957 blanks, all 111268 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| JavaScript     |        151 |     45,656 |      3,512 |      4,206 |     53,374 |
+| XML            |          2 |     28,859 |          0 |          0 |     28,859 |
+| JavaScript JSX |         73 |     12,307 |        432 |      1,123 |     13,862 |
+| JSON           |         17 |     10,715 |          0 |         14 |     10,729 |
+| Markdown       |         10 |      1,775 |          0 |        293 |      2,068 |
+| PostCSS        |          6 |      1,669 |         43 |        293 |      2,005 |
+| TypeScript JSX |          1 |        249 |          5 |         18 |        272 |
+| HTML           |          2 |         87 |          2 |         10 |         99 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++-------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                | files      | code       | comment    | blank      | total      |
++-------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                   |        262 |    101,317 |      3,994 |      5,957 |    111,268 |
+| . (Files)                                                                           |          4 |      1,987 |          0 |          5 |      1,992 |
+| urban-reality-os                                                                    |        258 |     99,330 |      3,994 |      5,952 |    109,276 |
+| urban-reality-os (Files)                                                            |         14 |      6,773 |         78 |        347 |      7,198 |
+| urban-reality-os\.VSCodeCounter                                                     |          5 |        124 |          0 |         26 |        150 |
+| urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12                                 |          5 |        124 |          0 |         26 |        150 |
+| urban-reality-os\.vite                                                              |          6 |     21,728 |         65 |         15 |     21,808 |
+| urban-reality-os\.vite\deps                                                         |          6 |     21,728 |         65 |         15 |     21,808 |
+| urban-reality-os\backend                                                            |         13 |      3,102 |         19 |        103 |      3,224 |
+| urban-reality-os\backend (Files)                                                    |          6 |      2,811 |          2 |         44 |      2,857 |
+| urban-reality-os\backend\config                                                     |          1 |         15 |          0 |          3 |         18 |
+| urban-reality-os\backend\middleware                                                 |          1 |         16 |          0 |          3 |         19 |
+| urban-reality-os\backend\models                                                     |          1 |         25 |          0 |          3 |         28 |
+| urban-reality-os\backend\routes                                                     |          2 |        213 |         17 |         47 |        277 |
+| urban-reality-os\backend\utils                                                      |          2 |         22 |          0 |          3 |         25 |
+| urban-reality-os\public                                                             |          9 |     29,198 |          0 |         11 |     29,209 |
+| urban-reality-os\public (Files)                                                     |          4 |     28,935 |          0 |          7 |     28,942 |
+| urban-reality-os\public\data                                                        |          5 |        263 |          0 |          4 |        267 |
+| urban-reality-os\server                                                             |         17 |      1,759 |         11 |        124 |      1,894 |
+| urban-reality-os\server (Files)                                                     |          3 |      1,241 |          5 |         15 |      1,261 |
+| urban-reality-os\server\config                                                      |          1 |         39 |          0 |          6 |         45 |
+| urban-reality-os\server\controllers                                                 |          1 |        170 |          0 |         37 |        207 |
+| urban-reality-os\server\middleware                                                  |          2 |         23 |          0 |          5 |         28 |
+| urban-reality-os\server\models                                                      |          2 |         29 |          0 |          6 |         35 |
+| urban-reality-os\server\routes                                                      |          3 |        196 |          6 |         39 |        241 |
+| urban-reality-os\server\utils                                                       |          5 |         61 |          0 |         16 |         77 |
+| urban-reality-os\src                                                                |        194 |     36,646 |      3,821 |      5,326 |     45,793 |
+| urban-reality-os\src (Files)                                                        |          3 |        235 |         14 |         48 |        297 |
+| urban-reality-os\src\animations                                                     |          1 |          4 |          0 |          2 |          6 |
+| urban-reality-os\src\components                                                     |         55 |     10,211 |        377 |      1,031 |     11,619 |
+| urban-reality-os\src\components (Files)                                             |         40 |      8,002 |        320 |        838 |      9,160 |
+| urban-reality-os\src\components\layers                                              |          6 |        642 |         40 |         54 |        736 |
+| urban-reality-os\src\components\system                                              |          1 |        249 |          5 |         18 |        272 |
+| urban-reality-os\src\components\terrain                                             |          8 |      1,318 |         12 |        121 |      1,451 |
+| urban-reality-os\src\config                                                         |          1 |         86 |         14 |         12 |        112 |
+| urban-reality-os\src\constants                                                      |          1 |         85 |          3 |         13 |        101 |
+| urban-reality-os\src\context                                                        |          1 |         78 |          0 |         13 |         91 |
+| urban-reality-os\src\core                                                           |         15 |      3,454 |        173 |        533 |      4,160 |
+| urban-reality-os\src\core (Files)                                                   |          7 |      1,491 |        161 |        238 |      1,890 |
+| urban-reality-os\src\core\building                                                  |          8 |      1,963 |         12 |        295 |      2,270 |
+| urban-reality-os\src\engines                                                        |         22 |      9,040 |      1,988 |      1,703 |     12,731 |
+| urban-reality-os\src\hooks                                                          |         15 |      2,254 |        217 |        381 |      2,852 |
+| urban-reality-os\src\hooks (Files)                                                  |         14 |      2,192 |        209 |        369 |      2,770 |
+| urban-reality-os\src\hooks\map                                                      |          1 |         62 |          8 |         12 |         82 |
+| urban-reality-os\src\layers                                                         |         19 |      3,661 |        448 |        556 |      4,665 |
+| urban-reality-os\src\layers (Files)                                                 |         13 |      2,640 |        375 |        417 |      3,432 |
+| urban-reality-os\src\layers\terrain                                                 |          6 |      1,021 |         73 |        139 |      1,233 |
+| urban-reality-os\src\pages                                                          |          1 |          8 |          0 |          2 |         10 |
+| urban-reality-os\src\renderers                                                      |          2 |        810 |         84 |        110 |      1,004 |
+| urban-reality-os\src\state                                                          |          2 |         91 |          0 |         11 |        102 |
+| urban-reality-os\src\store                                                          |          7 |        503 |         52 |         72 |        627 |
+| urban-reality-os\src\store (Files)                                                  |          2 |        101 |         21 |         20 |        142 |
+| urban-reality-os\src\store\slices                                                   |          5 |        402 |         31 |         52 |        485 |
+| urban-reality-os\src\ui                                                             |         22 |      3,793 |        105 |        359 |      4,257 |
+| urban-reality-os\src\ui\animations                                                  |          1 |         16 |          0 |          3 |         19 |
+| urban-reality-os\src\ui\build                                                       |          4 |        891 |         10 |        148 |      1,049 |
+| urban-reality-os\src\ui\components                                                  |          5 |      1,502 |         91 |         97 |      1,690 |
+| urban-reality-os\src\ui\controls                                                    |          1 |        662 |          4 |         43 |        709 |
+| urban-reality-os\src\ui\layout                                                      |          8 |        603 |          0 |         53 |        656 |
+| urban-reality-os\src\ui\panels                                                      |          3 |        119 |          0 |         15 |        134 |
+| urban-reality-os\src\utils                                                          |         14 |      1,056 |        193 |        223 |      1,472 |
+| urban-reality-os\src\workers                                                        |         13 |      1,277 |        153 |        257 |      1,687 |
++-------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                                            | language       | code       | comment    | blank      | total      |
++-------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| f:\urbanReality\package-lock.json                                                   | JSON           |      1,957 |          0 |          1 |      1,958 |
+| f:\urbanReality\package.json                                                        | JSON           |         20 |          0 |          1 |         21 |
+| f:\urbanReality\tailwind.config.js                                                  | JavaScript     |          5 |          0 |          1 |          6 |
+| f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\details.md      | Markdown       |         62 |          0 |          6 |         68 |
+| f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\diff-details.md | Markdown       |          9 |          0 |          6 |         15 |
+| f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\diff.md         | Markdown       |         12 |          0 |          7 |         19 |
+| f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\results.json    | JSON           |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\.VSCodeCounter\2026-03-27_01-44-12\results.md      | Markdown       |         40 |          0 |          7 |         47 |
+| f:\urbanReality\urban-reality-os\.vite\deps\@react-oauth_google.js                  | JavaScript     |        253 |          2 |          2 |        257 |
+| f:\urbanReality\urban-reality-os\.vite\deps\_metadata.json                          | JSON           |         31 |          0 |          0 |         31 |
+| f:\urbanReality\urban-reality-os\.vite\deps\chunk-ANYMWHWL.js                       | JavaScript     |      1,005 |         20 |          4 |      1,029 |
+| f:\urbanReality\urban-reality-os\.vite\deps\package.json                            | JSON           |          3 |          0 |          1 |          4 |
+| f:\urbanReality\urban-reality-os\.vite\deps\react-dom_client.js                     | JavaScript     |     20,432 |         42 |          7 |     20,481 |
+| f:\urbanReality\urban-reality-os\.vite\deps\react.js                                | JavaScript     |          4 |          1 |          1 |          6 |
+| f:\urbanReality\urban-reality-os\ARCHITECTURE_REFERENCE.md                          | Markdown       |        641 |          0 |         14 |        655 |
+| f:\urbanReality\urban-reality-os\INTEGRATION_SUMMARY.md                             | Markdown       |        241 |          0 |         56 |        297 |
+| f:\urbanReality\urban-reality-os\QUICKSTART.md                                      | Markdown       |        216 |          0 |         68 |        284 |
+| f:\urbanReality\urban-reality-os\README.md                                          | Markdown       |         27 |          0 |         17 |         44 |
+| f:\urbanReality\urban-reality-os\URBAN_INTELLIGENCE_INTEGRATION.md                  | Markdown       |        507 |          0 |        100 |        607 |
+| f:\urbanReality\urban-reality-os\backend\README.md                                  | Markdown       |         20 |          0 |         12 |         32 |
+| f:\urbanReality\urban-reality-os\backend\check-user.js                              | JavaScript     |         26 |          0 |          7 |         33 |
+| f:\urbanReality\urban-reality-os\backend\config\db.js                               | JavaScript     |         15 |          0 |          3 |         18 |
+| f:\urbanReality\urban-reality-os\backend\middleware\authMiddleware.js               | JavaScript     |         16 |          0 |          3 |         19 |
+| f:\urbanReality\urban-reality-os\backend\models\User.js                             | JavaScript     |         25 |          0 |          3 |         28 |
+| f:\urbanReality\urban-reality-os\backend\package-lock.json                          | JSON           |      2,642 |          0 |          1 |      2,643 |
+| f:\urbanReality\urban-reality-os\backend\package.json                               | JSON           |         27 |          0 |          1 |         28 |
+| f:\urbanReality\urban-reality-os\backend\reset-password.js                          | JavaScript     |         28 |          0 |          8 |         36 |
+| f:\urbanReality\urban-reality-os\backend\routes\authRoutes.js                       | JavaScript     |        130 |         13 |         36 |        179 |
+| f:\urbanReality\urban-reality-os\backend\routes\userRoutes.js                       | JavaScript     |         83 |          4 |         11 |         98 |
+| f:\urbanReality\urban-reality-os\backend\server.js                                  | JavaScript     |         68 |          2 |         15 |         85 |
+| f:\urbanReality\urban-reality-os\backend\utils\email.js                             | JavaScript     |         20 |          0 |          3 |         23 |
+| f:\urbanReality\urban-reality-os\backend\utils\otp.js                               | JavaScript     |          2 |          0 |          0 |          2 |
+| f:\urbanReality\urban-reality-os\eslint.config.js                                   | JavaScript     |         28 |          0 |          2 |         30 |
+| f:\urbanReality\urban-reality-os\index.html                                         | HTML           |         26 |          2 |          4 |         32 |
+| f:\urbanReality\urban-reality-os\integrationTest-builder.js                         | JavaScript     |        274 |         36 |         50 |        360 |
+| f:\urbanReality\urban-reality-os\integrationTest.js                                 | JavaScript     |        187 |         38 |         30 |        255 |
+| f:\urbanReality\urban-reality-os\package-lock.json                                  | JSON           |      4,528 |          0 |          1 |      4,529 |
+| f:\urbanReality\urban-reality-os\package.json                                       | JSON           |         39 |          0 |          1 |         40 |
+| f:\urbanReality\urban-reality-os\public\data\aqi.json                               | JSON           |         29 |          0 |          1 |         30 |
+| f:\urbanReality\urban-reality-os\public\data\demographics.json                      | JSON           |          5 |          0 |          1 |          6 |
+| f:\urbanReality\urban-reality-os\public\data\facilities.json                        | JSON           |        179 |          0 |          0 |        179 |
+| f:\urbanReality\urban-reality-os\public\data\flood.json                             | JSON           |         21 |          0 |          1 |         22 |
+| f:\urbanReality\urban-reality-os\public\data\traffic.json                           | JSON           |         29 |          0 |          1 |         30 |
+| f:\urbanReality\urban-reality-os\public\logo.svg                                    | XML            |     28,858 |          0 |          0 |     28,858 |
+| f:\urbanReality\urban-reality-os\public\test-login.html                             | HTML           |         61 |          0 |          6 |         67 |
+| f:\urbanReality\urban-reality-os\public\ultra-light-style.json                      | JSON           |         15 |          0 |          1 |         16 |
+| f:\urbanReality\urban-reality-os\public\vite.svg                                    | XML            |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\server\config\passport.js                          | JavaScript     |         39 |          0 |          6 |         45 |
+| f:\urbanReality\urban-reality-os\server\controllers\authController.js               | JavaScript     |        170 |          0 |         37 |        207 |
+| f:\urbanReality\urban-reality-os\server\index.js                                    | JavaScript     |         52 |          5 |         13 |         70 |
+| f:\urbanReality\urban-reality-os\server\middleware\auth.js                          | JavaScript     |         15 |          0 |          4 |         19 |
+| f:\urbanReality\urban-reality-os\server\middleware\authorize.js                     | JavaScript     |          8 |          0 |          1 |          9 |
+| f:\urbanReality\urban-reality-os\server\models\AuditLog.js                          | JavaScript     |          9 |          0 |          3 |         12 |
+| f:\urbanReality\urban-reality-os\server\models\User.js                              | JavaScript     |         20 |          0 |          3 |         23 |
+| f:\urbanReality\urban-reality-os\server\package-lock.json                           | JSON           |      1,163 |          0 |          1 |      1,164 |
+| f:\urbanReality\urban-reality-os\server\package.json                                | JSON           |         26 |          0 |          1 |         27 |
+| f:\urbanReality\urban-reality-os\server\routes\auth.js                              | JavaScript     |         79 |          3 |         18 |        100 |
+| f:\urbanReality\urban-reality-os\server\routes\authRoutes.js                        | JavaScript     |         62 |          3 |          9 |         74 |
+| f:\urbanReality\urban-reality-os\server\routes\gemini.js                            | JavaScript     |         55 |          0 |         12 |         67 |
+| f:\urbanReality\urban-reality-os\server\utils\audit.js                              | JavaScript     |          8 |          0 |          2 |         10 |
+| f:\urbanReality\urban-reality-os\server\utils\email.js                              | JavaScript     |         20 |          0 |          4 |         24 |
+| f:\urbanReality\urban-reality-os\server\utils\hash.js                               | JavaScript     |          8 |          0 |          3 |         11 |
+| f:\urbanReality\urban-reality-os\server\utils\otp.js                                | JavaScript     |          2 |          0 |          1 |          3 |
+| f:\urbanReality\urban-reality-os\server\utils\tokens.js                             | JavaScript     |         23 |          0 |          6 |         29 |
+| f:\urbanReality\urban-reality-os\src\App.jsx                                        | JavaScript JSX |          4 |          0 |          2 |          6 |
+| f:\urbanReality\urban-reality-os\src\animations\motion.js                           | JavaScript     |          4 |          0 |          2 |          6 |
+| f:\urbanReality\urban-reality-os\src\components\AuthModal.jsx                       | JavaScript JSX |        447 |          2 |         32 |        481 |
+| f:\urbanReality\urban-reality-os\src\components\BottomLayers.jsx                    | JavaScript JSX |        120 |          4 |          8 |        132 |
+| f:\urbanReality\urban-reality-os\src\components\BuilderUI.jsx                       | JavaScript JSX |        190 |         12 |         26 |        228 |
+| f:\urbanReality\urban-reality-os\src\components\BuilderUI.module.css                | PostCSS        |        306 |          1 |         55 |        362 |
+| f:\urbanReality\urban-reality-os\src\components\CitySuggestions.jsx                 | JavaScript JSX |        118 |         11 |         12 |        141 |
+| f:\urbanReality\urban-reality-os\src\components\CommandBar.jsx                      | JavaScript JSX |        114 |          1 |         12 |        127 |
+| f:\urbanReality\urban-reality-os\src\components\ContextEngine.jsx                   | JavaScript JSX |         58 |          1 |          5 |         64 |
+| f:\urbanReality\urban-reality-os\src\components\ControlDock.jsx                     | JavaScript JSX |        148 |          4 |         10 |        162 |
+| f:\urbanReality\urban-reality-os\src\components\CoordinateDisplay.jsx               | JavaScript JSX |         61 |          2 |         10 |         73 |
+| f:\urbanReality\urban-reality-os\src\components\DebugPanel.jsx                      | JavaScript JSX |        501 |         14 |         42 |        557 |
+| f:\urbanReality\urban-reality-os\src\components\Drawer.jsx                          | JavaScript JSX |        218 |          2 |         17 |        237 |
+| f:\urbanReality\urban-reality-os\src\components\EconomicImpact.jsx                  | JavaScript JSX |         56 |          4 |          9 |         69 |
+| f:\urbanReality\urban-reality-os\src\components\EconomicPanel.jsx                   | JavaScript JSX |         84 |          3 |          7 |         94 |
+| f:\urbanReality\urban-reality-os\src\components\FacilityListPanel.jsx               | JavaScript JSX |        219 |          2 |         18 |        239 |
+| f:\urbanReality\urban-reality-os\src\components\FacilityStatsPanel.jsx              | JavaScript JSX |        110 |          4 |         17 |        131 |
+| f:\urbanReality\urban-reality-os\src\components\InfoCard.jsx                        | JavaScript JSX |         26 |          0 |          3 |         29 |
+| f:\urbanReality\urban-reality-os\src\components\InfoPanel.jsx                       | JavaScript JSX |         57 |          5 |          9 |         71 |
+| f:\urbanReality\urban-reality-os\src\components\InsightPanel.jsx                    | JavaScript JSX |        184 |          0 |         19 |        203 |
+| f:\urbanReality\urban-reality-os\src\components\InsightsPanel.jsx                   | JavaScript JSX |        181 |         11 |         24 |        216 |
+| f:\urbanReality\urban-reality-os\src\components\InsightsPanel.module.css            | PostCSS        |        378 |          2 |         62 |        442 |
+| f:\urbanReality\urban-reality-os\src\components\LayerToggle.jsx                     | JavaScript JSX |        215 |          3 |         10 |        228 |
+| f:\urbanReality\urban-reality-os\src\components\LocationPanel.jsx                   | JavaScript JSX |        137 |          4 |         17 |        158 |
+| f:\urbanReality\urban-reality-os\src\components\LocationPopup.jsx                   | JavaScript JSX |        182 |          9 |         24 |        215 |
+| f:\urbanReality\urban-reality-os\src\components\MapMenu.jsx                         | JavaScript JSX |        207 |          3 |         12 |        222 |
+| f:\urbanReality\urban-reality-os\src\components\MapView.jsx                         | JavaScript JSX |      1,406 |         73 |         97 |      1,576 |
+| f:\urbanReality\urban-reality-os\src\components\MetricBar.jsx                       | JavaScript JSX |         16 |          0 |          4 |         20 |
+| f:\urbanReality\urban-reality-os\src\components\MetrixHover.jsx                     | JavaScript JSX |          0 |          0 |          1 |          1 |
+| f:\urbanReality\urban-reality-os\src\components\NasaEventPanel.jsx                  | JavaScript JSX |        105 |         10 |         14 |        129 |
+| f:\urbanReality\urban-reality-os\src\components\NasaFilterBar.jsx                   | JavaScript JSX |        112 |         15 |          8 |        135 |
+| f:\urbanReality\urban-reality-os\src\components\PerformanceOverlay.jsx              | JavaScript JSX |        171 |          0 |         17 |        188 |
+| f:\urbanReality\urban-reality-os\src\components\PredictionViewer.jsx                | JavaScript JSX |        225 |         18 |         23 |        266 |
+| f:\urbanReality\urban-reality-os\src\components\PredictionViewer.module.css         | PostCSS        |        319 |          2 |         57 |        378 |
+| f:\urbanReality\urban-reality-os\src\components\ResponsiveLocationPanel.jsx         | JavaScript JSX |         52 |          7 |          9 |         68 |
+| f:\urbanReality\urban-reality-os\src\components\SearchBar.jsx                       | JavaScript JSX |        307 |         12 |         26 |        345 |
+| f:\urbanReality\urban-reality-os\src\components\SearchPanel.jsx                     | JavaScript JSX |         44 |          0 |          4 |         48 |
+| f:\urbanReality\urban-reality-os\src\components\TerrainPanel.jsx                    | JavaScript JSX |        139 |          5 |          9 |        153 |
+| f:\urbanReality\urban-reality-os\src\components\TimeSlider.jsx                      | JavaScript JSX |         99 |          1 |         10 |        110 |
+| f:\urbanReality\urban-reality-os\src\components\TimelineBar.jsx                     | JavaScript JSX |         71 |          5 |         13 |         89 |
+| f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.jsx             | JavaScript JSX |        340 |         39 |         37 |        416 |
+| f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.module.css      | PostCSS        |        279 |         29 |         49 |        357 |
+| f:\urbanReality\urban-reality-os\src\components\layers\LayerBar.jsx                 | JavaScript JSX |        121 |          3 |          7 |        131 |
+| f:\urbanReality\urban-reality-os\src\components\layers\LayerCard.jsx                | JavaScript JSX |        146 |          9 |          8 |        163 |
+| f:\urbanReality\urban-reality-os\src\components\layers\LayerEngineService.js        | JavaScript     |         84 |         16 |         16 |        116 |
+| f:\urbanReality\urban-reality-os\src\components\layers\LayerEngineUI.jsx            | JavaScript JSX |         13 |          3 |          3 |         19 |
+| f:\urbanReality\urban-reality-os\src\components\layers\LayerPanel.jsx               | JavaScript JSX |        150 |          4 |         16 |        170 |
+| f:\urbanReality\urban-reality-os\src\components\layers\LayerToggleGrid.jsx          | JavaScript JSX |        128 |          5 |          4 |        137 |
+| f:\urbanReality\urban-reality-os\src\components\system\VideoIntro.tsx               | TypeScript JSX |        249 |          5 |         18 |        272 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\ElevationLayer.jsx          | JavaScript JSX |        133 |          3 |         10 |        146 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\FloodSimulationLayer.jsx    | JavaScript JSX |        140 |          4 |         16 |        160 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\GreenCoverLayer.jsx         | JavaScript JSX |        138 |          0 |         15 |        153 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\HeatLayer.jsx               | JavaScript JSX |        132 |          0 |         13 |        145 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\RoadPlannerLayer.jsx        | JavaScript JSX |        229 |          0 |         24 |        253 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\SuitabilityLayer.jsx        | JavaScript JSX |        131 |          0 |         13 |        144 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\TerrainController.jsx       | JavaScript JSX |        184 |          2 |         17 |        203 |
+| f:\urbanReality\urban-reality-os\src\components\terrain\TerrainLayer.jsx            | JavaScript JSX |        231 |          3 |         13 |        247 |
+| f:\urbanReality\urban-reality-os\src\config\performance.js                          | JavaScript     |         86 |         14 |         12 |        112 |
+| f:\urbanReality\urban-reality-os\src\constants\mapConstants.js                      | JavaScript     |         85 |          3 |         13 |        101 |
+| f:\urbanReality\urban-reality-os\src\context\AuthContext.jsx                        | JavaScript JSX |         78 |          0 |         13 |         91 |
+| f:\urbanReality\urban-reality-os\src\core\CacheEngine.js                            | JavaScript     |        295 |         70 |         42 |        407 |
+| f:\urbanReality\urban-reality-os\src\core\EngineCore.js                             | JavaScript     |         45 |          0 |          5 |         50 |
+| f:\urbanReality\urban-reality-os\src\core\EventBus.js                               | JavaScript     |        289 |         35 |         35 |        359 |
+| f:\urbanReality\urban-reality-os\src\core\FrameController.js                        | JavaScript     |        300 |         47 |         58 |        405 |
+| f:\urbanReality\urban-reality-os\src\core\Logger.js                                 | JavaScript     |        189 |          9 |         39 |        237 |
+| f:\urbanReality\urban-reality-os\src\core\PerformanceManager.js                     | JavaScript     |        161 |          0 |         25 |        186 |
+| f:\urbanReality\urban-reality-os\src\core\RuntimePerfMonitor.js                     | JavaScript     |        212 |          0 |         34 |        246 |
+| f:\urbanReality\urban-reality-os\src\core\building\AlignEngine.js                   | JavaScript     |         52 |          0 |         10 |         62 |
+| f:\urbanReality\urban-reality-os\src\core\building\BudgetSystem.js                  | JavaScript     |         45 |          0 |         10 |         55 |
+| f:\urbanReality\urban-reality-os\src\core\building\BuildingManager.js               | JavaScript     |        508 |          6 |         75 |        589 |
+| f:\urbanReality\urban-reality-os\src\core\building\BuildingRegistry.js              | JavaScript     |         88 |          0 |          5 |         93 |
+| f:\urbanReality\urban-reality-os\src\core\building\CityPlannerAI.js                 | JavaScript     |        155 |          0 |         26 |        181 |
+| f:\urbanReality\urban-reality-os\src\core\building\ImpactSystem.js                  | JavaScript     |         45 |          0 |          7 |         52 |
+| f:\urbanReality\urban-reality-os\src\core\building\PlacementEngine.js               | JavaScript     |      1,017 |          6 |        149 |      1,172 |
+| f:\urbanReality\urban-reality-os\src\core\building\SnapEngine.js                    | JavaScript     |         53 |          0 |         13 |         66 |
+| f:\urbanReality\urban-reality-os\src\engines\AIAssistant.js                         | JavaScript     |        638 |        188 |         96 |        922 |
+| f:\urbanReality\urban-reality-os\src\engines\BuildEngine.js                         | JavaScript     |        710 |        197 |        150 |      1,057 |
+| f:\urbanReality\urban-reality-os\src\engines\CityBrain.js                           | JavaScript     |        484 |        121 |         86 |        691 |
+| f:\urbanReality\urban-reality-os\src\engines\DataEngine.js                          | JavaScript     |      1,097 |        277 |        208 |      1,582 |
+| f:\urbanReality\urban-reality-os\src\engines\DisasterEngine.js                      | JavaScript     |        111 |         36 |         26 |        173 |
+| f:\urbanReality\urban-reality-os\src\engines\DrainageEngine.js                      | JavaScript     |        459 |          0 |         90 |        549 |
+| f:\urbanReality\urban-reality-os\src\engines\FacilityEngine.js                      | JavaScript     |        443 |         51 |         78 |        572 |
+| f:\urbanReality\urban-reality-os\src\engines\ImpactEngine.js                        | JavaScript     |         44 |         23 |         10 |         77 |
+| f:\urbanReality\urban-reality-os\src\engines\InteractionEngine.js                   | JavaScript     |        496 |        167 |        123 |        786 |
+| f:\urbanReality\urban-reality-os\src\engines\LayerEngine.js                         | JavaScript     |        470 |         96 |         79 |        645 |
+| f:\urbanReality\urban-reality-os\src\engines\MapEngine.js                           | JavaScript     |        749 |        140 |        101 |        990 |
+| f:\urbanReality\urban-reality-os\src\engines\MapStreamingEngine.js                  | JavaScript     |        172 |          0 |         28 |        200 |
+| f:\urbanReality\urban-reality-os\src\engines\NasaEngine.js                          | JavaScript     |        191 |         12 |         36 |        239 |
+| f:\urbanReality\urban-reality-os\src\engines\PlanningEngine.js                      | JavaScript     |        351 |        150 |         76 |        577 |
+| f:\urbanReality\urban-reality-os\src\engines\PredictionEngine.js                    | JavaScript     |         65 |         21 |         15 |        101 |
+| f:\urbanReality\urban-reality-os\src\engines\SatelliteEngine.js                     | JavaScript     |        529 |        178 |        116 |        823 |
+| f:\urbanReality\urban-reality-os\src\engines\SimulationEngine.js                    | JavaScript     |        363 |        121 |         81 |        565 |
+| f:\urbanReality\urban-reality-os\src\engines\SkyAtmosphereRenderer.js               | JavaScript     |        357 |         89 |         53 |        499 |
+| f:\urbanReality\urban-reality-os\src\engines\SpaceRenderer.js                       | JavaScript     |        192 |         49 |         42 |        283 |
+| f:\urbanReality\urban-reality-os\src\engines\TerrainEngine.js                       | JavaScript     |        213 |          3 |         34 |        250 |
+| f:\urbanReality\urban-reality-os\src\engines\ThreeJSBuildingRenderer.js             | JavaScript     |        208 |         67 |         48 |        323 |
+| f:\urbanReality\urban-reality-os\src\engines\TrafficSimulationEngine.js             | JavaScript     |        698 |          2 |        127 |        827 |
+| f:\urbanReality\urban-reality-os\src\hooks\map\useCinematic.js                      | JavaScript     |         62 |          8 |         12 |         82 |
+| f:\urbanReality\urban-reality-os\src\hooks\useAdaptiveLoadManager.js                | JavaScript     |         55 |          0 |         11 |         66 |
+| f:\urbanReality\urban-reality-os\src\hooks\useAuthSync.js                           | JavaScript     |         26 |         13 |          9 |         48 |
+| f:\urbanReality\urban-reality-os\src\hooks\useCameraControls.js                     | JavaScript     |        287 |         25 |         45 |        357 |
+| f:\urbanReality\urban-reality-os\src\hooks\useFloodAnimation.js                     | JavaScript     |         74 |          8 |         16 |         98 |
+| f:\urbanReality\urban-reality-os\src\hooks\useInteractions.js                       | JavaScript     |        320 |         22 |         53 |        395 |
+| f:\urbanReality\urban-reality-os\src\hooks\useKeyboardShortcuts.js                  | JavaScript     |        186 |         16 |         26 |        228 |
+| f:\urbanReality\urban-reality-os\src\hooks\useLayerSync.js                          | JavaScript     |        183 |         10 |         35 |        228 |
+| f:\urbanReality\urban-reality-os\src\hooks\useLocationMetrics.js                    | JavaScript     |        122 |         13 |         22 |        157 |
+| f:\urbanReality\urban-reality-os\src\hooks\useMapEngine.js                          | JavaScript     |        406 |         25 |         57 |        488 |
+| f:\urbanReality\urban-reality-os\src\hooks\useOptimizations.js                      | JavaScript     |         59 |         13 |         16 |         88 |
+| f:\urbanReality\urban-reality-os\src\hooks\usePerformanceTelemetry.js               | JavaScript     |         47 |          0 |          7 |         54 |
+| f:\urbanReality\urban-reality-os\src\hooks\useRenderProfiler.js                     | JavaScript     |         15 |          0 |          4 |         19 |
+| f:\urbanReality\urban-reality-os\src\hooks\useUrbanIntelligence.js                  | JavaScript     |        333 |         48 |         51 |        432 |
+| f:\urbanReality\urban-reality-os\src\hooks\useYearProjection.js                     | JavaScript     |         79 |         16 |         17 |        112 |
+| f:\urbanReality\urban-reality-os\src\index.css                                      | PostCSS        |        154 |          9 |         32 |        195 |
+| f:\urbanReality\urban-reality-os\src\layers\AqiLayerPlugin.js                       | JavaScript     |         62 |         10 |          6 |         78 |
+| f:\urbanReality\urban-reality-os\src\layers\BaseLayerPlugin.js                      | JavaScript     |         76 |         49 |         13 |        138 |
+| f:\urbanReality\urban-reality-os\src\layers\BuildLayerPlugin.js                     | JavaScript     |        441 |          4 |         70 |        515 |
+| f:\urbanReality\urban-reality-os\src\layers\BuildingsLayerPlugin.js                 | JavaScript     |        514 |         67 |         70 |        651 |
+| f:\urbanReality\urban-reality-os\src\layers\DrainageLayerPlugin.js                  | JavaScript     |        108 |          0 |         20 |        128 |
+| f:\urbanReality\urban-reality-os\src\layers\FacilityLayerPlugin.js                  | JavaScript     |        120 |         23 |         13 |        156 |
+| f:\urbanReality\urban-reality-os\src\layers\FloodLayerPlugin.js                     | JavaScript     |        107 |         25 |         11 |        143 |
+| f:\urbanReality\urban-reality-os\src\layers\LayerRegistry.js                        | JavaScript     |         56 |         43 |         10 |        109 |
+| f:\urbanReality\urban-reality-os\src\layers\NDVILayerPlugin.js                      | JavaScript     |        191 |         37 |         41 |        269 |
+| f:\urbanReality\urban-reality-os\src\layers\NasaEventsLayerPlugin.js                | JavaScript     |        389 |         33 |         63 |        485 |
+| f:\urbanReality\urban-reality-os\src\layers\PlanningLayerPlugin.js                  | JavaScript     |        212 |         38 |         42 |        292 |
+| f:\urbanReality\urban-reality-os\src\layers\PredictionLayerPlugin.js                | JavaScript     |        192 |         34 |         36 |        262 |
+| f:\urbanReality\urban-reality-os\src\layers\TrafficLayerPlugin.js                   | JavaScript     |        172 |         12 |         22 |        206 |
+| f:\urbanReality\urban-reality-os\src\layers\terrain\ElevationLayerPlugin.js         | JavaScript     |        237 |         25 |         25 |        287 |
+| f:\urbanReality\urban-reality-os\src\layers\terrain\GreenCoverLayerPlugin.js        | JavaScript     |        120 |          4 |         19 |        143 |
+| f:\urbanReality\urban-reality-os\src\layers\terrain\HeatLayerPlugin.js              | JavaScript     |        155 |          6 |         16 |        177 |
+| f:\urbanReality\urban-reality-os\src\layers\terrain\RoadPlannerLayerPlugin.js       | JavaScript     |        139 |          4 |         27 |        170 |
+| f:\urbanReality\urban-reality-os\src\layers\terrain\SuitabilityLayerPlugin.js       | JavaScript     |        138 |          4 |         23 |        165 |
+| f:\urbanReality\urban-reality-os\src\layers\terrain\TerrainFloodPlugin.js           | JavaScript     |        232 |         30 |         29 |        291 |
+| f:\urbanReality\urban-reality-os\src\main.jsx                                       | JavaScript JSX |         77 |          5 |         14 |         96 |
+| f:\urbanReality\urban-reality-os\src\pages\Dashboard.jsx                            | JavaScript JSX |          8 |          0 |          2 |         10 |
+| f:\urbanReality\urban-reality-os\src\renderers\RealisticBuildingRenderer.js         | JavaScript     |        517 |         71 |         76 |        664 |
+| f:\urbanReality\urban-reality-os\src\renderers\RealisticSkyRenderer.js              | JavaScript     |        293 |         13 |         34 |        340 |
+| f:\urbanReality\urban-reality-os\src\state\useBudgetStore.js                        | JavaScript     |         38 |          0 |          6 |         44 |
+| f:\urbanReality\urban-reality-os\src\state\useBuildStore.js                         | JavaScript     |         53 |          0 |          5 |         58 |
+| f:\urbanReality\urban-reality-os\src\store\selectors.js                             | JavaScript     |         89 |         21 |         17 |        127 |
+| f:\urbanReality\urban-reality-os\src\store\slices\authSlice.js                      | JavaScript     |        245 |         28 |         40 |        313 |
+| f:\urbanReality\urban-reality-os\src\store\slices\mapSlice.js                       | JavaScript     |         75 |          3 |          5 |         83 |
+| f:\urbanReality\urban-reality-os\src\store\slices\simulationSlice.js                | JavaScript     |         21 |          0 |          2 |         23 |
+| f:\urbanReality\urban-reality-os\src\store\slices\uiSlice.js                        | JavaScript     |         59 |          0 |          4 |         63 |
+| f:\urbanReality\urban-reality-os\src\store\slices\utils.js                          | JavaScript     |          2 |          0 |          1 |          3 |
+| f:\urbanReality\urban-reality-os\src\store\useMapStore.js                           | JavaScript     |         12 |          0 |          3 |         15 |
+| f:\urbanReality\urban-reality-os\src\ui\animations\transitions.js                   | JavaScript     |         16 |          0 |          3 |         19 |
+| f:\urbanReality\urban-reality-os\src\ui\build\BuildPanel.jsx                        | JavaScript JSX |        342 |          5 |         48 |        395 |
+| f:\urbanReality\urban-reality-os\src\ui\build\BuildingCard.jsx                      | JavaScript JSX |         37 |          2 |          7 |         46 |
+| f:\urbanReality\urban-reality-os\src\ui\build\PlacementPreview.jsx                  | JavaScript JSX |        279 |          3 |         55 |        337 |
+| f:\urbanReality\urban-reality-os\src\ui\build\build-panel.css                       | PostCSS        |        233 |          0 |         38 |        271 |
+| f:\urbanReality\urban-reality-os\src\ui\components\AccountSection.jsx               | JavaScript JSX |        226 |         23 |         17 |        266 |
+| f:\urbanReality\urban-reality-os\src\ui\components\LoginModal.jsx                   | JavaScript JSX |        563 |         22 |         35 |        620 |
+| f:\urbanReality\urban-reality-os\src\ui\components\LoginModalNew.jsx                | JavaScript JSX |        515 |         18 |         25 |        558 |
+| f:\urbanReality\urban-reality-os\src\ui\components\LoginModal_backup.jsx            | JavaScript JSX |          0 |          1 |          1 |          2 |
+| f:\urbanReality\urban-reality-os\src\ui\components\ToastContainer.jsx               | JavaScript JSX |        198 |         27 |         19 |        244 |
+| f:\urbanReality\urban-reality-os\src\ui\controls\LayerSwitcher.jsx                  | JavaScript JSX |        662 |          4 |         43 |        709 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\BottomBar.jsx                        | JavaScript JSX |         33 |          0 |          3 |         36 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\ContextCard.jsx                      | JavaScript JSX |        151 |          0 |         15 |        166 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\LeftDock.jsx                         | JavaScript JSX |         79 |          0 |          8 |         87 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\RightPanel.jsx                       | JavaScript JSX |         68 |          0 |          4 |         72 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\SavedPlaceItem.jsx                   | JavaScript JSX |         59 |          0 |          5 |         64 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\Sidebar.jsx                          | JavaScript JSX |         36 |          0 |          4 |         40 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\TopBar.jsx                           | JavaScript JSX |         67 |          0 |          4 |         71 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\TopSearch.jsx                        | JavaScript JSX |        110 |          0 |         10 |        120 |
+| f:\urbanReality\urban-reality-os\src\ui\panels\FacilityPanel.jsx                    | JavaScript JSX |         70 |          0 |          7 |         77 |
+| f:\urbanReality\urban-reality-os\src\ui\panels\TerrainPanel.jsx                     | JavaScript JSX |         17 |          0 |          4 |         21 |
+| f:\urbanReality\urban-reality-os\src\ui\panels\TrafficPanel.jsx                     | JavaScript JSX |         32 |          0 |          4 |         36 |
+| f:\urbanReality\urban-reality-os\src\utils\aqi.js                                   | JavaScript     |         52 |          6 |         11 |         69 |
+| f:\urbanReality\urban-reality-os\src\utils\cache.js                                 | JavaScript     |        130 |         21 |         28 |        179 |
+| f:\urbanReality\urban-reality-os\src\utils\demographics.js                          | JavaScript     |         32 |         21 |         12 |         65 |
+| f:\urbanReality\urban-reality-os\src\utils\economicLoss.js                          | JavaScript     |         24 |          6 |          7 |         37 |
+| f:\urbanReality\urban-reality-os\src\utils\economics.js                             | JavaScript     |        107 |          2 |         10 |        119 |
+| f:\urbanReality\urban-reality-os\src\utils\fetchers.js                              | JavaScript     |         20 |          0 |          4 |         24 |
+| f:\urbanReality\urban-reality-os\src\utils\gemini.js                                | JavaScript     |        146 |         47 |         30 |        223 |
+| f:\urbanReality\urban-reality-os\src\utils\impactModel.js                           | JavaScript     |         93 |         14 |         20 |        127 |
+| f:\urbanReality\urban-reality-os\src\utils\performance.js                           | JavaScript     |         72 |         16 |         17 |        105 |
+| f:\urbanReality\urban-reality-os\src\utils\performanceStressTest.js                 | JavaScript     |         84 |          1 |         13 |         98 |
+| f:\urbanReality\urban-reality-os\src\utils\rainfall.js                              | JavaScript     |         23 |          0 |          4 |         27 |
+| f:\urbanReality\urban-reality-os\src\utils\safeFetch.js                             | JavaScript     |         77 |         42 |         24 |        143 |
+| f:\urbanReality\urban-reality-os\src\utils\savedPlaces.js                           | JavaScript     |         85 |          0 |         17 |        102 |
+| f:\urbanReality\urban-reality-os\src\utils\worldBank.js                             | JavaScript     |        111 |         17 |         26 |        154 |
+| f:\urbanReality\urban-reality-os\src\workers\buildingSubmersionWorker.js            | JavaScript     |        145 |          0 |         22 |        167 |
+| f:\urbanReality\urban-reality-os\src\workers\elevationIntelligenceWorker.js         | JavaScript     |         54 |          1 |          8 |         63 |
+| f:\urbanReality\urban-reality-os\src\workers\floodPropagationWorker.js              | JavaScript     |        149 |          8 |         30 |        187 |
+| f:\urbanReality\urban-reality-os\src\workers\floodWorker.js                         | JavaScript     |         43 |          3 |          9 |         55 |
+| f:\urbanReality\urban-reality-os\src\workers\geospatialIngestWorker.js              | JavaScript     |         74 |          0 |         11 |         85 |
+| f:\urbanReality\urban-reality-os\src\workers\heatDynamicsWorker.js                  | JavaScript     |         59 |          2 |         11 |         72 |
+| f:\urbanReality\urban-reality-os\src\workers\impactWorker.js                        | JavaScript     |         50 |          9 |         12 |         71 |
+| f:\urbanReality\urban-reality-os\src\workers\mapStreamingWorker.js                  | JavaScript     |         64 |          0 |         11 |         75 |
+| f:\urbanReality\urban-reality-os\src\workers\planningWorker.js                      | JavaScript     |        203 |         36 |         40 |        279 |
+| f:\urbanReality\urban-reality-os\src\workers\predictionWorker.js                    | JavaScript     |        155 |         38 |         39 |        232 |
+| f:\urbanReality\urban-reality-os\src\workers\satelliteWorker.js                     | JavaScript     |        203 |         51 |         49 |        303 |
+| f:\urbanReality\urban-reality-os\src\workers\simulationWorker.js                    | JavaScript     |         42 |          5 |          9 |         56 |
+| f:\urbanReality\urban-reality-os\src\workers\terrainWorker.js                       | JavaScript     |         36 |          0 |          6 |         42 |
+| f:\urbanReality\urban-reality-os\tailwind.config.js                                 | JavaScript     |         11 |          2 |          2 |         15 |
+| f:\urbanReality\urban-reality-os\test-shader.js                                     | JavaScript     |          7 |          0 |          0 |          7 |
+| f:\urbanReality\urban-reality-os\vite.config.js                                     | JavaScript     |         41 |          0 |          2 |         43 |
+| f:\urbanReality\vite.config.js                                                      | JavaScript     |          5 |          0 |          2 |          7 |
+| Total                                                                               |                |    101,317 |      3,994 |      5,957 |    111,268 |
++-------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+

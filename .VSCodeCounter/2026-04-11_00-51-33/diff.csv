@@ -1,0 +1,41 @@
+"filename", "language", "JSON", "JavaScript", "PostCSS", "JavaScript JSX", "TypeScript JSX", "Markdown", "comment", "blank", "total"
+"f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\design.md", "Markdown", 0, 0, 0, 0, 0, -547, 0, -174, -721
+"f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\requirements.md", "Markdown", 0, 0, 0, 0, 0, -114, 0, -56, -170
+"f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\tasks.md", "Markdown", 0, 0, 0, 0, 0, -133, 0, -32, -165
+"f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\design.md", "Markdown", 0, 0, 0, 0, 0, -572, 0, -166, -738
+"f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\requirements.md", "Markdown", 0, 0, 0, 0, 0, -124, 0, -56, -180
+"f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\tasks.md", "Markdown", 0, 0, 0, 0, 0, -237, 0, -40, -277
+"f:\urbanReality\urban-reality-os\package-lock.json", "JSON", 11, 0, 0, 0, 0, 0, 0, 0, 11
+"f:\urbanReality\urban-reality-os\package.json", "JSON", 1, 0, 0, 0, 0, 0, 0, 0, 1
+"f:\urbanReality\urban-reality-os\public\ultra-light-style.json", "JSON", 15, 0, 0, 0, 0, 0, 0, 1, 16
+"f:\urbanReality\urban-reality-os\src\components\DebugPanel.jsx", "JavaScript JSX", 0, 0, 0, 53, 0, 0, 0, 6, 59
+"f:\urbanReality\urban-reality-os\src\components\MapView.jsx", "JavaScript JSX", 0, 0, 0, 43, 0, 0, 0, 1, 44
+"f:\urbanReality\urban-reality-os\src\components\PerformanceOverlay.jsx", "JavaScript JSX", 0, 0, 0, 171, 0, 0, 0, 17, 188
+"f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.jsx", "JavaScript JSX", 0, 0, 0, 2, 0, 0, 0, 1, 3
+"f:\urbanReality\urban-reality-os\src\components\intro\CityBuildAnimation.jsx", "JavaScript JSX", 0, 0, 0, -459, 0, 0, -49, -87, -595
+"f:\urbanReality\urban-reality-os\src\components\intro\IntroOverlay.jsx", "JavaScript JSX", 0, 0, 0, -26, 0, 0, 0, -2, -28
+"f:\urbanReality\urban-reality-os\src\components\intro\IntroScene.jsx", "JavaScript JSX", 0, 0, 0, -304, 0, 0, -69, -71, -444
+"f:\urbanReality\urban-reality-os\src\components\intro\LogoAnimation.jsx", "JavaScript JSX", 0, 0, 0, -57, 0, 0, 0, -4, -61
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\CameraDirector.js", "JavaScript", 0, -31, 0, 0, 0, 0, -11, -9, -51
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\RenderPipeline.js", "JavaScript", 0, -53, 0, 0, 0, 0, -24, -17, -94
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\Timeline.js", "JavaScript", 0, -31, 0, 0, 0, 0, -14, -8, -53
+"f:\urbanReality\urban-reality-os\src\components\intro\systems\WorldBuilder.js", "JavaScript", 0, -70, 0, 0, 0, 0, -18, -15, -103
+"f:\urbanReality\urban-reality-os\src\components\system\VideoIntro.tsx", "TypeScript JSX", 0, 0, 0, 0, 249, 0, 5, 18, 272
+"f:\urbanReality\urban-reality-os\src\components\ui\SplashScreen.jsx", "JavaScript JSX", 0, 0, 0, -72, 0, 0, 0, -6, -78
+"f:\urbanReality\urban-reality-os\src\constants\mapConstants.js", "JavaScript", 0, 1, 0, 0, 0, 0, 0, 0, 1
+"f:\urbanReality\urban-reality-os\src\core\RuntimePerfMonitor.js", "JavaScript", 0, 212, 0, 0, 0, 0, 0, 34, 246
+"f:\urbanReality\urban-reality-os\src\engines\DataEngine.js", "JavaScript", 0, 11, 0, 0, 0, 0, 0, 1, 12
+"f:\urbanReality\urban-reality-os\src\engines\DrainageEngine.js", "JavaScript", 0, 16, 0, 0, 0, 0, 0, 4, 20
+"f:\urbanReality\urban-reality-os\src\engines\MapEngine.js", "JavaScript", 0, 26, 0, 0, 0, 0, 0, 3, 29
+"f:\urbanReality\urban-reality-os\src\engines\MapStreamingEngine.js", "JavaScript", 0, 172, 0, 0, 0, 0, 0, 28, 200
+"f:\urbanReality\urban-reality-os\src\engines\TrafficSimulationEngine.js", "JavaScript", 0, 16, 0, 0, 0, 0, 0, 4, 20
+"f:\urbanReality\urban-reality-os\src\hooks\useAdaptiveLoadManager.js", "JavaScript", 0, 55, 0, 0, 0, 0, 0, 11, 66
+"f:\urbanReality\urban-reality-os\src\hooks\useMapEngine.js", "JavaScript", 0, 18, 0, 0, 0, 0, 0, 3, 21
+"f:\urbanReality\urban-reality-os\src\hooks\usePerformanceTelemetry.js", "JavaScript", 0, 47, 0, 0, 0, 0, 0, 7, 54
+"f:\urbanReality\urban-reality-os\src\hooks\useRenderProfiler.js", "JavaScript", 0, 15, 0, 0, 0, 0, 0, 4, 19
+"f:\urbanReality\urban-reality-os\src\index.css", "PostCSS", 0, 0, -216, 0, 0, 0, 0, -28, -244
+"f:\urbanReality\urban-reality-os\src\main.jsx", "JavaScript JSX", 0, 0, 0, 31, 0, 0, 1, 4, 36
+"f:\urbanReality\urban-reality-os\src\ui\build\PlacementPreview.jsx", "JavaScript JSX", 0, 0, 0, 12, 0, 0, 0, 1, 13
+"f:\urbanReality\urban-reality-os\src\utils\performanceStressTest.js", "JavaScript", 0, 84, 0, 0, 0, 0, 1, 13, 98
+"f:\urbanReality\urban-reality-os\src\workers\mapStreamingWorker.js", "JavaScript", 0, 64, 0, 0, 0, 0, 0, 11, 75
+"Total", "-", 27, 552, -216, -606, 249, -1727, -178, -599, -2498

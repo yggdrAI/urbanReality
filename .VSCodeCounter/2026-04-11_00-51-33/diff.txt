@@ -1,0 +1,92 @@
+Date : 2026-04-11 00:51:33
+Directory : f:\urbanReality
+Total : 39 files,  -1721 codes, -178 comments, -599 blanks, all -2498 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| JavaScript     |         17 |        552 |        -66 |         74 |        560 |
+| TypeScript JSX |          1 |        249 |          5 |         18 |        272 |
+| JSON           |          3 |         27 |          0 |          1 |         28 |
+| PostCSS        |          1 |       -216 |          0 |        -28 |       -244 |
+| JavaScript JSX |         11 |       -606 |       -117 |       -140 |       -863 |
+| Markdown       |          6 |     -1,727 |          0 |       -524 |     -2,251 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++-----------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                              | files      | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                 |         39 |     -1,721 |       -178 |       -599 |     -2,498 |
+| urban-reality-os                                                                  |         39 |     -1,721 |       -178 |       -599 |     -2,498 |
+| urban-reality-os (Files)                                                          |          2 |         12 |          0 |          0 |         12 |
+| urban-reality-os\.kiro                                                            |          6 |     -1,727 |          0 |       -524 |     -2,251 |
+| urban-reality-os\.kiro\specs                                                      |          6 |     -1,727 |          0 |       -524 |     -2,251 |
+| urban-reality-os\.kiro\specs\3d-buildings-upgrade                                 |          3 |       -794 |          0 |       -262 |     -1,056 |
+| urban-reality-os\.kiro\specs\nasa-eonet-layer                                     |          3 |       -933 |          0 |       -262 |     -1,195 |
+| urban-reality-os\public                                                           |          1 |         15 |          0 |          1 |         16 |
+| urban-reality-os\src                                                              |         30 |        -21 |       -178 |        -76 |       -275 |
+| urban-reality-os\src (Files)                                                      |          2 |       -185 |          1 |        -24 |       -208 |
+| urban-reality-os\src\components                                                   |         14 |       -585 |       -180 |       -176 |       -941 |
+| urban-reality-os\src\components (Files)                                           |          4 |        269 |          0 |         25 |        294 |
+| urban-reality-os\src\components\intro                                             |          8 |     -1,031 |       -185 |       -213 |     -1,429 |
+| urban-reality-os\src\components\intro (Files)                                     |          4 |       -846 |       -118 |       -164 |     -1,128 |
+| urban-reality-os\src\components\intro\systems                                     |          4 |       -185 |        -67 |        -49 |       -301 |
+| urban-reality-os\src\components\system                                            |          1 |        249 |          5 |         18 |        272 |
+| urban-reality-os\src\components\ui                                                |          1 |        -72 |          0 |         -6 |        -78 |
+| urban-reality-os\src\constants                                                    |          1 |          1 |          0 |          0 |          1 |
+| urban-reality-os\src\core                                                         |          1 |        212 |          0 |         34 |        246 |
+| urban-reality-os\src\engines                                                      |          5 |        241 |          0 |         40 |        281 |
+| urban-reality-os\src\hooks                                                        |          4 |        135 |          0 |         25 |        160 |
+| urban-reality-os\src\ui                                                           |          1 |         12 |          0 |          1 |         13 |
+| urban-reality-os\src\ui\build                                                     |          1 |         12 |          0 |          1 |         13 |
+| urban-reality-os\src\utils                                                        |          1 |         84 |          1 |         13 |         98 |
+| urban-reality-os\src\workers                                                      |          1 |         64 |          0 |         11 |         75 |
++-----------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-----------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                                          | language       | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\design.md       | Markdown       |       -547 |          0 |       -174 |       -721 |
+| f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\requirements.md | Markdown       |       -114 |          0 |        -56 |       -170 |
+| f:\urbanReality\urban-reality-os\.kiro\specs\3d-buildings-upgrade\tasks.md        | Markdown       |       -133 |          0 |        -32 |       -165 |
+| f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\design.md           | Markdown       |       -572 |          0 |       -166 |       -738 |
+| f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\requirements.md     | Markdown       |       -124 |          0 |        -56 |       -180 |
+| f:\urbanReality\urban-reality-os\.kiro\specs\nasa-eonet-layer\tasks.md            | Markdown       |       -237 |          0 |        -40 |       -277 |
+| f:\urbanReality\urban-reality-os\package-lock.json                                | JSON           |         11 |          0 |          0 |         11 |
+| f:\urbanReality\urban-reality-os\package.json                                     | JSON           |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\public\ultra-light-style.json                    | JSON           |         15 |          0 |          1 |         16 |
+| f:\urbanReality\urban-reality-os\src\components\DebugPanel.jsx                    | JavaScript JSX |         53 |          0 |          6 |         59 |
+| f:\urbanReality\urban-reality-os\src\components\MapView.jsx                       | JavaScript JSX |         43 |          0 |          1 |         44 |
+| f:\urbanReality\urban-reality-os\src\components\PerformanceOverlay.jsx            | JavaScript JSX |        171 |          0 |         17 |        188 |
+| f:\urbanReality\urban-reality-os\src\components\UrbanIntelligenceUI.jsx           | JavaScript JSX |          2 |          0 |          1 |          3 |
+| f:\urbanReality\urban-reality-os\src\components\intro\CityBuildAnimation.jsx      | JavaScript JSX |       -459 |        -49 |        -87 |       -595 |
+| f:\urbanReality\urban-reality-os\src\components\intro\IntroOverlay.jsx            | JavaScript JSX |        -26 |          0 |         -2 |        -28 |
+| f:\urbanReality\urban-reality-os\src\components\intro\IntroScene.jsx              | JavaScript JSX |       -304 |        -69 |        -71 |       -444 |
+| f:\urbanReality\urban-reality-os\src\components\intro\LogoAnimation.jsx           | JavaScript JSX |        -57 |          0 |         -4 |        -61 |
+| f:\urbanReality\urban-reality-os\src\components\intro\systems\CameraDirector.js   | JavaScript     |        -31 |        -11 |         -9 |        -51 |
+| f:\urbanReality\urban-reality-os\src\components\intro\systems\RenderPipeline.js   | JavaScript     |        -53 |        -24 |        -17 |        -94 |
+| f:\urbanReality\urban-reality-os\src\components\intro\systems\Timeline.js         | JavaScript     |        -31 |        -14 |         -8 |        -53 |
+| f:\urbanReality\urban-reality-os\src\components\intro\systems\WorldBuilder.js     | JavaScript     |        -70 |        -18 |        -15 |       -103 |
+| f:\urbanReality\urban-reality-os\src\components\system\VideoIntro.tsx             | TypeScript JSX |        249 |          5 |         18 |        272 |
+| f:\urbanReality\urban-reality-os\src\components\ui\SplashScreen.jsx               | JavaScript JSX |        -72 |          0 |         -6 |        -78 |
+| f:\urbanReality\urban-reality-os\src\constants\mapConstants.js                    | JavaScript     |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\src\core\RuntimePerfMonitor.js                   | JavaScript     |        212 |          0 |         34 |        246 |
+| f:\urbanReality\urban-reality-os\src\engines\DataEngine.js                        | JavaScript     |         11 |          0 |          1 |         12 |
+| f:\urbanReality\urban-reality-os\src\engines\DrainageEngine.js                    | JavaScript     |         16 |          0 |          4 |         20 |
+| f:\urbanReality\urban-reality-os\src\engines\MapEngine.js                         | JavaScript     |         26 |          0 |          3 |         29 |
+| f:\urbanReality\urban-reality-os\src\engines\MapStreamingEngine.js                | JavaScript     |        172 |          0 |         28 |        200 |
+| f:\urbanReality\urban-reality-os\src\engines\TrafficSimulationEngine.js           | JavaScript     |         16 |          0 |          4 |         20 |
+| f:\urbanReality\urban-reality-os\src\hooks\useAdaptiveLoadManager.js              | JavaScript     |         55 |          0 |         11 |         66 |
+| f:\urbanReality\urban-reality-os\src\hooks\useMapEngine.js                        | JavaScript     |         18 |          0 |          3 |         21 |
+| f:\urbanReality\urban-reality-os\src\hooks\usePerformanceTelemetry.js             | JavaScript     |         47 |          0 |          7 |         54 |
+| f:\urbanReality\urban-reality-os\src\hooks\useRenderProfiler.js                   | JavaScript     |         15 |          0 |          4 |         19 |
+| f:\urbanReality\urban-reality-os\src\index.css                                    | PostCSS        |       -216 |          0 |        -28 |       -244 |
+| f:\urbanReality\urban-reality-os\src\main.jsx                                     | JavaScript JSX |         31 |          1 |          4 |         36 |
+| f:\urbanReality\urban-reality-os\src\ui\build\PlacementPreview.jsx                | JavaScript JSX |         12 |          0 |          1 |         13 |
+| f:\urbanReality\urban-reality-os\src\utils\performanceStressTest.js               | JavaScript     |         84 |          1 |         13 |         98 |
+| f:\urbanReality\urban-reality-os\src\workers\mapStreamingWorker.js                | JavaScript     |         64 |          0 |         11 |         75 |
+| Total                                                                             |                |     -1,721 |       -178 |       -599 |     -2,498 |
++-----------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+

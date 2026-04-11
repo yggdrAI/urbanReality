@@ -1,0 +1,71 @@
+Date : 2026-04-11 12:28:50
+Directory : f:\urbanReality
+Total : 26 files,  565 codes, -5 comments, 34 blanks, all 594 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| JavaScript     |         14 |        454 |         -6 |         37 |        485 |
+| JavaScript JSX |          7 |        153 |          0 |         -2 |        151 |
+| TypeScript     |          1 |          0 |          1 |          1 |          2 |
+| XML            |          1 |          0 |          0 |         -1 |         -1 |
+| JSON           |          2 |        -19 |          0 |         -1 |        -20 |
+| TypeScript JSX |          1 |        -23 |          0 |          0 |        -23 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++-----------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                  | files      | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                     |         26 |        565 |         -5 |         34 |        594 |
+| urban-reality-os                                                      |         26 |        565 |         -5 |         34 |        594 |
+| urban-reality-os (Files)                                              |          2 |        -19 |          0 |         -1 |        -20 |
+| urban-reality-os\public                                               |          1 |          0 |          0 |         -1 |         -1 |
+| urban-reality-os\src                                                  |         23 |        584 |         -5 |         36 |        615 |
+| urban-reality-os\src (Files)                                          |          1 |          0 |          1 |          1 |          2 |
+| urban-reality-os\src\components                                       |          6 |         57 |          0 |         -2 |         55 |
+| urban-reality-os\src\components (Files)                               |          5 |         80 |          0 |         -2 |         78 |
+| urban-reality-os\src\components\system                                |          1 |        -23 |          0 |          0 |        -23 |
+| urban-reality-os\src\constants                                        |          1 |          1 |          0 |          0 |          1 |
+| urban-reality-os\src\engines                                          |          1 |         70 |          3 |          2 |         75 |
+| urban-reality-os\src\hooks                                            |          6 |        207 |          2 |         15 |        224 |
+| urban-reality-os\src\layers                                           |          1 |          0 |          1 |          0 |          1 |
+| urban-reality-os\src\ui                                               |          2 |         73 |          0 |          0 |         73 |
+| urban-reality-os\src\ui\layout                                        |          2 |         73 |          0 |          0 |         73 |
+| urban-reality-os\src\utils                                            |          4 |        170 |        -11 |         20 |        179 |
+| urban-reality-os\src\workers                                          |          1 |          6 |         -1 |          0 |          5 |
++-----------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-----------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                              | language       | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| f:\urbanReality\urban-reality-os\package-lock.json                    | JSON           |        -23 |          0 |          0 |        -23 |
+| f:\urbanReality\urban-reality-os\package.json                         | JSON           |          4 |          0 |         -1 |          3 |
+| f:\urbanReality\urban-reality-os\public\logo2.svg                     | XML            |          0 |          0 |         -1 |         -1 |
+| f:\urbanReality\urban-reality-os\src\components\EconomicPanel.jsx     | JavaScript JSX |          3 |          0 |         -1 |          2 |
+| f:\urbanReality\urban-reality-os\src\components\InfoCard.jsx          | JavaScript JSX |          8 |          0 |         -1 |          7 |
+| f:\urbanReality\urban-reality-os\src\components\InsightPanel.jsx      | JavaScript JSX |         34 |          0 |         -1 |         33 |
+| f:\urbanReality\urban-reality-os\src\components\LocationPanel.jsx     | JavaScript JSX |         18 |          0 |         -1 |         17 |
+| f:\urbanReality\urban-reality-os\src\components\MapView.jsx           | JavaScript JSX |         17 |          0 |          2 |         19 |
+| f:\urbanReality\urban-reality-os\src\components\system\VideoIntro.tsx | TypeScript JSX |        -23 |          0 |          0 |        -23 |
+| f:\urbanReality\urban-reality-os\src\constants\mapConstants.js        | JavaScript     |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\src\engines\DataEngine.js            | JavaScript     |         70 |          3 |          2 |         75 |
+| f:\urbanReality\urban-reality-os\src\hooks\useCameraControls.js       | JavaScript     |         59 |          0 |          8 |         67 |
+| f:\urbanReality\urban-reality-os\src\hooks\useInteractions.js         | JavaScript     |        114 |          0 |          4 |        118 |
+| f:\urbanReality\urban-reality-os\src\hooks\useKeyboardShortcuts.js    | JavaScript     |         22 |          0 |          2 |         24 |
+| f:\urbanReality\urban-reality-os\src\hooks\useMapEngine.js            | JavaScript     |          8 |          2 |          2 |         12 |
+| f:\urbanReality\urban-reality-os\src\hooks\useYearProjection.js       | JavaScript     |          3 |          0 |         -1 |          2 |
+| f:\urbanReality\urban-reality-os\src\hooks\userinteraction.js         | JavaScript     |          1 |          0 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\src\layers\BuildLayerPlugin.js       | JavaScript     |          0 |          1 |          0 |          1 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\ContextCard.jsx        | JavaScript JSX |         78 |          0 |          0 |         78 |
+| f:\urbanReality\urban-reality-os\src\ui\layout\TopBar.jsx             | JavaScript JSX |         -5 |          0 |          0 |         -5 |
+| f:\urbanReality\urban-reality-os\src\utils\impactModel.js             | JavaScript     |        -17 |        -11 |         -5 |        -33 |
+| f:\urbanReality\urban-reality-os\src\utils\impactModel.test.js        | JavaScript     |         32 |          0 |          1 |         33 |
+| f:\urbanReality\urban-reality-os\src\utils\urbanIntelligence.js       | JavaScript     |         85 |          0 |         17 |        102 |
+| f:\urbanReality\urban-reality-os\src\utils\urbanIntelligence.test.js  | JavaScript     |         70 |          0 |          7 |         77 |
+| f:\urbanReality\urban-reality-os\src\vite-env.d.ts                    | TypeScript     |          0 |          1 |          1 |          2 |
+| f:\urbanReality\urban-reality-os\src\workers\impactWorker.js          | JavaScript     |          6 |         -1 |          0 |          5 |
+| Total                                                                 |                |        565 |         -5 |         34 |        594 |
++-----------------------------------------------------------------------+----------------+------------+------------+------------+------------+
