@@ -70,6 +70,8 @@ import EngineCore from '../core/EngineCore';
 import CoordinateDisplay from './CoordinateDisplay';
 import CitySuggestions from './CitySuggestions';
 import FacilityListPanel from './FacilityListPanel';
+import TimeSlider from './TimeSlider';
+import TerrainController from './terrain/TerrainController';
 import BottomBar from '../ui/layout/BottomBar';
 import LayerSwitcher from '../ui/controls/LayerSwitcher';
 import { panelSlideLeft } from '../ui/animations/transitions';
