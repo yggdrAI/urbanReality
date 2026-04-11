@@ -22,7 +22,7 @@ import {
   IMPACT_MODEL,
 } from '../constants/mapConstants';
 import { deriveDataConfidence, estimateRegionalMetrics } from '../utils/urbanIntelligence';
-import { fuseIndiaEnvironmental, dataFusionConfidence } from '../utils/indiaDatafusion.js';
+import { fuseIndiaEnvironmental, dataFusionConfidence } from '../utils/indiaDataFusion.js';
 import { fetchGeeFeatures } from '../adapters/earthEngineAdapter';
 import { buildUrbanFeatures } from '../engines/FeatureFusionEngine';
 import { computeScenarioProjections } from '../engines/UrbanScenarioEngine';

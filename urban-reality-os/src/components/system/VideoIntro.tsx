@@ -4,7 +4,7 @@ type VideoIntroProps = {
   onFinish: (persistSeen?: boolean) => void;
 };
 
-const BASE_URL = import.meta.env.BASE_URL || '/';
+const BASE_URL = ((import.meta as any).env?.BASE_URL as string) || '/';
 const VIDEO_SRCS = [
   `${BASE_URL}assets/intro/Intro.mp4`,
   '/assets/intro/Intro.mp4',
