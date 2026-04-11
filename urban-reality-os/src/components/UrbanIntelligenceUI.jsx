@@ -75,27 +75,9 @@ export default function UrbanIntelligenceUI({
 }) {
   useRenderProfiler('UrbanIntelligenceUI');
 
+  const enginesReady = Boolean(engines && Object.keys(engines).length > 0);
   const { buildEngine, aiAssistant, predictionEngine, trafficEngine } = engines || {};
   const trafficLayerEnabled = useMapStore((s) => Boolean(s.layers?.traffic));
-
-  // ═══════════════════════════════════════════════════════════
-  // Safety Check
-  // ═══════════════════════════════════════════════════════════
-  if (!engines || Object.keys(engines).length === 0) {
-    return (
-      <div className={styles.container} style={{ zIndex: 10020 }}>
-        <div style={{ padding: '14px', color: '#fff' }}>
-          <strong>Urban Intelligence</strong>
-          <p>Loading engines... If this persists, check console for initialization errors.</p>
-          {initError && (
-            <p style={{ marginTop: 8, color: '#ff9999', fontSize: 12 }}>
-              Error: {initError.message || String(initError)}
-            </p>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   // ═══════════════════════════════════════════════════════════
   // State Management
@@ -197,8 +179,20 @@ export default function UrbanIntelligenceUI({
   // ═══════════════════════════════════════════════════════════
   // Render
   // ═══════════════════════════════════════════════════════════
-  if (!engines) {
-    return null; // Not ready yet
+  if (!enginesReady) {
+    return (
+      <div className={styles.container} style={{ zIndex: 10020 }}>
+        <div style={{ padding: '14px', color: '#fff' }}>
+          <strong>Urban Intelligence</strong>
+          <p>Loading engines... If this persists, check console for initialization errors.</p>
+          {initError && (
+            <p style={{ marginTop: 8, color: '#ff9999', fontSize: 12 }}>
+              Error: {initError.message || String(initError)}
+            </p>
+          )}
+        </div>
+      </div>
+    );
   }
 
   if (!isPanelOpen) {

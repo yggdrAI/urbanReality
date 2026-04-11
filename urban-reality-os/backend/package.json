@@ -26,8 +26,8 @@
     "pgvector": "^0.1.0",
     "redis": "^4.6.0",
     "node-cache": "^5.1.2",
-    "turf": "^6.5.0",
-    "axios-retry": "^2.10.0"
+    "turf": "^3.0.14",
+    "axios-retry": "^4.5.0"
   },
   "devDependencies": {
     "nodemon": "^2.0.22"

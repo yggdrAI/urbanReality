@@ -11,7 +11,7 @@ import LayerEngine from '../engines/LayerEngine';
 import FacilityEngine from '../engines/FacilityEngine';
 import DataEngine from '../engines/DataEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
-import { OPENWEATHER_KEY } from '../constants/mapConstants';
+import { OPENWEATHER_KEY, TERRAIN_SOURCE_URL } from '../constants/mapConstants';
 import FrameController from '../core/FrameController';
 
 export default function useLayerSync() {
@@ -203,7 +203,7 @@ function syncHillshade(map, enabled) {
     if (!map.getSource('terrain-rgb-dem')) {
       map.addSource('terrain-rgb-dem', {
         type: 'raster-dem',
-        url: 'https://api.maptiler.com/tiles/terrain-rgb/tiles.json?key=UQBNCVHquLf1PybiywBt',
+        url: TERRAIN_SOURCE_URL,
         tileSize: 256,
       });
     }

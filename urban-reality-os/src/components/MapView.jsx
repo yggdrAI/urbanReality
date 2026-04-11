@@ -18,10 +18,7 @@ import { useOnlineStatus, useAuthSessionRestore } from '../hooks/useAuthSync';
 
 // This headless component absorbs all background map subscriptions
 // preventing MapView from re-rendering during simulations or timeline scrubbing.
-const MapSyncOrchestrator = memo(function MapSyncOrchestrator({ mapReady }) {
-  // Only run interaction hooks if map is ready
-  if (!mapReady) return null;
-
+const MapSyncHooks = memo(function MapSyncHooks() {
   useLayerSync();
   useFloodAnimation();
   useYearProjection();
@@ -29,6 +26,10 @@ const MapSyncOrchestrator = memo(function MapSyncOrchestrator({ mapReady }) {
   useOnlineStatus();
   useAuthSessionRestore();
   return null;
+});
+
+const MapSyncOrchestrator = memo(function MapSyncOrchestrator({ mapReady }) {
+  return mapReady ? <MapSyncHooks /> : null;
 });
 
 // Store — grouped selectors

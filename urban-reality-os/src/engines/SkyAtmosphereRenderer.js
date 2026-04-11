@@ -93,7 +93,9 @@ class SkyAtmosphereRenderer {
   enable() {
     if (this.isEnabled) return;
     this.isEnabled = true;
-    this.setupSkyLayer();
+    // The fullscreen fallback sky can occlude terrain tiles in some GPU/runtime combinations.
+    // Keep atmosphere via fog + dynamic light and let dedicated sky renderers handle visuals.
+    this.removeSkyLayer();
     this.setFog('default');
     log.info('SkyAtmosphereRenderer enabled');
   }
@@ -126,11 +128,8 @@ class SkyAtmosphereRenderer {
       this.isEnabled = true;
     }
     this.setFog('default');
-    if (this.map && !this.map.getLayer(this.skyLayerId)) {
-      this.setupSkyLayer();
-    } else {
-      this.updateSky();
-    }
+    this.removeSkyLayer();
+    this.updateSky();
   }
 
   /**
@@ -326,14 +325,15 @@ class SkyAtmosphereRenderer {
    */
   updateSky() {
     if (!this.map || !this.isEnabled) return;
-    if (!this.map.getLayer(this.skyLayerId)) return;
 
     try {
       const sunPosition = this.getSunPosition(this.currentHour);
       const sunIntensity = this.getSunIntensity(this.currentHour);
 
-      this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun', sunPosition);
-      this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun-intensity', sunIntensity);
+      if (this.map.getLayer(this.skyLayerId)) {
+        this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun', sunPosition);
+        this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun-intensity', sunIntensity);
+      }
 
       this.updateFogColor();
     } catch (error) {

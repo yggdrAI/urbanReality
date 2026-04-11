@@ -74,6 +74,7 @@ export class SpatialCache {
     this.precision = precision;
     this.ttlMs = ttlMs;
     this.cache = new Map();
+    this.jitterToleranceDeg = Math.max(0.00011, Math.pow(10, -(precision - 1)) * 1.25);
   }
 
   key(lat, lng) {
@@ -85,13 +86,48 @@ export class SpatialCache {
   }
 
   get(lat, lng) {
-    const hit = this.cache.get(this.key(lat, lng));
-    if (!hit) return null;
-    if (Date.now() - hit.ts > this.ttlMs) {
-      this.cache.delete(this.key(lat, lng));
-      return null;
+    const key = this.key(lat, lng);
+    const hit = this.cache.get(key);
+    if (hit) {
+      if (Date.now() - hit.ts > this.ttlMs) {
+        this.cache.delete(key);
+      } else {
+        return hit.value;
+      }
     }
-    return hit.value;
+
+    const qLat = safeNumber(lat, NaN);
+    const qLng = safeNumber(lng, NaN);
+    if (!Number.isFinite(qLat) || !Number.isFinite(qLng)) return null;
+
+    const now = Date.now();
+    let nearest = null;
+    let nearestDist = Infinity;
+
+    for (const [k, entry] of this.cache.entries()) {
+      if (!entry) continue;
+      if (now - entry.ts > this.ttlMs) {
+        this.cache.delete(k);
+        continue;
+      }
+
+      const [latStr, lngStr] = k.split(':');
+      const cLat = Number(latStr);
+      const cLng = Number(lngStr);
+      if (!Number.isFinite(cLat) || !Number.isFinite(cLng)) continue;
+
+      const dLat = Math.abs(cLat - qLat);
+      const dLng = Math.abs(cLng - qLng);
+      if (dLat > this.jitterToleranceDeg || dLng > this.jitterToleranceDeg) continue;
+
+      const dist = dLat + dLng;
+      if (dist < nearestDist) {
+        nearestDist = dist;
+        nearest = entry.value;
+      }
+    }
+
+    return nearest;
   }
 
   clear() {
