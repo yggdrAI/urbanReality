@@ -39,12 +39,13 @@ function getBuildEngine() {
   return buildEngineSingleton;
 }
 
-function waitForStyleReady(map, timeoutMs = 12000) {
+function waitForStyleReady(map, timeoutMs = 20000) {
   if (!map) {
     return Promise.reject(new Error('Map instance unavailable'));
   }
 
-  if (map.isStyleLoaded?.()) {
+  // Treat fully loaded map as ready even if style events are laggy.
+  if (map.isStyleLoaded?.() || map.loaded?.()) {
     return Promise.resolve();
   }
 
@@ -54,8 +55,10 @@ function waitForStyleReady(map, timeoutMs = 12000) {
 
     const cleanup = () => {
       map.off?.('styledata', onStyleData);
+      map.off?.('style.load', onStyleData);
       map.off?.('load', onStyleData);
       map.off?.('idle', onStyleData);
+      map.off?.('error', onError);
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
@@ -70,18 +73,31 @@ function waitForStyleReady(map, timeoutMs = 12000) {
     };
 
     const onStyleData = () => {
-      if (map.isStyleLoaded?.()) {
+      if (map.isStyleLoaded?.() || map.loaded?.()) {
         finalize();
       }
     };
 
+    const onError = (err) => {
+      // Only fail if map is still not loaded after an actual style error.
+      if (map.isStyleLoaded?.() || map.loaded?.()) {
+        finalize();
+        return;
+      }
+      finalize(new Error(err?.error?.message || err?.message || 'Map style failed to load'));
+    };
+
     timeoutId = setTimeout(() => {
-      finalize(new Error('Map style did not finish loading in time'));
+      // Non-fatal: continue startup to avoid bricking the UI on delayed style events.
+      console.warn('[Urban Intelligence] Style readiness timeout; continuing with best-effort initialization');
+      finalize();
     }, timeoutMs);
 
     map.on?.('styledata', onStyleData);
+    map.on?.('style.load', onStyleData);
     map.on?.('load', onStyleData);
     map.on?.('idle', onStyleData);
+    map.on?.('error', onError);
   });
 }
 

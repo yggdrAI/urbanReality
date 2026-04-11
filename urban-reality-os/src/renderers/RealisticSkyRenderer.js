@@ -135,7 +135,10 @@ const SKY_FRAG = /* glsl */ `
     finalSky = finalSky / (finalSky + vec3(1.0));
     finalSky = pow(finalSky, vec3(1.0 / 2.2)); // sRGB
 
-    gl_FragColor = vec4(finalSky, 1.0);
+    // Keep sky subtle and non-destructive: fade near ground so map content remains visible.
+    float horizonFade = smoothstep(0.52, 0.92, uv.y * 0.5 + 0.5);
+    float alpha = horizonFade * 0.38;
+    gl_FragColor = vec4(finalSky, alpha);
   }
 `;
 
@@ -213,8 +216,8 @@ export default class RealisticSkyRenderer {
     const zoom = map.getZoom();
     const pitch = map.getPitch();
 
-    // Only render in terrain mode with pitch
-    if (zoom < 10 || pitch < 20) return;
+    // Only render in terrain mode with enough perspective to expose sky region.
+    if (zoom < 10 || pitch < 35) return;
 
     gl.useProgram(this._program);
 
@@ -254,8 +257,21 @@ export default class RealisticSkyRenderer {
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 8, 0);
 
     const depthTest = gl.getParameter(gl.DEPTH_TEST);
+    const blendOn = gl.getParameter(gl.BLEND);
+    const blendSrcRGB = gl.getParameter(gl.BLEND_SRC_RGB);
+    const blendDstRGB = gl.getParameter(gl.BLEND_DST_RGB);
+    const blendSrcAlpha = gl.getParameter(gl.BLEND_SRC_ALPHA);
+    const blendDstAlpha = gl.getParameter(gl.BLEND_DST_ALPHA);
+    const depthMask = gl.getParameter(gl.DEPTH_WRITEMASK);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.DEPTH_TEST);
+    gl.depthMask(false);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.depthMask(depthMask);
+    gl.blendFuncSeparate(blendSrcRGB, blendDstRGB, blendSrcAlpha, blendDstAlpha);
+    if (!blendOn) gl.disable(gl.BLEND);
     if (depthTest) gl.enable(gl.DEPTH_TEST);
 
     gl.disableVertexAttribArray(posLoc);
