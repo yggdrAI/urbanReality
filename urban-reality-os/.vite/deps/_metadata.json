@@ -1,0 +1,31 @@
+{
+  "hash": "a39c4ab5",
+  "configHash": "764de1b7",
+  "lockfileHash": "574ef9c8",
+  "browserHash": "84252663",
+  "optimized": {
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "e7f45521",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "dd932f15",
+      "needsInterop": true
+    },
+    "@react-oauth/google": {
+      "src": "../../node_modules/@react-oauth/google/dist/index.esm.js",
+      "file": "@react-oauth_google.js",
+      "fileHash": "fec2caf4",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "chunk-ANYMWHWL": {
+      "file": "chunk-ANYMWHWL.js"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": 8,
+  "name": "Ultra Light Bootstrap",
+  "glyphs": "https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=UQBNCVHquLf1PybiywBt",
+  "sources": {},
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#eef4fb"
+      }
+    }
+  ]
+}

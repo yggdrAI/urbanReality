@@ -1,0 +1,23 @@
+# Local stack: Postgres (PostGIS) + Redis + optional services
+# Usage: docker compose up -d
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_USER: urban
+      POSTGRES_PASSWORD: urban
+      POSTGRES_DB: urbanintel
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
