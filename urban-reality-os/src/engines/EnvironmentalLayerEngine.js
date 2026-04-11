@@ -210,21 +210,38 @@ class EnvironmentalLayerEngine {
           const response = await fetch(url, { headers: { Accept: 'application/json' } });
           if (!response.ok) return null;
           const json = await response.json();
-          if (!json || !Number.isFinite(Number(json.lat)) || !Number.isFinite(Number(json.lng))) return null;
+          const firstResult = Array.isArray(json?.results) ? json.results[0] : null;
+          const coords = firstResult?.coordinates || firstResult?.location?.coordinates || {};
+          const latValue = Number.isFinite(Number(json?.lat)) ? Number(json.lat) : Number(coords.latitude);
+          const lngValue = Number.isFinite(Number(json?.lng)) ? Number(json.lng) : Number(coords.longitude);
+          if (!Number.isFinite(latValue) || !Number.isFinite(lngValue)) return null;
+
+          const sensors = firstResult?.sensors || [];
+          const find = (name) => {
+            const s = sensors.find((x) => String(x?.parameter?.name || '').toLowerCase() === name);
+            return Number(s?.latest?.value ?? NaN);
+          };
+          const pm25 = find('pm25');
+          const pm10 = find('pm10');
+          const no2 = find('no2');
+          const o3 = find('o3');
+          const so2 = find('so2');
+          const aqi = Number.isFinite(pm25) ? Math.max(0, Math.min(500, pm25 * 2.1 + (Number.isFinite(pm10) ? pm10 * 0.4 : 0))) : null;
+          const co2 = Number.isFinite(pm25) ? 385 + pm25 * 2.2 + (Number.isFinite(no2) ? no2 * 0.8 : 0) : null;
 
           return {
-            lat: Number(json.lat),
-            lng: Number(json.lng),
-            city: json.city || city.name,
+            lat: latValue,
+            lng: lngValue,
+            city: json.city || firstResult?.city || firstResult?.locality || city.name,
             source: 'openaq-proxy',
             timestamp: Number(json.timestamp) || Date.now(),
-            aqi: isFiniteNumber(json.aqi) ? Number(json.aqi) : null,
-            pm25: isFiniteNumber(json.pm25) ? Number(json.pm25) : null,
-            pm10: isFiniteNumber(json.pm10) ? Number(json.pm10) : null,
-            no2: isFiniteNumber(json.no2) ? Number(json.no2) : null,
-            so2: isFiniteNumber(json.so2) ? Number(json.so2) : null,
-            o3: isFiniteNumber(json.o3) ? Number(json.o3) : null,
-            co2: isFiniteNumber(json.co2) ? Number(json.co2) : null,
+            aqi: isFiniteNumber(json.aqi) ? Number(json.aqi) : aqi,
+            pm25: isFiniteNumber(json.pm25) ? Number(json.pm25) : (Number.isFinite(pm25) ? pm25 : null),
+            pm10: isFiniteNumber(json.pm10) ? Number(json.pm10) : (Number.isFinite(pm10) ? pm10 : null),
+            no2: isFiniteNumber(json.no2) ? Number(json.no2) : (Number.isFinite(no2) ? no2 : null),
+            so2: isFiniteNumber(json.so2) ? Number(json.so2) : (Number.isFinite(so2) ? so2 : null),
+            o3: isFiniteNumber(json.o3) ? Number(json.o3) : (Number.isFinite(o3) ? o3 : null),
+            co2: isFiniteNumber(json.co2) ? Number(json.co2) : (Number.isFinite(co2) ? co2 : null),
           };
         })
       );

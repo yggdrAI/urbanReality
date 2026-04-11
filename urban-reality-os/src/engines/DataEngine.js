@@ -58,6 +58,8 @@ const sleep = (ms, jitter = 0.3) => {
   return new Promise(r => setTimeout(r, ms + jitterMs));
 };
 
+const DEFAULT_RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+
 /**
  * Event system for data lifecycle (data:ready, data:error, data:stale, data:cached)
  * @class LifecycleEventEmitter
@@ -1260,6 +1262,7 @@ class DataEngine {
 
   async fetchRealtimeGeoForLocation(lat, lng, options = {}) {
     const { signal, debounceMs = 250 } = options;
+    const effectiveDebounceMs = Math.max(750, Number(debounceMs) || 0);
     const bucket = `${lat.toFixed(3)}:${lng.toFixed(3)}`;
     const debounceKey = `rt:${bucket}`;
     const cacheKey = `realtime:${bucket}`;
@@ -1291,7 +1294,7 @@ class DataEngine {
           this._pendingRequests.delete(pendingKey);
           reject(err);
         }
-      }, debounceMs);
+      }, effectiveDebounceMs);
       this._realtimeDebounceTimers.set(debounceKey, timer);
     });
   }
@@ -1330,16 +1333,7 @@ class DataEngine {
     const proxyUrl = `/api/openaq/locations?lat=${lat}&lng=${lng}&radius=10000&limit=20`;
 
     try {
-      const res = await fetch(proxyUrl, { signal, timeout: 8000 });
-      
-      // Handle non-2xx responses gracefully
-      if (!res.ok) {
-        const errorData = await res.text().catch(() => 'Unknown error');
-        throw new Error(`OpenAQ proxy HTTP ${res.status}: ${errorData.substring(0, 100)}`);
-      }
-      
-      const data = await res.json();
-      return data;
+      return await this._fetchJsonWithRetry(proxyUrl, { signal }, { name: 'OpenAQ proxy' });
     } catch (err) {
       if (err?.name === 'AbortError') {
         console.warn('[DataEngine] OpenAQ fetch aborted');
@@ -1376,88 +1370,92 @@ class DataEngine {
       return null;
     }
 
-    const createTimedFetch = (timeoutMs) => {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const mergedSignal = signal || controller.signal;
-      const cleanup = () => clearTimeout(timer);
-      return { controller, signal: mergedSignal, cleanup };
-    };
-
-    const maxRetries = 3;
-    let backoffMs = 400;
-
-    for (let attempt = 0; attempt < maxRetries; attempt += 1) {
-      const endpoints = this._overpassEndpoints
-        .map((endpoint, idx) => ({ endpoint, idx }))
-        .sort((a, b) => {
-          const ra = (a.idx - this._overpassEndpointCursor + this._overpassEndpoints.length) % this._overpassEndpoints.length;
-          const rb = (b.idx - this._overpassEndpointCursor + this._overpassEndpoints.length) % this._overpassEndpoints.length;
-          return ra - rb;
-        });
-
-      let allRateLimited = true;
-
-      for (const { endpoint, idx } of endpoints) {
-        const { signal: mergedSignal, cleanup } = createTimedFetch(15000);
-        try {
-          const response = await fetch(`${endpoint}?lat=${lat}&lng=${lng}&radius=5000`, {
-            method: 'GET',
-            signal: mergedSignal,
-            headers: {
-              Accept: 'application/json',
-              'User-Agent': 'UrbanRealityOS/2.0',
-            },
-          });
-
-          cleanup();
-
-          if (!response.ok) {
-            if (response.status === 429) {
-              this._overpassBackoffUntil = Date.now() + 90_000;
-              continue;
-            }
-            allRateLimited = false;
-            if (response.status >= 500) {
-              continue;
-            }
-            throw new Error(`Overpass HTTP ${response.status}`);
-          }
-
-          this._overpassEndpointCursor = (idx + 1) % this._overpassEndpoints.length;
-          this._overpassBackoffUntil = 0;
-          const data = await response.json();
-          return data;
-        } catch (err) {
-          cleanup();
-
-          if (err?.name !== 'AbortError') {
-            allRateLimited = false;
-          }
-
-          if (err?.name === 'AbortError') {
-            console.warn(`[DataEngine] Overpass ${lat},${lng} request aborted (timeout)`);
-          }
+    try {
+      const data = await this._fetchJsonWithRetry(
+        `/api/environment/overpass?lat=${lat}&lng=${lng}&radius=5000`,
+        { signal },
+        {
+          name: 'Overpass proxy',
+          retries: 3,
+          backoffMs: 600,
+          retryableStatus: DEFAULT_RETRYABLE_STATUS,
         }
-      }
+      );
 
-      if (allRateLimited) {
+      if (data?.elements?.length) {
+        this._overpassBackoffUntil = 0;
+      }
+      return data;
+    } catch (err) {
+      if (err?.status === 429 || /429/.test(String(err?.message || ''))) {
         this._overpassBackoffUntil = Date.now() + 120_000;
       }
-
-      if (attempt < maxRetries - 1) {
-        await new Promise((resolve) => setTimeout(resolve, backoffMs));
-        backoffMs *= 2;
-        continue;
-      }
-
-      if (hasStaticFacilities()) {
-        return this._facilityData;
-      }
+      if (hasStaticFacilities()) return this._facilityData;
       return null;
     }
+  }
 
-    return null;
+  async _fetchJsonWithRetry(url, options = {}, config = {}) {
+    const {
+      name = 'request',
+      retries = MAX_RETRIES,
+      backoffMs = RETRY_BACKOFF,
+      retryableStatus = DEFAULT_RETRYABLE_STATUS,
+    } = config;
+
+    let lastError = null;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      try {
+        const response = await fetch(url, {
+          ...options,
+          signal: options.signal || controller.signal,
+          headers: {
+            Accept: 'application/json',
+            ...(options.headers || {}),
+          },
+        });
+
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          return await response.json();
+        }
+
+        const responseText = await response.text().catch(() => '');
+        const error = new Error(`${name} HTTP ${response.status}: ${responseText.slice(0, 120)}`);
+        error.status = response.status;
+        lastError = error;
+
+        if (!retryableStatus.has(response.status) || attempt >= retries) {
+          throw error;
+        }
+
+        const retryAfter = response.headers.get('Retry-After');
+        const waitMs = retryAfter ? Math.max(1000, Number(retryAfter) * 1000) : backoffMs * Math.pow(2, attempt);
+        await sleep(waitMs, 0.25);
+      } catch (err) {
+        clearTimeout(timeoutId);
+
+        if (err?.name === 'AbortError') {
+          lastError = err;
+          if (attempt >= retries) throw err;
+          await sleep(backoffMs * Math.pow(2, attempt), 0.2);
+          continue;
+        }
+
+        if (err?.status && !retryableStatus.has(err.status)) {
+          throw err;
+        }
+
+        lastError = err;
+        if (attempt >= retries) throw err;
+        await sleep(backoffMs * Math.pow(2, attempt), 0.25);
+      }
+    }
+
+    throw lastError || new Error(`${name} failed`);
   }
 
   async _normalizeRealtimeInWorker(payload) {

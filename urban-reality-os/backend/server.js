@@ -55,19 +55,39 @@ const start = async () => {
       if (!response.ok) {
         const errorData = await response.text().catch(() => null);
         console.warn(`OpenAQ API error ${response.status}:`, errorData);
-        return res.status(response.status).json({ 
+        return res.status(200).json({
+          provider: 'openaq',
+          lat: Number(lat),
+          lng: Number(lng),
+          timestamp: Date.now(),
+          results: [],
           error: `OpenAQ API error: ${response.status}`,
-          details: errorData 
+          details: errorData,
+          fallback: true,
         });
       }
 
       const data = await response.json();
-      return res.status(200).json(data);
+      return res.status(200).json({
+        ...data,
+        provider: 'openaq',
+        lat: Number(lat),
+        lng: Number(lng),
+        timestamp: Date.now(),
+      });
     } catch (err) {
       const isTimeout = err.name === 'AbortError';
       const errorMsg = isTimeout ? 'OpenAQ request timeout' : err.message;
       console.error('OpenAQ proxy error:', errorMsg);
-      return res.status(isTimeout ? 408 : 500).json({ error: errorMsg });
+      return res.status(200).json({
+        provider: 'openaq',
+        lat: Number(req.query.lat),
+        lng: Number(req.query.lng),
+        timestamp: Date.now(),
+        results: [],
+        error: errorMsg,
+        fallback: true,
+      });
     }
   });
 
