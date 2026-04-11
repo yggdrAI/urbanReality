@@ -102,6 +102,7 @@ export default function UrbanIntelligenceUI({
   // ═══════════════════════════════════════════════════════════
   const [activePanel, setActivePanel] = useState('builder'); // 'builder' | 'insights' | 'predictions'
   const [isExpanded, setIsExpanded] = useState(true);
+  const [isPanelOpen, setIsPanelOpen] = useState(true);
   const budget = useBudgetStore((s) => s.value);
   const animatedBudget = useAnimatedBudget(budget);
   const [insights, setInsights] = useState([]);
@@ -189,6 +190,10 @@ export default function UrbanIntelligenceUI({
     setIsExpanded(prev => !prev);
   }, []);
 
+  const handleClose = useCallback(() => {
+    setIsPanelOpen(false);
+  }, []);
+
   // ═══════════════════════════════════════════════════════════
   // Render
   // ═══════════════════════════════════════════════════════════
@@ -196,38 +201,54 @@ export default function UrbanIntelligenceUI({
     return null; // Not ready yet
   }
 
+  if (!isPanelOpen) {
+    return (
+      <button
+        className={styles.reopenBtn}
+        onClick={() => setIsPanelOpen(true)}
+        title="Reopen Urban Intelligence Panel"
+      >
+        💡
+      </button>
+    );
+  }
+
   return (
     <div className={styles.container}>
       {/* ── Tab Navigation ── */}
       <div className={styles.tabNav}>
-        <button
-          className={`${styles.tab} ${activePanel === 'builder' ? styles.active : ''}`}
-          onClick={() => handlePanelChange('builder')}
-          title="SimCity-style building interface"
-        >
-          🏗️ Build
-        </button>
-        <button
-          className={`${styles.tab} ${activePanel === 'insights' ? styles.active : ''}`}
-          onClick={() => handlePanelChange('insights')}
-          title="AI-generated insights and recommendations"
-        >
-          💡 Insights
-        </button>
-        <button
-          className={`${styles.tab} ${activePanel === 'predictions' ? styles.active : ''}`}
-          onClick={() => handlePanelChange('predictions')}
-          title="Growth forecasts and scenarios"
-        >
-          🔮 Predictions
-        </button>
-        <button
-          className={styles.toggleBtn}
-          onClick={handleToggleExpand}
-          title={isExpanded ? 'Collapse' : 'Expand'}
-        >
-          {isExpanded ? '←' : '→'}
-        </button>
+        <div className={styles.tabsWrapper}>
+          <button
+            className={`${styles.tab} ${activePanel === 'builder' ? styles.active : ''}`}
+            onClick={() => handlePanelChange('builder')}
+            title="SimCity-style building interface"
+          >
+            🏗️ Build
+          </button>
+          <button
+            className={`${styles.tab} ${activePanel === 'insights' ? styles.active : ''}`}
+            onClick={() => handlePanelChange('insights')}
+            title="AI-generated insights and recommendations"
+          >
+            💡 Insights
+          </button>
+          <button
+            className={`${styles.tab} ${activePanel === 'predictions' ? styles.active : ''}`}
+            onClick={() => handlePanelChange('predictions')}
+            title="Growth forecasts and scenarios"
+          >
+            🔮 Predictions
+          </button>
+        </div>
+        <div className={styles.tabControls}>
+          <button
+            className={styles.closeBtn}
+            onClick={handleClose}
+            title="Close panel"
+          >
+            ✕
+          </button>
+        </div>
       </div>
 
       {/* ── Panel Content ── */}

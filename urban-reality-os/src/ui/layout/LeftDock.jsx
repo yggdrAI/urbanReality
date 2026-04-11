@@ -1,5 +1,11 @@
 import { memo } from 'react';
 
+const MODES = [
+  { id: 'explore', label: 'Explore', icon: '◎' },
+  { id: 'simulation', label: 'Simulate', icon: '⟳' },
+  { id: 'planning', label: 'Plan', icon: '⊞' },
+];
+
 const LeftDock = memo(function LeftDock({
   activePanel,
   setActivePanel,
@@ -33,17 +39,26 @@ const LeftDock = memo(function LeftDock({
       </div>
 
       <div style={{ ...dockCardStyle, marginTop: 12 }}>
-        {['explore', 'simulation', 'planning'].map((mode) => (
+        {MODES.map((mode) => (
           <button
-            key={mode}
-            onClick={() => setAppMode(mode)}
+            key={mode.id}
+            title={mode.label}
+            onClick={() => setAppMode(mode.id)}
             style={{
               ...modeButtonStyle,
-              background: appMode === mode ? 'rgba(96,165,250,0.18)' : 'transparent',
-              color: appMode === mode ? '#e2e8f0' : '#94a3b8',
+              background: appMode === mode.id ? 'rgba(96,165,250,0.18)' : 'transparent',
+              color: appMode === mode.id ? '#e2e8f0' : '#94a3b8',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 2,
+              height: 48,
+              fontSize: 9,
+              fontWeight: 600,
             }}
           >
-            {mode[0].toUpperCase()}
+            <span style={{ fontSize: 14 }}>{mode.icon}</span>
+            {mode.label.slice(0, 3).toUpperCase()}
           </button>
         ))}
       </div>

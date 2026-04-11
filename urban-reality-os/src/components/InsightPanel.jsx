@@ -194,7 +194,15 @@ function RiskCard({ title, value, label, accent = '#94a3b8' }) {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
         <span style={{ fontSize: 11, color: accent }}>{label}</span>
         <div style={{ width: 36, height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
-          <div style={{ width: '100%', height: '100%', background: accent }} />
+          <div style={{
+            width: typeof value === 'string' && value.includes('%')
+              ? value
+              : '60%',
+            height: '100%',
+            background: accent,
+            borderRadius: 999,
+            transition: 'width 0.4s ease',
+          }} />
         </div>
       </div>
     </div>

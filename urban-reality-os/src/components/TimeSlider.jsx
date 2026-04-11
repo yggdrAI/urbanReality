@@ -4,11 +4,45 @@ import { simulationEngine } from '../engines/SimulationEngine';
 import { useEffect, useState } from 'react';
 import mapEngine from '../engines/MapEngine';
 
+const pct = (val, min, max) =>
+  `${Math.round(((val - min) / (max - min)) * 100)}%`;
+
+const YEAR_TICKS = [BASE_YEAR, 2030, 2035, MAX_YEAR];
+const SKY_TICKS = ['00:00', '06:00', '12:00', '18:00', '24:00'];
+
+const THUMB_CSS = `
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+  .ts-thumb { -webkit-appearance: none; appearance: none; }
+  .ts-thumb::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .ts-thumb::-webkit-slider-thumb:hover { transform: scale(1.35); }
+  .ts-thumb::-moz-range-thumb {
+    width: 12px; height: 12px;
+    border-radius: 50%; border: none; cursor: pointer;
+  }
+  .ts-blue::-webkit-slider-thumb  { background: #60a5fa; box-shadow: 0 0 0 3px rgba(96,165,250,0.2); }
+  .ts-blue::-moz-range-thumb      { background: #60a5fa; }
+  .ts-indigo::-webkit-slider-thumb { background: #a5b4fc; box-shadow: 0 0 0 3px rgba(165,180,252,0.2); }
+  .ts-indigo::-moz-range-thumb     { background: #a5b4fc; }
+`;
+
+const sliderBase = {
+  WebkitAppearance: 'none', appearance: 'none',
+  width: '100%', height: '2px',
+  borderRadius: '999px', border: 'none',
+  outline: 'none', cursor: 'pointer', display: 'block',
+};
+
 export default function TimeSlider() {
   const year = useMapStore((s) => s.year);
   const setYear = useMapStore((s) => s.setYear);
   const macroData = useMapStore((s) => s.macroData);
-  const [skyTime, setSkyTime] = useState(12); // Default to noon
+  const [skyTime, setSkyTime] = useState(12);
 
   useEffect(() => {
     simulationEngine.setYear(year, {
@@ -20,90 +54,115 @@ export default function TimeSlider() {
     });
   }, [year, macroData]);
 
-  // Update sky time when slider changes
-  useEffect(() => {
-    mapEngine.setTime(skyTime);
-  }, [skyTime]);
+  useEffect(() => { mapEngine.setTime(skyTime); }, [skyTime]);
+
+  const skyLabel = `${Math.floor(skyTime)}:${String(Math.floor((skyTime % 1) * 60)).padStart(2, '0')}`;
+
+  const monoVal = {
+    fontFamily: "'DM Mono', monospace",
+    fontSize: '24px',
+    fontWeight: 600,
+    color: '#f8fafc',
+    letterSpacing: '-0.01em',
+    lineHeight: 1,
+  };
+
+  const sectionLabel = {
+    fontFamily: "'DM Sans', sans-serif",
+    fontSize: '11px',
+    fontWeight: 600,
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+    color: '#94a3b8',
+  };
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        zIndex: 'auto',
-        background: 'rgba(20, 25, 40, 0.6)',
-        padding: '12px 14px',
-        borderRadius: 14,
-        color: 'white',
-        width: '100%',
-        minWidth: 360,
-        maxWidth: 420,
-        border: '1px solid rgba(255,255,255,0.08)',
-        boxShadow: '0 10px 40px rgba(0,0,0,0.4)',
-        backdropFilter: 'blur(14px)',
-        transition: 'all 0.25s ease',
-      }}
-    >
-      <div style={{ marginBottom: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.18, color: '#dbeafe' }}>Simulation Year</span>
-        <span style={{ fontSize: 12, fontWeight: 800, color: '#f8fafc' }}>{year}</span>
-      </div>
+    <>
+      <style>{THUMB_CSS}</style>
+      <div style={{
+        background: 'rgba(6, 12, 28, 0.62)',
+        border: '1px solid rgba(96, 165, 250, 0.12)',
+        borderRadius: '14px',
+        overflow: 'hidden',
+        width: '100%', minWidth: '340px', maxWidth: '400px',
+        backdropFilter: 'blur(28px)',
+        WebkitBackdropFilter: 'blur(28px)',
+        boxSizing: 'border-box',
+      }}>
 
-      <input
-        type="range"
-        min={BASE_YEAR}
-        max={MAX_YEAR}
-        step="1"
-        value={year}
-        onChange={e => setYear(Number(e.target.value))}
-        style={{ width: '100%', marginBottom: 3, height: 14, accentColor: '#60a5fa' }}
-      />
-
-      <div
-        style={{
+        {/* Header */}
+        <div style={{
+          background: 'rgba(37, 99, 235, 0.1)',
+          borderBottom: '1px solid rgba(96, 165, 250, 0.08)',
+          padding: '6px 12px',
           display: 'flex',
-          justifyContent: 'space-between',
-          fontSize: 10,
-          opacity: 0.7,
-          marginBottom: 6,
-        }}
-      >
-        <span>{BASE_YEAR}</span>
-        <span>2030</span>
-        <span>2035</span>
-        <span>{MAX_YEAR}</span>
-      </div>
+          alignItems: 'center',
+          gap: '6px',
+        }}>
+          <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#60a5fa', opacity: 0.9 }} />
+          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#93c5fd' }}>
+            Timeline
+          </span>
+        </div>
 
-      <div style={{ marginBottom: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.18, color: '#dbeafe' }}>Sky Time</span>
-        <span style={{ fontSize: 12, fontWeight: 800, color: '#f8fafc' }}>
-          {Math.floor(skyTime)}:{String(Math.floor((skyTime % 1) * 60)).padStart(2, '0')}
-        </span>
-      </div>
+        <div style={{ padding: '10px 12px' }}>
 
-      <input
-        type="range"
-        min="0"
-        max="24"
-        step="0.5"
-        value={skyTime}
-        onChange={e => setSkyTime(Number(e.target.value))}
-        style={{ width: '100%', marginBottom: 3, height: 14, accentColor: '#60a5fa' }}
-      />
+          {/* Simulation Year */}
+          <div style={{ marginBottom: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={sectionLabel}>Simulation Year</span>
+              <span style={monoVal}>{year}</span>
+            </div>
+            <input
+              type="range"
+              className="ts-thumb ts-blue"
+              min={BASE_YEAR} max={MAX_YEAR} step="1" value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              style={{
+                ...sliderBase,
+                background: `linear-gradient(to right, #60a5fa ${pct(year, BASE_YEAR, MAX_YEAR)}, rgba(255,255,255,0.07) ${pct(year, BASE_YEAR, MAX_YEAR)})`,
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '5px' }}>
+              {YEAR_TICKS.map((t) => (
+                <span key={t} style={{
+                  fontFamily: "'DM Mono', monospace",
+                  fontSize: '10px',
+                  color: t === year ? '#93c5fd' : '#475569',
+                  fontWeight: t === year ? 600 : 400,
+                  transition: 'color 0.2s',
+                }}>{t}</span>
+              ))}
+            </div>
+          </div>
 
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          fontSize: 10,
-          opacity: 0.7,
-        }}
-      >
-        <span>🌙 00:00</span>
-        <span>🌅 06:00</span>
-        <span>☀️ 12:00</span>
-        <span>🌇 18:00</span>
-        <span>🌙 24:00</span>
+          <div style={{ height: '1px', background: 'rgba(255,255,255,0.05)', margin: '0 0 10px' }} />
+
+          {/* Sky Time */}
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <span style={sectionLabel}>Sky Time</span>
+              <span style={{ ...monoVal, color: '#c7d2fe' }}>{skyLabel}</span>
+            </div>
+            <input
+              type="range"
+              className="ts-thumb ts-indigo"
+              min="0" max="24" step="0.5" value={skyTime}
+              onChange={(e) => setSkyTime(Number(e.target.value))}
+              style={{
+                ...sliderBase,
+                background: `linear-gradient(to right, #a5b4fc ${pct(skyTime, 0, 24)}, rgba(255,255,255,0.07) ${pct(skyTime, 0, 24)})`,
+              }}
+            />
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '5px' }}>
+              {SKY_TICKS.map((t) => (
+                <span key={t} style={{ fontFamily: "'DM Mono', monospace", fontSize: '10px', color: '#475569' }}>{t}</span>
+              ))}
+            </div>
+          </div>
+
+        </div>
       </div>
-    </div>
+    </>
   );
 }

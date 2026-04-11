@@ -27,7 +27,7 @@
 .tabNav {
   display: flex;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 14px;
   background: rgba(5, 10, 24, 0.72);
@@ -35,11 +35,35 @@
   backdrop-filter: blur(14px);
   flex-wrap: nowrap;
   pointer-events: auto;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tabsWrapper {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabsWrapper::-webkit-scrollbar {
+  height: 4px;
+}
+
+.tabsWrapper::-webkit-scrollbar-thumb {
+  background: rgba(124, 174, 255, 0.3);
+  border-radius: 999px;
+}
+
+.tabControls {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .tab {
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
   padding: 8px 12px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(148, 163, 184, 0.24);
@@ -51,6 +75,7 @@
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   outline: none;
   white-space: nowrap;
+  min-width: max-content;
 }
 
 .tab:hover {
@@ -66,22 +91,64 @@
   box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.3), 0 0 16px rgba(56, 189, 248, 0.24);
 }
 
-.toggleBtn {
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  border-radius: 12px;
-  color: rgba(148, 163, 184, 0.9);
-  font-size: 14px;
+.closeBtn {
+  padding: 6px 8px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 10px;
+  color: rgba(248, 113, 113, 0.9);
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.25s;
+  transition: all 0.2s;
   outline: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  flex-shrink: 0;
 }
 
-.toggleBtn:hover {
-  background: rgba(148, 163, 184, 0.18);
-  color: #e2e8f0;
+.closeBtn:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.2);
+}
+
+.closeBtn:active {
+  transform: scale(0.95);
+}
+
+.reopenBtn {
+  position: fixed;
+  top: 16px;
+  right: 80px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(5, 10, 24, 0.72);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.32);
+  cursor: pointer;
+  font-size: 24px;
+  transition: all 0.2s;
+  outline: none;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reopenBtn:hover {
+  background: rgba(5, 10, 24, 0.85);
+  border-color: rgba(125, 211, 252, 0.4);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4), 0 0 20px rgba(56, 189, 248, 0.15);
+}
+
+.reopenBtn:active {
+  transform: scale(0.95);
 }
 
 /* ─────────────────────────────────────────────── */

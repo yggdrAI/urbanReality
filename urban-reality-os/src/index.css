@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@600;700;800&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -147,6 +147,112 @@ body,
   max-width: 340px;
 }
 
+input[type="range"].time-slider.premium {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(to right, rgba(14, 165, 233, 0.2), rgba(14, 165, 233, 0.2));
+  position: relative;
+  will-change: background;
+}
+
+input[type="range"].time-slider.premium::-webkit-slider-runnable-track {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(255, 255, 255, 0.1);
+}
+
+input[type="range"].time-slider.premium::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(12px);
+  box-shadow: 
+    0 8px 24px rgba(6, 182, 212, 0.3),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.6),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: grab;
+  will-change: transform, box-shadow;
+}
+
+input[type="range"].time-slider.premium::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 
+    0 12px 32px rgba(6, 182, 212, 0.5),
+    inset 1px 1px 3px rgba(255, 255, 255, 0.7),
+    inset -1px -1px 3px rgba(0, 0, 0, 0.25);
+}
+
+input[type="range"].time-slider.premium::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 4px 12px rgba(6, 182, 212, 0.25),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.5),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.15);
+}
+
+input[type="range"].time-slider.premium::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 
+    0 8px 24px rgba(6, 182, 212, 0.3),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.6),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: grab;
+  will-change: transform, box-shadow;
+}
+
+input[type="range"].time-slider.premium::-moz-range-thumb:hover {
+  transform: scale(1.2);
+  background: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 
+    0 12px 32px rgba(6, 182, 212, 0.5),
+    inset 1px 1px 3px rgba(255, 255, 255, 0.7),
+    inset -1px -1px 3px rgba(0, 0, 0, 0.25);
+}
+
+input[type="range"].time-slider.premium::-moz-range-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 4px 12px rgba(6, 182, 212, 0.25),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.5),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.15);
+}
+
+input[type="range"].time-slider.premium::-moz-range-track {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3), inset 0 -1px 2px rgba(255, 255, 255, 0.1);
+}
+
+input[type="range"].time-slider.premium::-moz-range-track-container {
+  background: transparent;
+}
+
 /* ===== ANIMATIONS ===== */
 @keyframes spin {
   0% {
@@ -192,4 +298,137 @@ body,
     transform: translateY(0);
     opacity: 1;
   }
+}
+/* ===== TIME SLIDER ===== */
+.ts-container {
+  background: rgba(8, 14, 30, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
+  padding: 14px 16px;
+  width: 100%;
+  min-width: 360px;
+  max-width: 420px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.ts-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ts-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.ts-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #475569;
+}
+
+.ts-value {
+  font-size: 20px;
+  font-weight: 600;
+  color: #f1f5f9;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.ts-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  border: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.ts-slider--blue {
+  background: linear-gradient(
+    to right,
+    #60a5fa var(--fill),
+    rgba(255, 255, 255, 0.08) var(--fill)
+  );
+}
+
+.ts-slider--indigo {
+  background: linear-gradient(
+    to right,
+    #818cf8 var(--fill),
+    rgba(255, 255, 255, 0.08) var(--fill)
+  );
+}
+
+.ts-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15), 0 2px 6px rgba(0,0,0,0.4);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ts-slider--blue::-webkit-slider-thumb {
+  background: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25), 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.ts-slider--indigo::-webkit-slider-thumb {
+  background: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25), 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.ts-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+.ts-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+}
+
+.ts-slider--blue::-moz-range-thumb {
+  background: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.25);
+}
+
+.ts-slider--indigo::-moz-range-thumb {
+  background: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.25);
+}
+
+.ts-ticks {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ts-tick {
+  font-size: 10px;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+
+.ts-tick--active {
+  color: #60a5fa;
+  font-weight: 600;
+}
+
+.ts-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.05);
+  margin: 10px 0;
 }

@@ -10,6 +10,8 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
   const [units, setUnits] = useState(() => localStorage.getItem('units') || 'km');
   const [savedPlaces, setSavedPlaces] = useState(() => readSavedPlaces());
   const [virtualWindow, setVirtualWindow] = useState({ start: 0, end: 20 });
+  const [editingId, setEditingId] = useState(null);
+  const [editName, setEditName] = useState('');
   const savedListRef = useRef(null);
 
   useEffect(() => {
@@ -136,13 +138,23 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
                           </div>
                           <div style={{ display: 'flex', gap: 5 }}>
                             <button onClick={() => window.flyToSavedPlace?.(place.id)} style={{ border: 'none', borderRadius: 5, padding: '4px 6px', background: 'rgba(59,130,246,0.8)', color: '#fff', cursor: 'pointer', fontSize: 11 }}>Go</button>
-                            <button onClick={() => {
-                              const newName = window.prompt('Edit place name', place.name);
-                              if (newName) {
-                                updateSavedPlace(place.id, { name: newName });
-                                setSavedPlaces(readSavedPlaces());
-                              }
-                            }} style={{ border: 'none', borderRadius: 5, padding: '4px 6px', background: 'rgba(168,85,247,0.85)', color: '#fff', cursor: 'pointer', fontSize: 11 }}>Edit</button>
+                            {editingId === place.id ? (
+                              <input
+                                autoFocus
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                onBlur={() => {
+                                  if (editName.trim()) updateSavedPlace(place.id, { name: editName.trim() });
+                                  setSavedPlaces(readSavedPlaces());
+                                  setEditingId(null);
+                                }}
+                                onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
+                                style={{ border: 'none', borderRadius: 5, padding: '4px 6px', background: 'rgba(168,85,247,0.15)', color: '#e2e8f0', fontSize: 11, width: 80 }}
+                              />
+                            ) : (
+                              <button onClick={() => { setEditingId(place.id); setEditName(place.name); }}
+                                style={{ border: 'none', borderRadius: 5, padding: '4px 6px', background: 'rgba(168,85,247,0.85)', color: '#fff', cursor: 'pointer', fontSize: 11 }}>Edit</button>
+                            )}
                             <button onClick={() => { removeSavedPlace(place.id); setSavedPlaces(readSavedPlaces()); }} style={{ border: 'none', borderRadius: 5, padding: '4px 6px', background: 'rgba(239,68,68,0.9)', color: '#fff', cursor: 'pointer', fontSize: 11 }}>Del</button>
                           </div>
                         </motion.div>
