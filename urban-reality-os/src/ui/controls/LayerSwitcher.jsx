@@ -167,7 +167,7 @@ function ensureLayerControlStyles() {
       left: calc(100% + 8px);
       top: 50%;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       gap: 10px;
       padding: 10px 12px;
@@ -180,9 +180,9 @@ function ensureLayerControlStyles() {
         0 18px 60px rgba(0,0,0,0.55),
         inset 0 1px 0 rgba(255,255,255,0.08),
         inset 0 -1px 0 rgba(255,255,255,0.03);
-      width: min(540px, calc(100vw - 112px));
-      max-width: min(540px, calc(100vw - 112px));
-      max-height: 146px;
+      width: min(460px, calc(100vw - 112px));
+      max-width: min(460px, calc(100vw - 112px));
+      min-height: 84px;
       scrollbar-width: none;
       transition: transform 0.22s ease, opacity 0.22s ease;
       transform: translateY(-50%) translateX(-10px) scale(0.95);
@@ -190,8 +190,10 @@ function ensureLayerControlStyles() {
       pointer-events: none;
       visibility: hidden;
       will-change: transform, opacity;
-      overflow: hidden;
-      align-content: flex-start;
+      overflow-x: auto;
+      overflow-y: hidden;
+      align-content: center;
+      scroll-behavior: smooth;
     }
 
     .layer-expand-panel::before {
@@ -213,7 +215,19 @@ function ensureLayerControlStyles() {
       opacity: 0.9;
     }
 
-    .layer-expand-panel::-webkit-scrollbar { display: none; }
+    .layer-expand-panel::-webkit-scrollbar {
+      height: 7px;
+    }
+
+    .layer-expand-panel::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+    }
+
+    .layer-expand-panel::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.58);
+      border-radius: 999px;
+    }
 
     .layer-expand-panel.is-open {
       transform: translateY(-50%) translateX(0) scale(1);
