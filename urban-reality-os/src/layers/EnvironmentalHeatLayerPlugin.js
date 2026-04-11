@@ -128,7 +128,7 @@ export default class EnvironmentalHeatLayerPlugin extends BaseLayerPlugin {
   }
 
   update(map, data) {
-    if (!map) return;
+    if (!map || typeof map.getSource !== 'function' || typeof map.getLayer !== 'function') return;
     if (data?.metric && data.metric !== this.metric) {
       this.metric = data.metric;
       if (map.getLayer(this.heatLayer)) {

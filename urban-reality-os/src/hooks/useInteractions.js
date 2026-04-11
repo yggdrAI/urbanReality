@@ -22,6 +22,7 @@ import {
   BASE_YEAR,
   MAX_YEAR,
   IMPACT_MODEL,
+  MAJOR_INDIAN_CITIES,
 } from '../constants/mapConstants';
 import { deriveDataConfidence, estimateRegionalMetrics } from '../utils/urbanIntelligence';
 import { fuseIndiaEnvironmental, dataFusionConfidence } from '../utils/indiaDataFusion.js';
@@ -30,6 +31,78 @@ import { buildUrbanFeatures } from '../engines/FeatureFusionEngine';
 import { computeScenarioProjections } from '../engines/UrbanScenarioEngine';
 import { buildActionRecommendations } from '../engines/IntelligenceRecommendations';
 import { cityBrain } from '../engines/CityBrain';
+import { resolveCityProfile, projectPopulation } from '../utils/cityProfile';
+
+const CITY_TOGGLE_SOURCE_ID = 'city-toggle-source';
+const CITY_TOGGLE_LAYER_ID = 'city-toggle-layer';
+const CITY_TOGGLE_LABEL_LAYER_ID = 'city-toggle-label-layer';
+
+function buildCityFeatureCollection(cities = []) {
+  return {
+    type: 'FeatureCollection',
+    features: cities
+      .filter((city) => Number.isFinite(Number(city?.lat)) && Number.isFinite(Number(city?.lng)) && city?.name)
+      .map((city, index) => ({
+        type: 'Feature',
+        geometry: {
+          type: 'Point',
+          coordinates: [Number(city.lng), Number(city.lat)],
+        },
+        properties: {
+          id: city.id || `${city.name}-${index}`,
+          name: city.name,
+          state: city.state || '',
+        },
+      })),
+  };
+}
+
+function parseOverpassCities(payload) {
+  const elements = Array.isArray(payload?.elements) ? payload.elements : [];
+  return elements
+    .filter((item) => item?.type === 'node' && Number.isFinite(item?.lat) && Number.isFinite(item?.lon))
+    .map((item) => {
+      const tags = item.tags || {};
+      return {
+        id: `osm-${item.id}`,
+        name: tags['name:en'] || tags.name || null,
+        state: tags['addr:state'] || tags.state || '',
+        lat: Number(item.lat),
+        lng: Number(item.lon),
+      };
+    })
+    .filter((item) => item.name);
+}
+
+async function fetchCitiesForBounds(bounds, signal) {
+  const south = bounds.getSouth();
+  const west = bounds.getWest();
+  const north = bounds.getNorth();
+  const east = bounds.getEast();
+  const query = `[out:json][timeout:20];(node["place"~"city|town"](${south},${west},${north},${east}););out body;`;
+
+  const response = await fetch('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: query,
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`City fetch failed (${response.status})`);
+  }
+
+  const payload = await response.json();
+  return parseOverpassCities(payload);
+}
+
+function safeRemoveLayer(map, layerId) {
+  if (map.getLayer(layerId)) map.removeLayer(layerId);
+}
+
+function safeRemoveSource(map, sourceId) {
+  if (map.getSource(sourceId)) map.removeSource(sourceId);
+}
 
 // ── Worker singleton ──
 let _impactWorker = null;
@@ -120,6 +193,7 @@ function deriveEnvironmentalSignals({ finalAQI, rainfall, rainProbability, realT
 
 export default function useInteractions() {
   const loading = useMapStore((s) => s.loading);
+  const cityToggleMode = true;
   // 🔥 REMOVED: const layers = useMapStore((s) => s.layers); — caused re-render on every layer toggle
   const lastAQIRef = useRef(null);
   const yearRef = useRef(useMapStore.getState().year);
@@ -147,6 +221,15 @@ export default function useInteractions() {
     let lastClickTime = 0;
 
     const handleMapClick = async (e) => {
+      const cityLayerExists = Boolean(map.getLayer(CITY_TOGGLE_LAYER_ID));
+      const selectedCityFeature = cityLayerExists
+        ? (map.queryRenderedFeatures(e.point, { layers: [CITY_TOGGLE_LAYER_ID] })?.[0] || null)
+        : null;
+      const selectedCityName = selectedCityFeature?.properties?.name
+        ? String(selectedCityFeature.properties.name)
+        : null;
+      if (cityToggleMode && !selectedCityName) return;
+
       const now = Date.now();
       if (now - lastClickTime < 400) return; // 🔥 Debounce 300→400ms
       lastClickTime = now;
@@ -163,7 +246,7 @@ export default function useInteractions() {
       // 🔥 PERF: Single batchSet instead of 4 separate sets
       useMapStore.getState().batchSet({
         locationData: {
-          placeName: 'Analyzing…', lat, lng, year: y,
+          placeName: selectedCityName ? `Analyzing ${selectedCityName}...` : 'Analyzing…', lat, lng, year: y,
           finalAQI: null, realTimeAQI: lastAQIRef.current,
           rainfall: 0, impact: null, demographics: null,
           analysis: null, analysisLoading: true,
@@ -194,23 +277,24 @@ export default function useInteractions() {
           : null;
         const cityLocation = cityPayload?.location || cityPayload?.geo || null;
         const cityData = cityPayload?.data || null;
+        const cityProfile = resolveCityProfile({
+          city: selectedCityName || cityLocation?.city || geo?.city || placeName,
+          state: cityLocation?.state || geo?.state,
+          lat,
+          lng,
+        });
+
+        const resolvedCity = cityLocation?.city || geo?.city || cityProfile?.city || null;
+        const resolvedDistrict = cityLocation?.district || geo?.district || null;
+        const resolvedState = cityLocation?.state || geo?.state || cityProfile?.state || null;
         const resolvedPlaceName = cityLocation
           ? [cityLocation.city, cityLocation.district, cityLocation.state].filter(Boolean).join(', ')
-          : placeName;
+          : ([resolvedCity, resolvedDistrict, resolvedState].filter(Boolean).join(', ') || selectedCityName || placeName);
 
         const rainfall = cityData?.weather?.rainfall_mm ?? (rainData ? rainData.rain : 0);
         const rainProbability = cityData?.weather?.rain_probability ?? (rainData ? rainData.probability : 0);
         const tempC = cityData?.weather?.temperature ?? realtimeGeo?.weather?.tempC ?? null;
         lastAQIRef.current = realTimeAQI;
-        const environmentalSignals = deriveEnvironmentalSignals({
-          finalAQI,
-          rainfall,
-          rainProbability,
-          realTimeAQI,
-          tempC,
-          cityData,
-          realTimeGeo,
-        });
 
         const dataConfidence = deriveDataConfidence({
           hadGeocode: Boolean(resolvedPlaceName && resolvedPlaceName !== 'Unknown Location'),
@@ -261,18 +345,47 @@ export default function useInteractions() {
 
         const finalAQI = realTimeAQI?.aqi ?? cityData?.aqi ?? nearestVal ?? IMPACT_MODEL.baseAQI;
         const cityPopulation = Number(cityData?.population?.estimate);
+        const environmentalSignals = deriveEnvironmentalSignals({
+          finalAQI,
+          rainfall,
+          rainProbability,
+          realTimeAQI,
+          tempC,
+          cityData,
+          realTimeGeo,
+        });
+
+        const inferredGrowthRate = Number(
+          cityData?.population?.growth_rate_pct ??
+          cityData?.population?.growthRate ??
+          demographics?.growthRate ??
+          cityProfile?.growthRate ??
+          1.6
+        );
+        const inferredTfr = Number(
+          cityData?.demographics?.tfr ??
+          demographics?.tfr ??
+          cityProfile?.tfr ??
+          1.9
+        );
+
+        const projectedProfilePopulation = projectPopulation(cityProfile?.population, inferredGrowthRate, BASE_YEAR, y);
 
         const impact = await runImpactWorker({
           year: y, baseYear: BASE_YEAR,
           populationBase: Number.isFinite(cityPopulation) && cityPopulation > 0
             ? cityPopulation
-            : macroData?.population?.value,
+            : (cityProfile?.population ?? macroData?.population?.value),
           aqi: finalAQI, rainfallMm: rainfall,
           trafficCongestion: projectedTraffic,
           floodRisk: FloodRisk, worldBank: macroData,
         });
 
         if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
+
+        const resolvedPopulation = Number.isFinite(cityPopulation) && cityPopulation > 0
+          ? Math.round(cityPopulation)
+          : (projectedProfilePopulation || impact.population);
 
         const fd = DataEngine.getFacilityData() || {};
         const fh = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective))
@@ -360,11 +473,11 @@ export default function useInteractions() {
             schools: fs,
           },
           demographics: {
-            population: impact.population,
-            growthRate: 1.6,
+            population: resolvedPopulation,
+            growthRate: Number.isFinite(inferredGrowthRate) ? inferredGrowthRate : 1.6,
           },
           impact: { risk: impact.risk },
-          population: impact.population,
+          population: resolvedPopulation,
           economicProxy: {
             nightLights01: intelligenceFeatures.nightLightIntensity,
           },
@@ -372,8 +485,8 @@ export default function useInteractions() {
 
         const scenarioProjections = computeScenarioProjections({
           currentYear: y,
-          population: impact.population,
-          growthRatePct: 1.6,
+          population: resolvedPopulation,
+          growthRatePct: inferredGrowthRate,
           livability: brainSnap.scores.livability,
           risk: brainSnap.scores.risk,
           floodRisk01: FloodRisk,
@@ -400,9 +513,6 @@ export default function useInteractions() {
         // 🔥 PERF: Single batchSet instead of 5 separate store calls
         startTransition(() => {
           if (!isMountedRef.current) return;
-          const resolvedPopulation = Number.isFinite(cityPopulation) && cityPopulation > 0
-            ? Math.round(cityPopulation)
-            : impact.population;
           useMapStore.getState().batchSet({
             impactData: {
               zone: `${resolvedPlaceName} (${y})`,
@@ -416,7 +526,9 @@ export default function useInteractions() {
             locationPopulation: null,
             demographics: {
               population: resolvedPopulation,
-              growthRate: 1.6, tfr: 1.9, migrantsPct: 21,
+              growthRate: Number.isFinite(inferredGrowthRate) ? Number(inferredGrowthRate.toFixed(2)) : 1.6,
+              tfr: Number.isFinite(inferredTfr) ? Number(inferredTfr.toFixed(2)) : 1.9,
+              migrantsPct: 21,
             },
             activeLocation: {
               lat, lng, placeName: resolvedPlaceName,
@@ -427,12 +539,16 @@ export default function useInteractions() {
               geo: cityLocation
                 ? {
                     ...(geo || {}),
-                    city: cityLocation.city || geo?.city || null,
+                    city: cityLocation.city || geo?.city || cityProfile?.city || null,
                     district: cityLocation.district || geo?.district || null,
-                    state: cityLocation.state || geo?.state || null,
+                    state: cityLocation.state || geo?.state || cityProfile?.state || null,
                     country: cityLocation.country || geo?.country || null,
                   }
-                : geo,
+                : {
+                    ...(geo || {}),
+                    city: geo?.city || cityProfile?.city || null,
+                    state: geo?.state || cityProfile?.state || null,
+                  },
               dataConfidence,
               economicProxy,
               tempC,
@@ -442,17 +558,27 @@ export default function useInteractions() {
                 placeName: resolvedPlaceName, lat, lng, year: y, finalAQI, realTimeAQI,
                 rainfall, impact,
                 environmentalSignals,
-                demographics: { population: resolvedPopulation, growthRate: 1.6, tfr: 1.9, migrantsPct: 21 },
+                demographics: {
+                  population: resolvedPopulation,
+                  growthRate: Number.isFinite(inferredGrowthRate) ? Number(inferredGrowthRate.toFixed(2)) : 1.6,
+                  tfr: Number.isFinite(inferredTfr) ? Number(inferredTfr.toFixed(2)) : 1.9,
+                  migrantsPct: 21,
+                },
+                cityProfile,
                 analysis: null, analysisLoading: true,
                 geo: cityLocation
                   ? {
                       ...(geo || {}),
-                      city: cityLocation.city || geo?.city || null,
+                      city: cityLocation.city || geo?.city || cityProfile?.city || null,
                       district: cityLocation.district || geo?.district || null,
-                      state: cityLocation.state || geo?.state || null,
+                      state: cityLocation.state || geo?.state || cityProfile?.state || null,
                       country: cityLocation.country || geo?.country || null,
                     }
-                  : geo,
+                  : {
+                      ...(geo || {}),
+                      city: geo?.city || cityProfile?.city || null,
+                      state: geo?.state || cityProfile?.state || null,
+                    },
                 dataConfidence,
                 tempC,
                 intelligenceFeatures,
@@ -660,6 +786,124 @@ export default function useInteractions() {
 
     map.on('click', handleMapClick);
     return () => { map.off('click', handleMapClick); };
+  }, [loading]);
+
+  // ── City Toggle Layer (India city markers) ──
+  useEffect(() => {
+    if (loading) return;
+    const map = MapEngine.getMap();
+    if (!map) return;
+
+    let abortController = null;
+
+    const ensureCityLayers = () => {
+      if (!map.getSource(CITY_TOGGLE_SOURCE_ID)) {
+        map.addSource(CITY_TOGGLE_SOURCE_ID, {
+          type: 'geojson',
+          data: buildCityFeatureCollection([]),
+        });
+      }
+
+      if (!map.getLayer(CITY_TOGGLE_LAYER_ID)) {
+        map.addLayer({
+          id: CITY_TOGGLE_LAYER_ID,
+          type: 'circle',
+          source: CITY_TOGGLE_SOURCE_ID,
+          paint: {
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3.5, 7, 5, 10, 7],
+            'circle-color': '#0ea5e9',
+            'circle-stroke-color': '#e0f2fe',
+            'circle-stroke-width': 1.2,
+            'circle-opacity': 0.88,
+          },
+        });
+      }
+
+      if (!map.getLayer(CITY_TOGGLE_LABEL_LAYER_ID)) {
+        map.addLayer({
+          id: CITY_TOGGLE_LABEL_LAYER_ID,
+          type: 'symbol',
+          source: CITY_TOGGLE_SOURCE_ID,
+          layout: {
+            'text-field': ['get', 'name'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 8, 11, 11, 13],
+            'text-offset': [0, 1.1],
+            'text-anchor': 'top',
+            'text-allow-overlap': false,
+          },
+          paint: {
+            'text-color': '#dbeafe',
+            'text-halo-color': 'rgba(2, 6, 23, 0.8)',
+            'text-halo-width': 1.1,
+            'text-opacity': 0.9,
+          },
+        });
+      }
+    };
+
+    const updateCities = async () => {
+      ensureCityLayers();
+      const source = map.getSource(CITY_TOGGLE_SOURCE_ID);
+      if (!source || typeof source.setData !== 'function') return;
+
+      const staticCities = MAJOR_INDIAN_CITIES.map((city) => ({ ...city, id: `major-${city.name}` }));
+      if (!cityToggleMode) {
+        source.setData(buildCityFeatureCollection([]));
+        return;
+      }
+
+      if (map.getZoom() < 5) {
+        source.setData(buildCityFeatureCollection(staticCities));
+        return;
+      }
+
+      try {
+        abortController?.abort();
+        abortController = new AbortController();
+        const fetched = await fetchCitiesForBounds(map.getBounds(), abortController.signal);
+
+        const dedupe = new Map();
+        for (const city of [...staticCities, ...fetched]) {
+          const key = `${String(city.name).toLowerCase()}|${Number(city.lat).toFixed(3)}|${Number(city.lng).toFixed(3)}`;
+          if (!dedupe.has(key)) dedupe.set(key, city);
+        }
+
+        const mergedCities = Array.from(dedupe.values()).slice(0, 1200);
+        source.setData(buildCityFeatureCollection(mergedCities));
+      } catch {
+        source.setData(buildCityFeatureCollection(staticCities));
+      }
+    };
+
+    ensureCityLayers();
+
+    map.setLayoutProperty(CITY_TOGGLE_LAYER_ID, 'visibility', cityToggleMode ? 'visible' : 'none');
+    map.setLayoutProperty(CITY_TOGGLE_LABEL_LAYER_ID, 'visibility', cityToggleMode ? 'visible' : 'none');
+
+    const handleCityHover = () => { map.getCanvas().style.cursor = cityToggleMode ? 'pointer' : ''; };
+    const handleCityLeave = () => { map.getCanvas().style.cursor = ''; };
+
+    map.on('mousemove', CITY_TOGGLE_LAYER_ID, handleCityHover);
+    map.on('mouseleave', CITY_TOGGLE_LAYER_ID, handleCityLeave);
+    map.on('moveend', updateCities);
+    map.on('style.load', updateCities);
+
+    updateCities();
+
+    return () => {
+      abortController?.abort();
+      map.off('mousemove', CITY_TOGGLE_LAYER_ID, handleCityHover);
+      map.off('mouseleave', CITY_TOGGLE_LAYER_ID, handleCityLeave);
+      map.off('moveend', updateCities);
+      map.off('style.load', updateCities);
+      map.getCanvas().style.cursor = '';
+
+      if (!cityToggleMode) {
+        safeRemoveLayer(map, CITY_TOGGLE_LABEL_LAYER_ID);
+        safeRemoveLayer(map, CITY_TOGGLE_LAYER_ID);
+        safeRemoveSource(map, CITY_TOGGLE_SOURCE_ID);
+      }
+    };
   }, [loading]);
 
   // ── AQI Layer Hover — 🔥 200ms throttle (was 100ms) ──
