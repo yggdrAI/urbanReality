@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import useMapStore from '../../store/useMapStore';
 import LayerEngine from '../../engines/LayerEngine';
 import InteractionEngine from '../../engines/InteractionEngine';
+import useProjectedOverlayPosition from '../../hooks/useProjectedOverlayPosition';
 
 export default function HeatLayer({ map, isActive }) {
   const year = useMapStore(s => s.year);
@@ -9,6 +10,11 @@ export default function HeatLayer({ map, isActive }) {
   const toggleGreenZone = useMapStore((s) => s.toggleGreenZone);
   const clearGreenZones = useMapStore((s) => s.clearGreenZones);
   const [hoveredPoint, setHoveredPoint] = useState(null);
+  const projectedHoverPosition = useProjectedOverlayPosition(map, hoveredPoint, {
+    offsetX: 12,
+    offsetY: -12,
+    margin: 14,
+  });
 
   useEffect(() => {
     if (!map || !isActive) return;
@@ -24,8 +30,6 @@ export default function HeatLayer({ map, isActive }) {
           lng: e.lngLat.lng,
           lat: e.lngLat.lat,
           temperature: Math.round(features[0].properties.temperature * 10) / 10,
-          screenX: e.point.x,
-          screenY: e.point.y
         });
       } else {
         setHoveredPoint(null);
@@ -49,13 +53,13 @@ export default function HeatLayer({ map, isActive }) {
   if (!isActive) return null;
 
   return (
-    <>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 10, overflow: 'hidden', pointerEvents: 'none' }}>
       <div
         style={{
           position: 'absolute', top: 100, right: 20,
           background: 'rgba(2, 6, 23, 0.9)', padding: 16, borderRadius: 12,
           backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)',
-          minWidth: 280, zIndex: 100
+          minWidth: 280, zIndex: 100, pointerEvents: 'auto'
         }}
       >
         <div style={{ marginBottom: 12 }}>
@@ -99,7 +103,7 @@ export default function HeatLayer({ map, isActive }) {
           position: 'absolute', bottom: 120, right: 20,
           background: 'rgba(2, 6, 23, 0.9)', padding: 12, borderRadius: 8,
           backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.1)',
-          zIndex: 100
+          zIndex: 100, pointerEvents: 'auto'
         }}
       >
         <div style={{ fontSize: 12, fontWeight: 600, color: '#f1f5f9', marginBottom: 8 }}>
@@ -122,14 +126,14 @@ export default function HeatLayer({ map, isActive }) {
         </div>
       </div>
 
-      {hoveredPoint && (
+      {hoveredPoint && projectedHoverPosition && (
         <div
           style={{
-            position: 'absolute', left: hoveredPoint.screenX + 10, top: hoveredPoint.screenY - 10,
+            position: 'absolute', left: projectedHoverPosition.x, top: projectedHoverPosition.y,
             background: 'rgba(2, 6, 23, 0.95)', padding: '8px 12px', borderRadius: 6,
             color: 'white', fontSize: 12, backdropFilter: 'blur(8px)',
             border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-            zIndex: 1000, pointerEvents: 'none', transform: 'translateY(-100%)'
+            zIndex: 1000, pointerEvents: 'none', transform: 'translate(0, -100%)', maxWidth: 'min(260px, calc(100vw - 24px))'
           }}
         >
           <div style={{ fontWeight: 600, marginBottom: 4 }}>
@@ -140,6 +144,6 @@ export default function HeatLayer({ map, isActive }) {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

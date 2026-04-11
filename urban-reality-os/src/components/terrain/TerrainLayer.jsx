@@ -45,28 +45,30 @@ export default function TerrainLayer({
   if (!isActive) return null;
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 20,
-        left: 80,
-        background: 'rgba(2, 6, 23, 0.95)',
-        padding: 16,
-        borderRadius: 12,
-        color: 'white',
-        fontSize: 14,
-        zIndex: 10,
-        backdropFilter: 'blur(12px)',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
-        minWidth: 280,
-        maxWidth: 320,
-        fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-        border: '1px solid rgba(255,255,255,0.1)',
-        transform: `scale(${expanded ? 1 : 0.95})`,
-        opacity: expanded ? 1 : 0.9,
-        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
-      }}
-    >
+    <div style={{ position: 'relative', zIndex: 10, overflow: 'hidden', pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div
+        style={{
+          position: 'relative',
+          width: 'min(360px, 100%)',
+          marginLeft: 0,
+          background: 'rgba(2, 6, 23, 0.95)',
+          padding: 16,
+          borderRadius: 12,
+          color: 'white',
+          fontSize: 14,
+          zIndex: 10,
+          backdropFilter: 'blur(12px)',
+          boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+          minWidth: 280,
+          maxWidth: 320,
+          fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          border: '1px solid rgba(255,255,255,0.1)',
+          transform: `scale(${expanded ? 1 : 0.95})`,
+          opacity: expanded ? 1 : 0.9,
+          transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          pointerEvents: 'auto',
+        }}
+      >
       {/* Header */}
       <div
         style={{
@@ -191,57 +193,69 @@ export default function TerrainLayer({
         ))}
       </div>
 
-      {/* Render active sub-layer components */}
-      {activeSubLayers.has('elevation') && (
-        <ElevationLayer
-          map={map}
-          isActive={true}
-          onLoadingChange={(loading) => setLoading('elevation', loading)}
-        />
-      )}
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          minHeight: 420,
+          overflow: 'hidden',
+          borderRadius: 14,
+          pointerEvents: 'none',
+        }}
+      >
+        {/* Render active sub-layer components */}
+        {activeSubLayers.has('elevation') && (
+          <ElevationLayer
+            map={map}
+            isActive={true}
+            onLoadingChange={(loading) => setLoading('elevation', loading)}
+          />
+        )}
 
-      {activeSubLayers.has('flood') && (
-        <FloodSimulationLayer
-          map={map}
-          isActive={true}
-          year={year}
-          onLoadingChange={(loading) => setLoading('flood', loading)}
-          onSimulationStart={onSimulationStart}
-        />
-      )}
+        {activeSubLayers.has('flood') && (
+          <FloodSimulationLayer
+            map={map}
+            isActive={true}
+            year={year}
+            onLoadingChange={(loading) => setLoading('flood', loading)}
+            onSimulationStart={onSimulationStart}
+          />
+        )}
 
-      {activeSubLayers.has('suitability') && (
-        <SuitabilityLayer
-          map={map}
-          isActive={true}
-          onLoadingChange={(loading) => setLoading('suitability', loading)}
-        />
-      )}
+        {activeSubLayers.has('suitability') && (
+          <SuitabilityLayer
+            map={map}
+            isActive={true}
+            onLoadingChange={(loading) => setLoading('suitability', loading)}
+          />
+        )}
 
-      {activeSubLayers.has('heat') && (
-        <HeatLayer
-          map={map}
-          isActive={true}
-          year={year}
-          onLoadingChange={(loading) => setLoading('heat', loading)}
-        />
-      )}
+        {activeSubLayers.has('heat') && (
+          <HeatLayer
+            map={map}
+            isActive={true}
+            year={year}
+            onLoadingChange={(loading) => setLoading('heat', loading)}
+          />
+        )}
 
-      {activeSubLayers.has('green') && (
-        <GreenCoverLayer
-          map={map}
-          isActive={true}
-          onLoadingChange={(loading) => setLoading('green', loading)}
-        />
-      )}
+        {activeSubLayers.has('green') && (
+          <GreenCoverLayer
+            map={map}
+            isActive={true}
+            onLoadingChange={(loading) => setLoading('green', loading)}
+          />
+        )}
 
-      {activeSubLayers.has('road') && (
-        <RoadPlannerLayer
-          map={map}
-          isActive={true}
-          onLoadingChange={(loading) => setLoading('road', loading)}
-        />
-      )}
+        {activeSubLayers.has('road') && (
+          <RoadPlannerLayer
+            map={map}
+            isActive={true}
+            onLoadingChange={(loading) => setLoading('road', loading)}
+          />
+        )}
+      </div>
+      </div>
     </div>
   );
 }

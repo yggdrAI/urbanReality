@@ -274,6 +274,10 @@ class SkyAtmosphereRenderer {
    */
   setFog(mode) {
     if (!this.map) return;
+    if (typeof this.map.setFog !== 'function') {
+      log.info('Fog not supported on this map runtime; skipping atmospheric fog.');
+      return;
+    }
 
     const fogConfig = this.fogSettings[mode] || this.fogSettings.default;
 
@@ -374,6 +378,7 @@ class SkyAtmosphereRenderer {
    */
   updateFogColor() {
     if (!this.map) return;
+    if (typeof this.map.setFog !== 'function') return;
 
     const hour = this.currentHour;
     let fogColor, highColor, horizonBlend, starIntensity;
@@ -411,7 +416,7 @@ class SkyAtmosphereRenderer {
     }
 
     try {
-      const existingFog = this.map.getFog() ?? {};
+      const existingFog = typeof this.map.getFog === 'function' ? (this.map.getFog() ?? {}) : {};
       this.map.setFog({
         ...existingFog,
         color: fogColor,

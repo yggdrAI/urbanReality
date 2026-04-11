@@ -246,6 +246,10 @@ class MapEngine {
 
   _applyFog() {
     if (!this._map) return;
+    if (typeof this._map.setFog !== 'function') {
+      log.info('Fog not supported on this map runtime; skipping atmospheric fog.');
+      return;
+    }
     try {
       // Photorealistic atmospheric haze:
       // - Start fog close (range[0]=0.8) so distant buildings get aerial perspective

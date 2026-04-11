@@ -49,24 +49,25 @@ export default function TerrainController({ map, isActive }) {
   if (!isActive) return null;
 
   return (
-    <div
-      className="terrain-intel-panel"
-      style={{
-        position: 'absolute',
-        top: 20,
-        left: 80,
-        zIndex: 20,
-        background: 'rgba(8, 14, 28, 0.85)',
-        border: '1px solid rgba(199, 210, 254, 0.18)',
-        borderRadius: 16,
-        backdropFilter: 'blur(20px)',
-        minWidth: 320,
-        maxWidth: 360,
-        padding: 14,
-        boxShadow: '0 8px 26px rgba(0,0,0,0.35)',
-        animation: 'slideUp 360ms ease'
-      }}
-    >
+    <div style={{ position: 'relative', zIndex: 10, overflow: 'hidden', pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div
+        className="terrain-intel-panel"
+        style={{
+          position: 'relative',
+          width: 'min(360px, 100%)',
+          zIndex: 20,
+          background: 'rgba(8, 14, 28, 0.85)',
+          border: '1px solid rgba(199, 210, 254, 0.18)',
+          borderRadius: 16,
+          backdropFilter: 'blur(20px)',
+          minWidth: 320,
+          maxWidth: 360,
+          padding: 14,
+          boxShadow: '0 8px 26px rgba(0,0,0,0.35)',
+          animation: 'slideUp 360ms ease',
+          pointerEvents: 'auto'
+        }}
+      >
       <div
         style={{
           display: 'flex',
@@ -151,36 +152,39 @@ export default function TerrainController({ map, isActive }) {
         })}
       </div>
 
-      {/* Active module renders*/}
-      <ElevationLayer
-        map={map}
-        isActive={terrainSubLayers.elevation}
-      />
+      <div style={{ position: 'relative', width: '100%', minHeight: 420, overflow: 'hidden', borderRadius: 14, pointerEvents: 'none' }}>
+        {/* Active module renders*/}
+        <ElevationLayer
+          map={map}
+          isActive={terrainSubLayers.elevation}
+        />
 
-      <FloodSimulationLayer
-        map={map}
-        isActive={terrainSubLayers.flood}
-      />
+        <FloodSimulationLayer
+          map={map}
+          isActive={terrainSubLayers.flood}
+        />
 
-      <SuitabilityLayer
-        map={map}
-        isActive={terrainSubLayers.suitability}
-      />
+        <SuitabilityLayer
+          map={map}
+          isActive={terrainSubLayers.suitability}
+        />
 
-      <HeatLayer
-        map={map}
-        isActive={terrainSubLayers.heat}
-      />
+        <HeatLayer
+          map={map}
+          isActive={terrainSubLayers.heat}
+        />
 
-      <GreenCoverLayer
-        map={map}
-        isActive={terrainSubLayers.green}
-      />
+        <GreenCoverLayer
+          map={map}
+          isActive={terrainSubLayers.green}
+        />
 
-      <RoadPlannerLayer
-        map={map}
-        isActive={terrainSubLayers.road}
-      />
+        <RoadPlannerLayer
+          map={map}
+          isActive={terrainSubLayers.road}
+        />
+      </div>
+      </div>
     </div>
   );
 }

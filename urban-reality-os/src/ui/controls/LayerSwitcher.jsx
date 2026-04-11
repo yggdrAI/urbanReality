@@ -167,6 +167,7 @@ function ensureLayerControlStyles() {
       left: calc(100% + 8px);
       top: 50%;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 10px;
       padding: 10px 12px;
@@ -179,9 +180,9 @@ function ensureLayerControlStyles() {
         0 18px 60px rgba(0,0,0,0.55),
         inset 0 1px 0 rgba(255,255,255,0.08),
         inset 0 -1px 0 rgba(255,255,255,0.03);
-      max-width: min(430px, calc(100vw - 420px));
-      overflow-x: auto;
-      overflow-y: visible;
+      width: min(540px, calc(100vw - 112px));
+      max-width: min(540px, calc(100vw - 112px));
+      max-height: 146px;
       scrollbar-width: none;
       transition: transform 0.22s ease, opacity 0.22s ease;
       transform: translateY(-50%) translateX(-10px) scale(0.95);
@@ -189,7 +190,8 @@ function ensureLayerControlStyles() {
       pointer-events: none;
       visibility: hidden;
       will-change: transform, opacity;
-      overflow: visible;
+      overflow: hidden;
+      align-content: flex-start;
     }
 
     .layer-expand-panel::before {
