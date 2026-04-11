@@ -1,0 +1,12 @@
+backend
+server
+.env.local
+.env.*.local
+dist
+node_modules
+.git
+*.log
+.vscode
+.VSCodeCounter
+*.md
+deploy-checklist.sh
