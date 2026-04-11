@@ -31,11 +31,13 @@ export const reverseGeocode = async (lat, lng) => {
       }
     });
 
+    const address = res.data.address || {};
     const result = {
-      address: res.data.address || {},
-      city: res.data.address?.city || res.data.address?.town || 'Unknown',
-      state: res.data.address?.state || '',
-      country: res.data.address?.country || '',
+      address,
+      city: address.city || address.town || address.village || address.hamlet || 'Unknown',
+      district: address.state_district || address.county || address.city_district || '',
+      state: address.state || '',
+      country: address.country || '',
       display_name: res.data.display_name || ''
     };
 
@@ -46,6 +48,7 @@ export const reverseGeocode = async (lat, lng) => {
     return {
       address: {},
       city: 'Location',
+      district: '',
       state: '',
       country: '',
       display_name: `${lat}, ${lng}`
