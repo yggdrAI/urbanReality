@@ -193,6 +193,13 @@ export class CityBrain {
         features.growthPressure * this._weights.growthPressure
     );
 
+    const infrastructureScore = clamp100(
+      (1 - features.infraStrain) * 78 +
+      Math.min(12, hospitalsPer100k * 8) +
+      Math.min(6, (schools / Math.max(1, population)) * 100000) -
+      features.facilityGap * 12
+    );
+
     const livabilityScore = clamp100(
       100 -
         riskScore * 0.45 -
@@ -317,9 +324,17 @@ export class CityBrain {
       scores: {
         livability: livabilityScore,
         risk: riskScore,
+        infrastructure: infrastructureScore,
       },
       summary,
       features,
+      infrastructure: {
+        hospitals,
+        policeStations: police,
+        fireStations: fire,
+        schools,
+        hospitalsPer100k,
+      },
       signals: {
         aqi,
         rainfallMm,

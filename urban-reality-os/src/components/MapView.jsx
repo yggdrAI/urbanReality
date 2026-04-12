@@ -1652,7 +1652,7 @@ const FacilityPanel = memo(function FacilityPanel({ layers, setLayers, facilityD
   };
 
   return (
-    <div style={{ position: 'fixed', top: 120, left: 132, zIndex: 10003, width: 320, borderRadius: 24, padding: 18, background: 'rgba(5, 10, 22, 0.9)', border: '1px solid rgba(16,185,129,0.16)', backdropFilter: 'blur(22px)', boxShadow: '0 26px 80px rgba(0,0,0,0.35)', color: '#e2e8f0' }}>
+    <div style={{ position: 'fixed', top: 120, left: 132, zIndex: 10003, width: 320, maxHeight: '74vh', overflowY: 'auto', borderRadius: 24, padding: 18, background: 'rgba(5, 10, 22, 0.9)', border: '1px solid rgba(16,185,129,0.16)', backdropFilter: 'blur(22px)', boxShadow: '0 26px 80px rgba(0,0,0,0.35)', color: '#e2e8f0', pointerEvents: 'auto', touchAction: 'manipulation' }}>
       <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
         <span>🏥</span>
         <span>Facility Intelligence</span>
@@ -1661,14 +1661,19 @@ const FacilityPanel = memo(function FacilityPanel({ layers, setLayers, facilityD
       {['hospitals', 'policeStations', 'fireStations', 'schools'].map((key) => (
         <button
           key={key}
-          onClick={() => setLayers((prev) => ({ ...prev, [key]: !prev[key] }))}
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
+          }}
           style={{
             width: '100%', padding: '12px 14px', borderRadius: 16,
             border: `1px solid ${layers[key] ? '#34d399' : 'rgba(255,255,255,0.08)'}`,
             background: layers[key] ? 'rgba(34,211,153,0.12)' : 'rgba(255,255,255,0.04)',
             color: layers[key] ? '#d1fae5' : '#cbd5e1',
             textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-            transition: 'all 180ms ease',
+            transition: 'all 180ms ease', userSelect: 'none', touchAction: 'manipulation',
           }}
         >
           <span style={{ textTransform: 'capitalize', fontSize: 13, fontWeight: 700 }}>{key.replace(/([A-Z])/g, ' $1')}</span>
@@ -1681,14 +1686,19 @@ const FacilityPanel = memo(function FacilityPanel({ layers, setLayers, facilityD
           {['coverage', 'gap', 'heatmap'].map((mode) => (
             <button
               key={mode}
-              onClick={() => setFacilityViewMode(mode)}
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setFacilityViewMode(mode);
+              }}
               style={{
                 width: '100%', padding: '10px 12px', borderRadius: 14,
                 border: facilityViewMode === mode ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.08)',
                 background: facilityViewMode === mode ? 'rgba(96,165,250,0.16)' : 'transparent',
                 color: facilityViewMode === mode ? '#f8fbff' : '#cbd5e1',
                 textTransform: 'capitalize', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-                transition: 'all 180ms ease',
+                transition: 'all 180ms ease', userSelect: 'none', touchAction: 'manipulation',
               }}
             >
               {mode}
