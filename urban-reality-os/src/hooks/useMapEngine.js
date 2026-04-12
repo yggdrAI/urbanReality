@@ -16,6 +16,7 @@ import { destroyImpactWorker } from './useInteractions';
 import { createLogger } from '../core/Logger';
 import maplibregl from 'maplibre-gl';
 import FrameController from '../core/FrameController';
+import { HAS_MAPTILER_KEY } from '../constants/mapConstants';
 
 const log = createLogger('useMapEngine');
 
@@ -259,6 +260,7 @@ export default function useMapEngine() {
         if (!isMounted) return;
         const liveMap = MapEngine.getMap();
         if (!liveMap) return;
+        if (!HAS_MAPTILER_KEY) return;
         if (MapEngine.getCurrentStyle?.() === 'default') return;
 
         MapEngine.switchStyle('default', (recoveredMap) => {
@@ -330,6 +332,17 @@ export default function useMapEngine() {
           e?.error?.message ||
           e?.message ||
           (typeof e === 'string' ? e : 'Unknown map initialization error');
+        const errorBlob = `${errorMessage} ${JSON.stringify(e || {})}`;
+        const isMapTilerFetchFailure = /api\.maptiler\.com/i.test(errorBlob) || /Failed to fetch/i.test(errorMessage);
+
+        if (isMapTilerFetchFailure) {
+          console.warn('[useMapEngine] MapTiler fetch failed; falling back to local ultra-light style');
+          try {
+            lateMap?.setStyle?.(`${import.meta.env.BASE_URL || '/'}ultra-light-style.json`);
+          } catch (_) {}
+          markReady();
+          return;
+        }
 
         // Retry with a guaranteed local bootstrap style before failing hard.
         try {
