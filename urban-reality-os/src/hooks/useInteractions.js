@@ -36,6 +36,13 @@ import { resolveCityProfile, projectPopulation } from '../utils/cityProfile';
 const CITY_TOGGLE_SOURCE_ID = 'city-toggle-source';
 const CITY_TOGGLE_LAYER_ID = 'city-toggle-layer';
 const CITY_TOGGLE_LABEL_LAYER_ID = 'city-toggle-label-layer';
+const OVERPASS_ENDPOINTS = [
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+];
+const OVERPASS_TIMEOUT_MS = 9000;
+const OVERPASS_BACKOFF_MS = 60000;
+let overpassBackoffUntil = 0;
 
 function buildCityFeatureCollection(cities = []) {
   return {
@@ -85,25 +92,50 @@ function parseOverpassCities(payload) {
 }
 
 async function fetchCitiesForBounds(bounds, signal) {
+  if (Date.now() < overpassBackoffUntil) {
+    return [];
+  }
+
   const south = bounds.getSouth();
   const west = bounds.getWest();
   const north = bounds.getNorth();
   const east = bounds.getEast();
   const query = `[out:json][timeout:20];(node["place"~"city|town"](${south},${west},${north},${east}););out body;`;
 
-  const response = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain' },
-    body: query,
-    signal,
-  });
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => timeoutController.abort(), OVERPASS_TIMEOUT_MS);
+    const abortFromCaller = () => timeoutController.abort();
 
-  if (!response.ok) {
-    throw new Error(`City fetch failed (${response.status})`);
+    try {
+      if (signal) {
+        if (signal.aborted) throw new Error('aborted');
+        signal.addEventListener('abort', abortFromCaller, { once: true });
+      }
+
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: query,
+        signal: timeoutController.signal,
+      });
+
+      if (!response.ok) continue;
+
+      const payload = await response.json();
+      return parseOverpassCities(payload);
+    } catch (err) {
+      if (signal?.aborted) {
+        throw err;
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      if (signal) signal.removeEventListener('abort', abortFromCaller);
+    }
   }
 
-  const payload = await response.json();
-  return parseOverpassCities(payload);
+  overpassBackoffUntil = Date.now() + OVERPASS_BACKOFF_MS;
+  return [];
 }
 
 function safeRemoveLayer(map, layerId) {

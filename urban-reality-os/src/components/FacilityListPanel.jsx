@@ -60,6 +60,16 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
     }
   };
 
+  const getTypeLabel = (type) => {
+    switch (type) {
+      case "hospital": return "Hospitals";
+      case "police": return "Police Stations";
+      case "fire": return "Fire Stations";
+      case "school": return "Schools";
+      default: return "Facilities";
+    }
+  };
+
   const getTypeColor = (type) => {
     switch (type) {
       case "hospital": return "#06b6d4";
@@ -128,7 +138,8 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
             { key: "all", label: "All" },
             { key: "hospital", label: "🏥 Hospitals" },
             { key: "police", label: "🚔 Police" },
-            { key: "fire", label: "🔥 Fire" }
+            { key: "fire", label: "🔥 Fire" },
+            { key: "school", label: "🏫 Schools" }
           ].map((type) => (
             <button
               key={type.key}
@@ -166,13 +177,13 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
               marginBottom: 8,
               textTransform: "capitalize"
             }}>
-              {getTypeIcon(type)} {type === "police" ? "Police Stations" : type === "fire" ? "Fire Stations" : "Hospitals"} ({facilities.length})
+              {getTypeIcon(type)} {getTypeLabel(type)} ({facilities.length})
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {facilities.map((facility) => (
+              {facilities.map((facility, index) => (
                 <div
-                  key={facility.id}
+                  key={facility.id || `${type}-${facility.lat}-${facility.lng}-${index}`}
                   onClick={() => handleFacilityClick(facility)}
                   style={{
                     padding: "8px 12px",
@@ -192,10 +203,10 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
                   }}
                 >
                   <div style={{ fontWeight: 500, color: "#e2e8f0", fontSize: 13 }}>
-                    {facility.name}
+                    {facility.name || 'Unnamed facility'}
                   </div>
                   <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
-                    Response: {facility.responseTime}min | Radius: {facility.coverageRadius}km | Units: {facility.availableUnits}
+                    Response: {facility.responseTime ?? 'N/A'} min | Radius: {facility.coverageRadius ?? 'N/A'} km | Units: {facility.availableUnits ?? 'N/A'}
                   </div>
                 </div>
               ))}

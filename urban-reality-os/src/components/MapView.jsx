@@ -1648,6 +1648,7 @@ const FacilityPanel = memo(function FacilityPanel({ layers, setLayers, facilityD
     hospitals: facilityData?.hospitals?.length || 0,
     policeStations: facilityData?.policeStations?.length || 0,
     fireStations: facilityData?.fireStations?.length || 0,
+    schools: facilityData?.schools?.length || facilityData?.school?.length || 0,
   };
 
   return (
@@ -1657,7 +1658,7 @@ const FacilityPanel = memo(function FacilityPanel({ layers, setLayers, facilityD
         <span>Facility Intelligence</span>
       </div>
       <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 16 }}>Facility coverage, response readiness, and critical gap detection.</div>
-      {['hospitals', 'policeStations', 'fireStations'].map((key) => (
+      {['hospitals', 'policeStations', 'fireStations', 'schools'].map((key) => (
         <button
           key={key}
           onClick={() => setLayers((prev) => ({ ...prev, [key]: !prev[key] }))}

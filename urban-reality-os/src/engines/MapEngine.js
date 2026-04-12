@@ -3,7 +3,7 @@
 // Pure JS — no React dependency
 // ================================================
 import maplibregl from 'maplibre-gl';
-import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
+import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID } from '../constants/mapConstants';
 import PERFORMANCE_CONFIG from '../config/performance';
 import { throttle } from '../utils/cache';
 import { createLogger } from '../core/Logger';
@@ -49,6 +49,8 @@ const INDIAN_CITIES_COORDS = {
 /** @type {number} Max polls for style loading */
 const STYLE_LOAD_MAX_POLLS = 50;
 const STYLE_LOAD_POLL_MS = 250;
+const SATELLITE_FALLBACK_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const SATELLITE_TILE_URLS = [SATELLITE_FALLBACK_TILE_URL];
 
 const QUALITY_PRESETS = PERFORMANCE_CONFIG.quality;
 
@@ -329,21 +331,11 @@ class MapEngine {
   }
 
   _applySatelliteAtmosphereMode(setVisibility) {
-    const isNight = this._isNightHour(this._currentHour);
-
-    if (isNight) {
-      setVisibility('space-background', 'visible');
-      setVisibility('stars', 'visible');
-      this._spaceRenderer.enable();
-      this._skyRenderer.enableSpaceMode();
-      return;
-    }
-
-    // Daytime satellite should keep terrain-like bright atmosphere, not dark space mode.
+    // Keep satellite mode visually clean: imagery should dominate.
     setVisibility('space-background', 'none');
     setVisibility('stars', 'none');
     this._spaceRenderer.disable();
-    this._skyRenderer.enableAtmosphereMode();
+    this._skyRenderer.disable();
   }
 
   _applyCanvasAtmosphereBackground(styleName = this._currentStyle) {
@@ -370,13 +362,7 @@ class MapEngine {
 
   _getAtmosphereBackground(styleName, hour = 12) {
     if (styleName === 'satellite') {
-      if (hour < 6 || hour > 19) {
-        return 'radial-gradient(circle at 50% -25%, #0f1c4a 0%, #060b24 45%, #020617 100%)';
-      }
-      if ((hour >= 6 && hour < 8) || (hour > 17 && hour <= 19)) {
-        return 'radial-gradient(ellipse at 52% 86%, rgba(255,186,132,0.35) 0%, rgba(255,162,104,0.14) 26%, rgba(255,146,94,0) 54%), linear-gradient(180deg, #4a79ac 0%, #79a8cf 45%, #f0c8a8 74%, #ffe2cb 100%)';
-      }
-      return 'radial-gradient(circle at 80% 24%, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, #5a94c9 0%, #82b6dd 40%, #a7cfe8 66%, #d2e7f4 100%)';
+      return 'radial-gradient(circle at 50% -25%, #0f1c4a 0%, #060b24 45%, #020617 100%)';
     }
     if (styleName !== 'terrain') return 'transparent';
 
@@ -392,14 +378,23 @@ class MapEngine {
   _ensureSatelliteRasterLayer() {
     if (!this._map) return;
     try {
-      if (!this._map.getSource('satellite')) {
+      const satelliteSource = this._map.getSource('satellite');
+      if (!satelliteSource) {
         this._map.addSource('satellite', {
           type: 'raster',
-          tiles: [SATELLITE_RASTER_TILE_URL],
+          tiles: SATELLITE_TILE_URLS,
           tileSize: 256,
+          maxzoom: 19,
         });
+      } else if (typeof satelliteSource.setTiles === 'function') {
+        satelliteSource.setTiles(SATELLITE_TILE_URLS);
       }
       if (!this._map.getLayer('satellite-raster-layer')) {
+        const firstSymbolLayerId = this._map
+          .getStyle?.()
+          ?.layers
+          ?.find((layer) => layer.type === 'symbol')
+          ?.id;
         this._map.addLayer({
           id: 'satellite-raster-layer',
           type: 'raster',
@@ -411,7 +406,7 @@ class MapEngine {
           layout: {
             visibility: this._currentStyle === 'satellite' ? 'visible' : 'none',
           },
-        });
+        }, firstSymbolLayerId);
       } else {
         this._map.setLayoutProperty(
           'satellite-raster-layer',
@@ -484,7 +479,11 @@ class MapEngine {
     if (!this._map || this._destroyed || abortSignal?.aborted) return;
     if (this._currentStyle === styleName) return;
 
-    const targetStyle = STYLE_URLS[styleName];
+    // Satellite mode uses a stable vector base + raster imagery overlay to avoid
+    // provider style failures breaking the entire map lifecycle.
+    const targetStyle = styleName === 'satellite'
+      ? (STYLE_URLS.ultraLight || STYLE_URLS.default)
+      : STYLE_URLS[styleName];
     if (!targetStyle) return;
 
     log.info(`Switching style: ${this._currentStyle} → ${styleName}`);
@@ -510,7 +509,7 @@ class MapEngine {
 
       this._currentStyle = styleName;
 
-      if (styleName === 'terrain' || styleName === 'satellite') {
+      if (styleName === 'terrain') {
         this.addTerrain();
       } else {
         this.removeTerrain();
@@ -534,6 +533,8 @@ class MapEngine {
 
     const handleStyleError = (error) => {
       if (!this._map || this._destroyed || abortSignal?.aborted) return;
+      // Ignore non-fatal runtime tile/source errors once style has loaded.
+      if (this._map.isStyleLoaded()) return;
       log.warn('Map style load error during switch:', error);
       if (!fallbackAttempted) {
         fallbackAttempted = true;
@@ -569,7 +570,7 @@ class MapEngine {
       requestAnimationFrame(() => finalize('idle'));
     };
 
-    this._map.once('error', handleStyleError);
+    this._map.on('error', handleStyleError);
     this._map.once('style.load', () => {
       if (!this._map || this._destroyed || abortSignal?.aborted) return;
       this._map.once('idle', handleIdle);
@@ -585,7 +586,7 @@ class MapEngine {
         sources: {
           satellite: {
             type: 'raster',
-            tiles: [SATELLITE_RASTER_TILE_URL],
+            tiles: SATELLITE_TILE_URLS,
             tileSize: 256,
             maxzoom: 19,
           },
