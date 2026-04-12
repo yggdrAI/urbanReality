@@ -76,6 +76,29 @@ const normalizeFacilityData = (data = {}) => ({
   schools: normalizeFacilityArray(data?.schools ?? data?.school),
 });
 
+const facilityDedupKey = (item) => `${Number(item?.lat).toFixed(5)}:${Number(item?.lng).toFixed(5)}:${String(item?.name || '').toLowerCase()}`;
+
+const mergeFacilityLists = (baseList = [], nextList = []) => {
+  const merged = [];
+  const seen = new Set();
+
+  for (const item of [...normalizeFacilityArray(baseList), ...normalizeFacilityArray(nextList)]) {
+    const key = facilityDedupKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+
+  return merged;
+};
+
+const mergeFacilityData = (baseData = {}, nextData = {}) => ({
+  hospitals: mergeFacilityLists(baseData?.hospitals, nextData?.hospitals),
+  policeStations: mergeFacilityLists(baseData?.policeStations, nextData?.policeStations),
+  fireStations: mergeFacilityLists(baseData?.fireStations, nextData?.fireStations),
+  schools: mergeFacilityLists(baseData?.schools ?? baseData?.school, nextData?.schools ?? nextData?.school),
+});
+
 /**
  * Event system for data lifecycle (data:ready, data:error, data:stale, data:cached)
  * @class LifecycleEventEmitter
@@ -1340,13 +1363,7 @@ class DataEngine {
     const normalized = await this._normalizeRealtimeInWorker({ lat, lng, openAq, weather, overpass });
     if (normalized?.aqiGeo) this.setAqiGeo(normalized.aqiGeo);
     if (normalized?.facilityData) {
-      const mergedFacilities = {
-        ...(this._facilityData || {}),
-        hospitals: normalized.facilityData.hospitals || [],
-        policeStations: normalized.facilityData.policeStations || [],
-        fireStations: normalized.facilityData.fireStations || [],
-        schools: normalized.facilityData.schools || [],
-      };
+      const mergedFacilities = mergeFacilityData(this._facilityData || {}, normalized.facilityData || {});
       this.setFacilityData(mergedFacilities);
       CacheEngine.set(`facilities:live:${lat.toFixed(3)}:${lng.toFixed(3)}`, this._facilityData, TTL_10_MIN);
     }
