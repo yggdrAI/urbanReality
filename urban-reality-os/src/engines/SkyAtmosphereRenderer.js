@@ -72,18 +72,11 @@ class SkyAtmosphereRenderer {
         this.map.removeLayer('sky-fallback');
       }
 
-      // Some MapLibre style validators reject native 'sky' layers at runtime.
-      // Use the custom fallback renderer by default to keep map boot stable.
-      this.map.addLayer(this.createFallbackLayer());
-      log.info('Sky fallback gradient layer added');
+      // Stability-first: do not add fullscreen custom sky layers.
+      // They can overdraw map content during aggressive terrain zoom/pitch updates.
+      log.info('Sky layer setup skipped (stability mode)');
     } catch (error) {
-      log.warn('Failed to add fallback sky layer:', error);
-      try {
-        this.map.addLayer(this.createFallbackLayer());
-        log.info('Sky fallback gradient layer added');
-      } catch (fallbackError) {
-        log.error('Failed to add sky fallback layer:', fallbackError);
-      }
+      log.warn('Failed to reset sky layers:', error);
     }
   }
 
@@ -93,9 +86,7 @@ class SkyAtmosphereRenderer {
   enable() {
     if (this.isEnabled) return;
     this.isEnabled = true;
-    // The fullscreen fallback sky can occlude terrain tiles in some GPU/runtime combinations.
-    // Keep atmosphere via fog + dynamic light and let dedicated sky renderers handle visuals.
-    this.removeSkyLayer();
+    this.setupSkyLayer();
     this.setFog('default');
     log.info('SkyAtmosphereRenderer enabled');
   }
@@ -128,8 +119,9 @@ class SkyAtmosphereRenderer {
       this.isEnabled = true;
     }
     this.setFog('default');
-    this.removeSkyLayer();
-    this.updateSky();
+    // Stability-first: keep fog-only atmosphere, avoid custom sky overlays.
+    this.setupSkyLayer();
+    this.updateFogColor();
   }
 
   /**
@@ -274,10 +266,6 @@ class SkyAtmosphereRenderer {
    */
   setFog(mode) {
     if (!this.map) return;
-    if (typeof this.map.setFog !== 'function') {
-      log.info('Fog not supported on this map runtime; skipping atmospheric fog.');
-      return;
-    }
 
     const fogConfig = this.fogSettings[mode] || this.fogSettings.default;
 
@@ -329,15 +317,14 @@ class SkyAtmosphereRenderer {
    */
   updateSky() {
     if (!this.map || !this.isEnabled) return;
+    if (!this.map.getLayer(this.skyLayerId)) return;
 
     try {
       const sunPosition = this.getSunPosition(this.currentHour);
       const sunIntensity = this.getSunIntensity(this.currentHour);
 
-      if (this.map.getLayer(this.skyLayerId)) {
-        this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun', sunPosition);
-        this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun-intensity', sunIntensity);
-      }
+      this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun', sunPosition);
+      this.map.setPaintProperty(this.skyLayerId, 'sky-atmosphere-sun-intensity', sunIntensity);
 
       this.updateFogColor();
     } catch (error) {
@@ -378,7 +365,6 @@ class SkyAtmosphereRenderer {
    */
   updateFogColor() {
     if (!this.map) return;
-    if (typeof this.map.setFog !== 'function') return;
 
     const hour = this.currentHour;
     let fogColor, highColor, horizonBlend, starIntensity;
@@ -416,7 +402,7 @@ class SkyAtmosphereRenderer {
     }
 
     try {
-      const existingFog = typeof this.map.getFog === 'function' ? (this.map.getFog() ?? {}) : {};
+      const existingFog = this.map.getFog() ?? {};
       this.map.setFog({
         ...existingFog,
         color: fogColor,

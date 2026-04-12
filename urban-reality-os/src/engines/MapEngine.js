@@ -185,9 +185,6 @@ class MapEngine {
           },
           render: (gl, matrix) => {
             this._spaceRenderer.render(gl, matrix);
-          },
-          onRemove: () => {
-            this._spaceRenderer.cleanup();
           }
         });
       }
@@ -208,25 +205,19 @@ class MapEngine {
         log.warn('Failed to add realistic buildings renderer:', err);
       }
 
-      // Add ultra-realistic sky renderer for terrain mode.
-      if (terrainStyle) this._ensureRealisticSkyLayer();
+      // NOTE: Disabled custom realistic-sky layer for stability.
+      // It could overdraw the map during aggressive terrain zoom/pitch transitions.
+      try {
+        if (this._map.getLayer('realistic-sky')) {
+          this._map.removeLayer('realistic-sky');
+        }
+      } catch (err) {
+        log.warn('Failed to remove realistic sky renderer:', err);
+      }
 
       log.info('Renderers initialized');
     } catch (error) {
       log.error('Failed to initialize renderers:', error);
-    }
-  }
-
-  _ensureRealisticSkyLayer() {
-    if (!this._map) return;
-    if (this._map.getLayer('realistic-sky')) return;
-
-    try {
-      const beforeId = this._map.getLayer('realistic-buildings') ? 'realistic-buildings' : undefined;
-      if (beforeId) this._map.addLayer(this._realisticSkyRenderer.customLayer, beforeId);
-      else this._map.addLayer(this._realisticSkyRenderer.customLayer);
-    } catch (err) {
-      log.warn('Failed to add realistic sky renderer:', err);
     }
   }
 
@@ -248,10 +239,6 @@ class MapEngine {
 
   _applyFog() {
     if (!this._map) return;
-    if (typeof this._map.setFog !== 'function') {
-      log.info('Fog not supported on this map runtime; skipping atmospheric fog.');
-      return;
-    }
     try {
       // Photorealistic atmospheric haze:
       // - Start fog close (range[0]=0.8) so distant buildings get aerial perspective
@@ -260,9 +247,9 @@ class MapEngine {
       this._map.setFog({
         // Pull fog closer and farther for stronger atmospheric perspective.
         range: [0.45, 9.5],
-        color: 'rgb(198, 222, 242)',          // horizon haze (slightly brighter for clearer daytime scene)
-        'high-color': 'rgb(108, 166, 218)',   // lift zenith brightness to reduce dark cast
-        'horizon-blend': 0.14,                // keep seam removal while avoiding over-darkening
+        color: 'rgb(188, 216, 238)',          // horizon haze (must match sky family)
+        'high-color': 'rgb(86, 150, 208)',    // richer zenith blue
+        'horizon-blend': 0.18,                // stronger sky-map blend to remove horizon seam
         'space-color': 'rgb(8, 10, 22)',       // deep space dark for high pitch
         'star-intensity': 0.0,                 // no stars in day mode
       });
@@ -300,20 +287,36 @@ class MapEngine {
     };
 
     if (styleName === 'satellite') {
-      this._applySatelliteAtmosphereMode(setVisibility);
+      try { this._map.setMaxZoom(22); } catch (_) {}
+      setVisibility('space-background', 'visible');
+      setVisibility('stars', 'visible');
+      this._spaceRenderer.enable();
+      this._skyRenderer.enableSpaceMode();
       this._applyCanvasAtmosphereBackground('satellite');
       try {
         if (this._map.getLayer('realistic-sky')) this._map.removeLayer('realistic-sky');
       } catch (_) {}
       resetSkyBackground();
     } else if (styleName === 'terrain') {
+      // Terrain safety clamp: avoids unstable high-zoom DEM/custom-render states.
+      try {
+        const TERRAIN_SAFE_MAX_ZOOM = 17.2;
+        this._map.setMaxZoom(TERRAIN_SAFE_MAX_ZOOM);
+        if (this._map.getZoom() > TERRAIN_SAFE_MAX_ZOOM) {
+          this._map.setZoom(TERRAIN_SAFE_MAX_ZOOM);
+        }
+      } catch (_) {}
+
       setVisibility('space-background', 'none');
       setVisibility('stars', 'none');
       this._spaceRenderer.disable();
       this._skyRenderer.enableAtmosphereMode();
       this._applyCanvasAtmosphereBackground('terrain');
-      this._ensureRealisticSkyLayer();
+      try {
+        if (this._map.getLayer('realistic-sky')) this._map.removeLayer('realistic-sky');
+      } catch (_) {}
     } else {
+      try { this._map.setMaxZoom(22); } catch (_) {}
       setVisibility('space-background', 'none');
       setVisibility('stars', 'none');
       this._spaceRenderer.disable();
@@ -331,11 +334,21 @@ class MapEngine {
   }
 
   _applySatelliteAtmosphereMode(setVisibility) {
-    // Keep satellite mode visually clean: imagery should dominate.
+    const isNight = this._isNightHour(this._currentHour);
+
+    if (isNight) {
+      setVisibility('space-background', 'visible');
+      setVisibility('stars', 'visible');
+      this._spaceRenderer.enable();
+      this._skyRenderer.enableSpaceMode();
+      return;
+    }
+
+    // Daytime satellite should keep terrain-like bright atmosphere, not dark space mode.
     setVisibility('space-background', 'none');
     setVisibility('stars', 'none');
     this._spaceRenderer.disable();
-    this._skyRenderer.disable();
+    this._skyRenderer.enableAtmosphereMode();
   }
 
   _applyCanvasAtmosphereBackground(styleName = this._currentStyle) {
@@ -495,7 +508,6 @@ class MapEngine {
     //    switching back to 'default' when a previous finalize was aborted/delayed
     this._currentStyle = styleName;
     this._map.setStyle(targetStyle);
-    let fallbackAttempted = false;
 
     let finished = false;
     const finalize = (reason) => {
@@ -536,18 +548,6 @@ class MapEngine {
       // Ignore non-fatal runtime tile/source errors once style has loaded.
       if (this._map.isStyleLoaded()) return;
       log.warn('Map style load error during switch:', error);
-      if (!fallbackAttempted) {
-        fallbackAttempted = true;
-        const fallbackStyle = this._getStyleFallback(styleName);
-        if (fallbackStyle) {
-          try {
-            this._map.setStyle(fallbackStyle);
-            return;
-          } catch (fallbackErr) {
-            log.warn('Fallback style set failed:', fallbackErr);
-          }
-        }
-      }
       finalize('styleError');
     };
 
@@ -586,7 +586,7 @@ class MapEngine {
         sources: {
           satellite: {
             type: 'raster',
-            tiles: SATELLITE_TILE_URLS,
+            tiles: [SATELLITE_RASTER_TILE_URL],
             tileSize: 256,
             maxzoom: 19,
           },
@@ -1052,17 +1052,6 @@ class MapEngine {
     this._realisticSkyRenderer.setTime(hour);
     this._applyCanvasAtmosphereBackground(this._currentStyle);
 
-    if (this._currentStyle === 'satellite') {
-      const setVisibility = (layerId, visibility) => {
-        try {
-          if (this._map?.getLayer(layerId)) {
-            this._map.setLayoutProperty(layerId, 'visibility', visibility);
-          }
-        } catch (_) {}
-      };
-      this._applySatelliteAtmosphereMode(setVisibility);
-    }
-
     // Drive map.setLight dynamically from the time slider
     if (!this._map) return;
     const lightConfig = this._skyRenderer.getLightConfig();
@@ -1088,7 +1077,7 @@ class MapEngine {
    * @returns {string} 'space' | 'sky' | 'none'
    */
   getAtmosphereMode() {
-    if (this._currentStyle === 'satellite') return this._isNightHour() ? 'space' : 'sky';
+    if (this._currentStyle === 'satellite') return 'space';
     if (this._currentStyle === 'terrain') return 'sky';
     return 'none';
   }

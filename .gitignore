@@ -3,3 +3,5 @@ dist/
 .env
 .vscode/
 .vscodecounter/
+.vercel
+.env*.local
