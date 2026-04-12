@@ -49,8 +49,7 @@ const INDIAN_CITIES_COORDS = {
 /** @type {number} Max polls for style loading */
 const STYLE_LOAD_MAX_POLLS = 50;
 const STYLE_LOAD_POLL_MS = 250;
-const SATELLITE_FALLBACK_TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const SATELLITE_TILE_URLS = [SATELLITE_FALLBACK_TILE_URL];
+const SATELLITE_TILE_URLS = ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
 
 const QUALITY_PRESETS = PERFORMANCE_CONFIG.quality;
 
@@ -132,6 +131,21 @@ class MapEngine {
 
     this._currentStyle = startupStyle;
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    map.on('styleimagemissing', (event) => {
+      const imageId = String(event?.id ?? '');
+      if (imageId.trim() !== '') return;
+      try {
+        if (!map.hasImage(imageId)) {
+          map.addImage(imageId, {
+            width: 1,
+            height: 1,
+            data: new Uint8Array([0, 0, 0, 0]),
+          });
+        }
+      } catch (_) {
+        // Best effort: some runtimes reject empty image ids.
+      }
+    });
     // Use once — only for the initial style load.
     // Subsequent style loads are handled by _executeStyleSwitch's own handler.
     map.once('style.load', () => {
@@ -239,6 +253,10 @@ class MapEngine {
 
   _applyFog() {
     if (!this._map) return;
+    if (typeof this._map.setFog !== 'function') {
+      log.info('Fog not supported on this map runtime; skipping atmospheric fog.');
+      return;
+    }
     try {
       // Photorealistic atmospheric haze:
       // - Start fog close (range[0]=0.8) so distant buildings get aerial perspective
@@ -288,10 +306,7 @@ class MapEngine {
 
     if (styleName === 'satellite') {
       try { this._map.setMaxZoom(22); } catch (_) {}
-      setVisibility('space-background', 'visible');
-      setVisibility('stars', 'visible');
-      this._spaceRenderer.enable();
-      this._skyRenderer.enableSpaceMode();
+      this._applySatelliteAtmosphereMode(setVisibility);
       this._applyCanvasAtmosphereBackground('satellite');
       try {
         if (this._map.getLayer('realistic-sky')) this._map.removeLayer('realistic-sky');
@@ -334,21 +349,11 @@ class MapEngine {
   }
 
   _applySatelliteAtmosphereMode(setVisibility) {
-    const isNight = this._isNightHour(this._currentHour);
-
-    if (isNight) {
-      setVisibility('space-background', 'visible');
-      setVisibility('stars', 'visible');
-      this._spaceRenderer.enable();
-      this._skyRenderer.enableSpaceMode();
-      return;
-    }
-
-    // Daytime satellite should keep terrain-like bright atmosphere, not dark space mode.
+    // Satellite should always prioritize raster imagery visibility.
     setVisibility('space-background', 'none');
     setVisibility('stars', 'none');
     this._spaceRenderer.disable();
-    this._skyRenderer.enableAtmosphereMode();
+    this._skyRenderer.disable();
   }
 
   _applyCanvasAtmosphereBackground(styleName = this._currentStyle) {
@@ -375,7 +380,7 @@ class MapEngine {
 
   _getAtmosphereBackground(styleName, hour = 12) {
     if (styleName === 'satellite') {
-      return 'radial-gradient(circle at 50% -25%, #0f1c4a 0%, #060b24 45%, #020617 100%)';
+      return 'transparent';
     }
     if (styleName !== 'terrain') return 'transparent';
 
@@ -586,7 +591,7 @@ class MapEngine {
         sources: {
           satellite: {
             type: 'raster',
-            tiles: [SATELLITE_RASTER_TILE_URL],
+            tiles: SATELLITE_TILE_URLS,
             tileSize: 256,
             maxzoom: 19,
           },

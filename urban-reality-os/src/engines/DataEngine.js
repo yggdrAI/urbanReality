@@ -585,6 +585,8 @@ class DataEngine {
     ];
     this._overpassEndpointCursor = 0;
     this._overpassBackoffUntil = 0;
+    this._openAqBackoffUntil = 0;
+    this._openAqLastWarnAt = 0;
 
     this._startMemoryMonitoring();
   }
@@ -1360,6 +1362,10 @@ class DataEngine {
   }
 
   async _fetchOpenAQ(lat, lng, signal) {
+    if (Date.now() < this._openAqBackoffUntil) {
+      return null;
+    }
+
     const proxyUrl = `/api/openaq/locations?lat=${lat}&lng=${lng}&radius=10000&limit=20`;
 
     try {
@@ -1369,7 +1375,11 @@ class DataEngine {
         console.warn('[DataEngine] OpenAQ fetch aborted');
         return null;
       }
-      console.warn('[DataEngine] OpenAQ proxy fetch failed:', err.message);
+      this._openAqBackoffUntil = Date.now() + 2 * 60 * 1000;
+      if (Date.now() - this._openAqLastWarnAt > 60 * 1000) {
+        this._openAqLastWarnAt = Date.now();
+        console.warn('[DataEngine] OpenAQ proxy unavailable, using fallback sources');
+      }
       // Return null instead of throwing - allows graceful degradation
       return null;
     }
@@ -1450,7 +1460,24 @@ class DataEngine {
         clearTimeout(timeoutId);
 
         if (response.ok) {
-          return await response.json();
+          const contentType = (response.headers.get('content-type') || '').toLowerCase();
+          const raw = await response.text();
+          if (!raw) return null;
+
+          const appearsJson = raw.startsWith('{') || raw.startsWith('[');
+          if (!contentType.includes('application/json') && !appearsJson) {
+            const error = new Error(`${name} returned non-JSON response`);
+            error.status = response.status || 502;
+            throw error;
+          }
+
+          try {
+            return JSON.parse(raw);
+          } catch {
+            const error = new Error(`${name} returned invalid JSON`);
+            error.status = response.status || 502;
+            throw error;
+          }
         }
 
         const responseText = await response.text().catch(() => '');

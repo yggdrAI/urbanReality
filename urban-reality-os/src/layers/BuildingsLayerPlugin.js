@@ -58,7 +58,7 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
   init(map) {
     if (!map || this.initialized) return;
     if (!map.getSource('openmaptiles')) {
-      log.warn('openmaptiles source not available, buildings layer will not initialize');
+      log.info('openmaptiles source unavailable for current style; skipping buildings init');
       return;
     }
 
