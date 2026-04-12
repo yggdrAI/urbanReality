@@ -76,6 +76,29 @@ const normalizeFacilityData = (data = {}) => ({
   schools: normalizeFacilityArray(data?.schools ?? data?.school),
 });
 
+const facilityDedupKey = (item) => `${Number(item?.lat).toFixed(5)}:${Number(item?.lng).toFixed(5)}:${String(item?.name || '').toLowerCase()}`;
+
+const mergeFacilityLists = (baseList = [], nextList = []) => {
+  const merged = [];
+  const seen = new Set();
+
+  for (const item of [...normalizeFacilityArray(baseList), ...normalizeFacilityArray(nextList)]) {
+    const key = facilityDedupKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+  }
+
+  return merged;
+};
+
+const mergeFacilityData = (baseData = {}, nextData = {}) => ({
+  hospitals: mergeFacilityLists(baseData?.hospitals, nextData?.hospitals),
+  policeStations: mergeFacilityLists(baseData?.policeStations, nextData?.policeStations),
+  fireStations: mergeFacilityLists(baseData?.fireStations, nextData?.fireStations),
+  schools: mergeFacilityLists(baseData?.schools ?? baseData?.school, nextData?.schools ?? nextData?.school),
+});
+
 /**
  * Event system for data lifecycle (data:ready, data:error, data:stale, data:cached)
  * @class LifecycleEventEmitter
@@ -585,6 +608,8 @@ class DataEngine {
     ];
     this._overpassEndpointCursor = 0;
     this._overpassBackoffUntil = 0;
+    this._openAqBackoffUntil = 0;
+    this._openAqLastWarnAt = 0;
 
     this._startMemoryMonitoring();
   }
@@ -1338,13 +1363,7 @@ class DataEngine {
     const normalized = await this._normalizeRealtimeInWorker({ lat, lng, openAq, weather, overpass });
     if (normalized?.aqiGeo) this.setAqiGeo(normalized.aqiGeo);
     if (normalized?.facilityData) {
-      const mergedFacilities = {
-        ...(this._facilityData || {}),
-        hospitals: normalized.facilityData.hospitals || [],
-        policeStations: normalized.facilityData.policeStations || [],
-        fireStations: normalized.facilityData.fireStations || [],
-        schools: normalized.facilityData.schools || [],
-      };
+      const mergedFacilities = mergeFacilityData(this._facilityData || {}, normalized.facilityData || {});
       this.setFacilityData(mergedFacilities);
       CacheEngine.set(`facilities:live:${lat.toFixed(3)}:${lng.toFixed(3)}`, this._facilityData, TTL_10_MIN);
     }
@@ -1360,6 +1379,10 @@ class DataEngine {
   }
 
   async _fetchOpenAQ(lat, lng, signal) {
+    if (Date.now() < this._openAqBackoffUntil) {
+      return null;
+    }
+
     const proxyUrl = `/api/openaq/locations?lat=${lat}&lng=${lng}&radius=10000&limit=20`;
 
     try {
@@ -1369,7 +1392,11 @@ class DataEngine {
         console.warn('[DataEngine] OpenAQ fetch aborted');
         return null;
       }
-      console.warn('[DataEngine] OpenAQ proxy fetch failed:', err.message);
+      this._openAqBackoffUntil = Date.now() + 2 * 60 * 1000;
+      if (Date.now() - this._openAqLastWarnAt > 60 * 1000) {
+        this._openAqLastWarnAt = Date.now();
+        console.warn('[DataEngine] OpenAQ proxy unavailable, using fallback sources');
+      }
       // Return null instead of throwing - allows graceful degradation
       return null;
     }
@@ -1450,7 +1477,24 @@ class DataEngine {
         clearTimeout(timeoutId);
 
         if (response.ok) {
-          return await response.json();
+          const contentType = (response.headers.get('content-type') || '').toLowerCase();
+          const raw = await response.text();
+          if (!raw) return null;
+
+          const appearsJson = raw.startsWith('{') || raw.startsWith('[');
+          if (!contentType.includes('application/json') && !appearsJson) {
+            const error = new Error(`${name} returned non-JSON response`);
+            error.status = response.status || 502;
+            throw error;
+          }
+
+          try {
+            return JSON.parse(raw);
+          } catch {
+            const error = new Error(`${name} returned invalid JSON`);
+            error.status = response.status || 502;
+            throw error;
+          }
         }
 
         const responseText = await response.text().catch(() => '');

@@ -340,6 +340,19 @@ const ContextCard = memo(function ContextCard({
                 <ScorePill label="Risk" value={safeNumber(intelligence.scores.risk, 0)} tone="risk" />
               </div>
               <p style={{ margin: 0, fontSize: 11, color: '#cbd5e1', lineHeight: 1.45 }}>{intelligence.summary}</p>
+              <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
+                {[
+                  ['Infrastructure', `${safeNumber(intelligence.scores.infrastructure, 0)}/100`],
+                  ['Hospitals', `${safeNumber(intelligence.infrastructure?.hospitals, 0)}`],
+                  ['Schools', `${safeNumber(intelligence.infrastructure?.schools, 0)}`],
+                  ['Police / Fire', `${safeNumber(intelligence.infrastructure?.policeStations, 0)} / ${safeNumber(intelligence.infrastructure?.fireStations, 0)}`],
+                ].map(([label, value]) => (
+                  <div key={label} style={{ padding: '6px 8px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                    <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.4 }}>{label}</div>
+                    <div style={{ fontSize: 12, color: '#e2e8f0', fontWeight: 700 }}>{value}</div>
+                  </div>
+                ))}
+              </div>
               <ul style={{ margin: '8px 0 0', paddingLeft: 16, fontSize: 11, color: '#e2e8f0' }}>
                 {intelligence.insights.slice(0, 3).map((i) => (
                   <li key={i.id} style={{ marginBottom: 4 }}>{i.text}</li>

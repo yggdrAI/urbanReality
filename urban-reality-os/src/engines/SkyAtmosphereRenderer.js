@@ -266,6 +266,7 @@ class SkyAtmosphereRenderer {
    */
   setFog(mode) {
     if (!this.map) return;
+    if (typeof this.map.setFog !== 'function') return;
 
     const fogConfig = this.fogSettings[mode] || this.fogSettings.default;
 
@@ -365,6 +366,7 @@ class SkyAtmosphereRenderer {
    */
   updateFogColor() {
     if (!this.map) return;
+    if (typeof this.map.setFog !== 'function' || typeof this.map.getFog !== 'function') return;
 
     const hour = this.currentHour;
     let fogColor, highColor, horizonBlend, starIntensity;

@@ -3,7 +3,7 @@
 // Pure JS — no React dependency
 // ================================================
 import maplibregl from 'maplibre-gl';
-import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
+import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID } from '../constants/mapConstants';
 import PERFORMANCE_CONFIG from '../config/performance';
 import { throttle } from '../utils/cache';
 import { createLogger } from '../core/Logger';
@@ -49,6 +49,7 @@ const INDIAN_CITIES_COORDS = {
 /** @type {number} Max polls for style loading */
 const STYLE_LOAD_MAX_POLLS = 50;
 const STYLE_LOAD_POLL_MS = 250;
+const SATELLITE_TILE_URLS = ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
 
 const QUALITY_PRESETS = PERFORMANCE_CONFIG.quality;
 
@@ -130,6 +131,21 @@ class MapEngine {
 
     this._currentStyle = startupStyle;
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    map.on('styleimagemissing', (event) => {
+      const imageId = String(event?.id ?? '');
+      if (imageId.trim() !== '') return;
+      try {
+        if (!map.hasImage(imageId)) {
+          map.addImage(imageId, {
+            width: 1,
+            height: 1,
+            data: new Uint8Array([0, 0, 0, 0]),
+          });
+        }
+      } catch (_) {
+        // Best effort: some runtimes reject empty image ids.
+      }
+    });
     // Use once — only for the initial style load.
     // Subsequent style loads are handled by _executeStyleSwitch's own handler.
     map.once('style.load', () => {
@@ -237,6 +253,10 @@ class MapEngine {
 
   _applyFog() {
     if (!this._map) return;
+    if (typeof this._map.setFog !== 'function') {
+      log.info('Fog not supported on this map runtime; skipping atmospheric fog.');
+      return;
+    }
     try {
       // Photorealistic atmospheric haze:
       // - Start fog close (range[0]=0.8) so distant buildings get aerial perspective
@@ -286,10 +306,7 @@ class MapEngine {
 
     if (styleName === 'satellite') {
       try { this._map.setMaxZoom(22); } catch (_) {}
-      setVisibility('space-background', 'visible');
-      setVisibility('stars', 'visible');
-      this._spaceRenderer.enable();
-      this._skyRenderer.enableSpaceMode();
+      this._applySatelliteAtmosphereMode(setVisibility);
       this._applyCanvasAtmosphereBackground('satellite');
       try {
         if (this._map.getLayer('realistic-sky')) this._map.removeLayer('realistic-sky');
@@ -327,6 +344,18 @@ class MapEngine {
     }
   }
 
+  _isNightHour(hour = this._currentHour) {
+    return hour < 6 || hour > 19;
+  }
+
+  _applySatelliteAtmosphereMode(setVisibility) {
+    // Satellite should always prioritize raster imagery visibility.
+    setVisibility('space-background', 'none');
+    setVisibility('stars', 'none');
+    this._spaceRenderer.disable();
+    this._skyRenderer.disable();
+  }
+
   _applyCanvasAtmosphereBackground(styleName = this._currentStyle) {
     if (!this._map) return;
     const canvas = this._map.getCanvas();
@@ -351,7 +380,7 @@ class MapEngine {
 
   _getAtmosphereBackground(styleName, hour = 12) {
     if (styleName === 'satellite') {
-      return 'radial-gradient(circle at 50% -25%, #0f1c4a 0%, #060b24 45%, #020617 100%)';
+      return 'transparent';
     }
     if (styleName !== 'terrain') return 'transparent';
 
@@ -368,14 +397,23 @@ class MapEngine {
     if (!this._map) return;
     if (!SATELLITE_RASTER_TILE_URL) return;
     try {
-      if (!this._map.getSource('satellite')) {
+      const satelliteSource = this._map.getSource('satellite');
+      if (!satelliteSource) {
         this._map.addSource('satellite', {
           type: 'raster',
-          tiles: [SATELLITE_RASTER_TILE_URL],
+          tiles: SATELLITE_TILE_URLS,
           tileSize: 256,
+          maxzoom: 19,
         });
+      } else if (typeof satelliteSource.setTiles === 'function') {
+        satelliteSource.setTiles(SATELLITE_TILE_URLS);
       }
       if (!this._map.getLayer('satellite-raster-layer')) {
+        const firstSymbolLayerId = this._map
+          .getStyle?.()
+          ?.layers
+          ?.find((layer) => layer.type === 'symbol')
+          ?.id;
         this._map.addLayer({
           id: 'satellite-raster-layer',
           type: 'raster',
@@ -387,7 +425,7 @@ class MapEngine {
           layout: {
             visibility: this._currentStyle === 'satellite' ? 'visible' : 'none',
           },
-        });
+        }, firstSymbolLayerId);
       } else {
         this._map.setLayoutProperty(
           'satellite-raster-layer',
@@ -461,7 +499,11 @@ class MapEngine {
     if (!this._map || this._destroyed || abortSignal?.aborted) return;
     if (this._currentStyle === styleName) return;
 
-    const targetStyle = STYLE_URLS[styleName];
+    // Satellite mode uses a stable vector base + raster imagery overlay to avoid
+    // provider style failures breaking the entire map lifecycle.
+    const targetStyle = styleName === 'satellite'
+      ? (STYLE_URLS.ultraLight || STYLE_URLS.default)
+      : STYLE_URLS[styleName];
     if (!targetStyle) return;
 
     log.info(`Switching style: ${this._currentStyle} → ${styleName}`);
@@ -486,7 +528,7 @@ class MapEngine {
 
       this._currentStyle = styleName;
 
-      if (styleName === 'terrain' || styleName === 'satellite') {
+      if (styleName === 'terrain') {
         this.addTerrain();
       } else {
         this.removeTerrain();
@@ -510,6 +552,8 @@ class MapEngine {
 
     const handleStyleError = (error) => {
       if (!this._map || this._destroyed || abortSignal?.aborted) return;
+      // Ignore non-fatal runtime tile/source errors once style has loaded.
+      if (this._map.isStyleLoaded()) return;
       log.warn('Map style load error during switch:', error);
       finalize('styleError');
     };
@@ -533,12 +577,60 @@ class MapEngine {
       requestAnimationFrame(() => finalize('idle'));
     };
 
-    this._map.once('error', handleStyleError);
+    this._map.on('error', handleStyleError);
     this._map.once('style.load', () => {
       if (!this._map || this._destroyed || abortSignal?.aborted) return;
       this._map.once('idle', handleIdle);
       checkReady();
     });
+  }
+
+  _getStyleFallback(styleName) {
+    if (styleName === 'satellite') {
+      return {
+        version: 8,
+        name: 'satellite-fallback',
+        sources: {
+          satellite: {
+            type: 'raster',
+            tiles: SATELLITE_TILE_URLS,
+            tileSize: 256,
+            maxzoom: 19,
+          },
+        },
+        layers: [
+          {
+            id: 'satellite-fallback-layer',
+            type: 'raster',
+            source: 'satellite',
+          },
+        ],
+      };
+    }
+
+    if (styleName === 'terrain') {
+      return {
+        version: 8,
+        name: 'terrain-fallback',
+        sources: {
+          base: {
+            type: 'raster',
+            tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+            tileSize: 256,
+            maxzoom: 19,
+          },
+        },
+        layers: [
+          {
+            id: 'terrain-fallback-layer',
+            type: 'raster',
+            source: 'base',
+          },
+        ],
+      };
+    }
+
+    return STYLE_URLS.ultraLight || STYLE_URLS.default;
   }
 
   /**

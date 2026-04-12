@@ -60,6 +60,16 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
     }
   };
 
+  const getTypeLabel = (type) => {
+    switch (type) {
+      case "hospital": return "Hospitals";
+      case "police": return "Police Stations";
+      case "fire": return "Fire Stations";
+      case "school": return "Schools";
+      default: return "Facilities";
+    }
+  };
+
   const getTypeColor = (type) => {
     switch (type) {
       case "hospital": return "#06b6d4";
@@ -90,7 +100,9 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
         overflow: "hidden",
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
         border: "1px solid rgba(255,255,255,0.1)",
-        animation: "slideInRight 0.3s ease-out"
+        animation: "slideInRight 0.3s ease-out",
+        pointerEvents: "auto",
+        touchAction: "manipulation"
       }}
     >
       <div style={{
@@ -128,11 +140,17 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
             { key: "all", label: "All" },
             { key: "hospital", label: "🏥 Hospitals" },
             { key: "police", label: "🚔 Police" },
-            { key: "fire", label: "🔥 Fire" }
+            { key: "fire", label: "🔥 Fire" },
+            { key: "school", label: "🏫 Schools" }
           ].map((type) => (
             <button
               key={type.key}
-              onClick={() => setSelectedType(type.key)}
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setSelectedType(type.key);
+              }}
               style={{
                 padding: "4px 8px",
                 borderRadius: 4,
@@ -166,38 +184,47 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
               marginBottom: 8,
               textTransform: "capitalize"
             }}>
-              {getTypeIcon(type)} {type === "police" ? "Police Stations" : type === "fire" ? "Fire Stations" : "Hospitals"} ({facilities.length})
+              {getTypeIcon(type)} {getTypeLabel(type)} ({facilities.length})
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {facilities.map((facility) => (
-                <div
-                  key={facility.id}
-                  onClick={() => handleFacilityClick(facility)}
+              {facilities.map((facility, index) => (
+                <button
+                  type="button"
+                  key={facility.id || `${type}-${facility.lat}-${facility.lng}-${index}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleFacilityClick(facility);
+                  }}
                   style={{
+                    appearance: 'none',
                     padding: "8px 12px",
                     borderRadius: 6,
                     background: "rgba(30, 41, 59, 0.6)",
                     cursor: "pointer",
                     transition: "all 0.2s",
-                    border: "1px solid rgba(255,255,255,0.1)"
+                    border: "1px solid rgba(255,255,255,0.1)",
+                    width: '100%',
+                    textAlign: 'left',
+                    color: 'inherit',
                   }}
                   onMouseEnter={(e) => {
-                    e.target.style.background = "rgba(30, 41, 59, 0.8)";
-                    e.target.style.transform = "translateY(-1px)";
+                    e.currentTarget.style.background = "rgba(30, 41, 59, 0.8)";
+                    e.currentTarget.style.transform = "translateY(-1px)";
                   }}
                   onMouseLeave={(e) => {
-                    e.target.style.background = "rgba(30, 41, 59, 0.6)";
-                    e.target.style.transform = "translateY(0)";
+                    e.currentTarget.style.background = "rgba(30, 41, 59, 0.6)";
+                    e.currentTarget.style.transform = "translateY(0)";
                   }}
                 >
                   <div style={{ fontWeight: 500, color: "#e2e8f0", fontSize: 13 }}>
-                    {facility.name}
+                    {facility.name || 'Unnamed facility'}
                   </div>
                   <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>
-                    Response: {facility.responseTime}min | Radius: {facility.coverageRadius}km | Units: {facility.availableUnits}
+                    Response: {facility.responseTime ?? 'N/A'} min | Radius: {facility.coverageRadius ?? 'N/A'} km | Units: {facility.availableUnits ?? 'N/A'}
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
