@@ -60,6 +60,22 @@ const sleep = (ms, jitter = 0.3) => {
 
 const DEFAULT_RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
 
+const normalizeFacilityArray = (items) => (Array.isArray(items) ? items : [])
+  .map((item) => ({
+    ...item,
+    lat: Number(item?.lat),
+    lng: Number(item?.lng),
+    coverageRadius: Number.isFinite(Number(item?.coverageRadius)) ? Number(item.coverageRadius) : undefined,
+  }))
+  .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng));
+
+const normalizeFacilityData = (data = {}) => ({
+  hospitals: normalizeFacilityArray(data?.hospitals),
+  policeStations: normalizeFacilityArray(data?.policeStations),
+  fireStations: normalizeFacilityArray(data?.fireStations),
+  schools: normalizeFacilityArray(data?.schools ?? data?.school),
+});
+
 /**
  * Event system for data lifecycle (data:ready, data:error, data:stale, data:cached)
  * @class LifecycleEventEmitter
@@ -591,7 +607,7 @@ class DataEngine {
   
   getFacilityData() { return this._facilityData; }
   setFacilityData(data) { 
-    this._facilityData = data;
+    this._facilityData = normalizeFacilityData(data);
     this._checkMemoryPressure();
   }
   
@@ -1240,13 +1256,27 @@ class DataEngine {
 
   async _fetchRainfall(lat, lng, signal) {
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=rain,precipitation_probability&forecast_days=1`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,rain&hourly=rain,precipitation,precipitation_probability&forecast_days=1&timezone=auto`;
       const res = await fetch(url, { signal });
       if (!res.ok) throw new Error('Open-Meteo error');
       const data = await res.json();
+      const hourly = data?.hourly || {};
+      const rainSeries = hourly.rain ?? hourly.precipitation ?? [];
+      const probabilitySeries = hourly.precipitation_probability ?? [];
+      const rainValues = Array.isArray(rainSeries)
+        ? rainSeries.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+        : [];
+      const probabilityValues = Array.isArray(probabilitySeries)
+        ? probabilitySeries.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+        : [];
+
       return {
-        rain: data.hourly?.rain?.[0] ?? 0,
-        probability: data.hourly?.precipitation_probability?.[0] ?? 0,
+        rain: rainValues.length
+          ? Number(Math.max(...rainValues).toFixed(1))
+          : Number((data?.current?.rain ?? data?.current?.precipitation ?? 0).toFixed(1)),
+        probability: probabilityValues.length
+          ? Math.max(...probabilityValues)
+          : Number(data?.current?.precipitation_probability ?? 0),
       };
     } catch (e) {
       if (e?.name === 'AbortError') throw e;
@@ -1316,7 +1346,7 @@ class DataEngine {
         schools: normalized.facilityData.schools || [],
       };
       this.setFacilityData(mergedFacilities);
-      CacheEngine.set(`facilities:live:${lat.toFixed(3)}:${lng.toFixed(3)}`, mergedFacilities, TTL_10_MIN);
+      CacheEngine.set(`facilities:live:${lat.toFixed(3)}:${lng.toFixed(3)}`, this._facilityData, TTL_10_MIN);
     }
 
     if (this._realtimeLayerDispatcher) {

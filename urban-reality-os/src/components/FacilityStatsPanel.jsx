@@ -5,6 +5,7 @@ export default function FacilityStatsPanel({ facilityData, layers, facilityViewM
     hospitalCoverage: 0,
     policeCoverage: 0,
     fireCoverage: 0,
+    schoolCoverage: 0,
     tripleCoverage: 0
   });
 
@@ -14,13 +15,18 @@ export default function FacilityStatsPanel({ facilityData, layers, facilityViewM
     // Calculate coverage statistics
     // This is a simplified calculation - in a real app you'd use proper GIS calculations
     const calculateCoverage = () => {
+      const hospitals = facilityData.hospitals || [];
+      const policeStations = facilityData.policeStations || [];
+      const fireStations = facilityData.fireStations || [];
+      const schools = facilityData.schools || facilityData.school || [];
       const activeFacilities = [];
-      if (layers.hospitals) activeFacilities.push(...facilityData.hospitals);
-      if (layers.policeStations) activeFacilities.push(...facilityData.policeStations);
-      if (layers.fireStations) activeFacilities.push(...facilityData.fireStations);
+      if (layers.hospitals) activeFacilities.push(...hospitals);
+      if (layers.policeStations) activeFacilities.push(...policeStations);
+      if (layers.fireStations) activeFacilities.push(...fireStations);
+      if (layers.schools) activeFacilities.push(...schools);
 
       if (activeFacilities.length === 0) {
-        setStats({ hospitalCoverage: 0, policeCoverage: 0, fireCoverage: 0, tripleCoverage: 0 });
+        setStats({ hospitalCoverage: 0, policeCoverage: 0, fireCoverage: 0, schoolCoverage: 0, tripleCoverage: 0 });
         return;
       }
 
@@ -35,6 +41,7 @@ export default function FacilityStatsPanel({ facilityData, layers, facilityViewM
         hospitalCoverage: layers.hospitals ? Math.round(baseCoverage * 0.6) : 0,
         policeCoverage: layers.policeStations ? Math.round(baseCoverage * 0.7) : 0,
         fireCoverage: layers.fireStations ? Math.round(baseCoverage * 0.5) : 0,
+        schoolCoverage: layers.schools ? Math.round(baseCoverage * 0.55) : 0,
         tripleCoverage: layers.hospitals && layers.policeStations && layers.fireStations ? Math.round(baseCoverage * 0.3) : 0
       });
     };
@@ -42,7 +49,7 @@ export default function FacilityStatsPanel({ facilityData, layers, facilityViewM
     calculateCoverage();
   }, [facilityData, layers, facilityViewMode]);
 
-  const hasActiveFacilities = layers.hospitals || layers.policeStations || layers.fireStations;
+  const hasActiveFacilities = layers.hospitals || layers.policeStations || layers.fireStations || layers.schools;
 
   if (!hasActiveFacilities) return null;
 
@@ -95,6 +102,13 @@ export default function FacilityStatsPanel({ facilityData, layers, facilityViewM
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ color: "#f97316", fontWeight: 500 }}>🔥 Fire</span>
             <span style={{ color: "#e2e8f0", fontWeight: 600 }}>{stats.fireCoverage}%</span>
+          </div>
+        )}
+
+        {layers.schools && (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ color: "#22c55e", fontWeight: 500 }}>🏫 Schools</span>
+            <span style={{ color: "#e2e8f0", fontWeight: 600 }}>{stats.schoolCoverage}%</span>
           </div>
         )}
 

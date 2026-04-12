@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cityBrain } from '../../engines/CityBrain';
+import { resolveCityProfile } from '../../utils/cityProfile';
 import {
   safeNumber,
   parseRiskNumeric01,
@@ -44,6 +45,18 @@ const ContextCard = memo(function ContextCard({
       meta: `${lat}, ${lng} | ${state}, ${country}`,
     };
   }, [activeLocation?.geo, activeLocation?.lat, activeLocation?.lng, locationData, parsedPlace.city, parsedPlace.state]);
+
+  const resolvedCityProfile = useMemo(() => {
+    return locationData?.cityProfile
+      || activeLocation?.cityProfile
+      || resolveCityProfile({
+        city: locationData?.geo?.city || activeLocation?.geo?.city || parsedPlace.city || activeLocation?.placeName,
+        state: locationData?.geo?.state || activeLocation?.geo?.state || parsedPlace.state,
+        lat: activeLocation?.lat,
+        lng: activeLocation?.lng,
+      })
+      || null;
+  }, [activeLocation, locationData, parsedPlace.city, parsedPlace.state]);
 
   const model = useMemo(() => {
     if (!activeLocation) return null;
@@ -102,11 +115,14 @@ const ContextCard = memo(function ContextCard({
       Math.max(8, 42 - Math.round((year - 2026) * 0.5) + Math.round((rainfall / 300) * 8))
     );
 
+    const popFromCityProfile = Number(resolvedCityProfile?.population);
     const popFromCity = Number(cityData?.population?.estimate);
     const popFromDemographics = Number(demographics?.population ?? impactData?.population);
-    const population = Number.isFinite(popFromCity) && popFromCity > 0
-      ? Math.round(popFromCity)
-      : (Number.isFinite(popFromDemographics) && popFromDemographics > 0 ? Math.round(popFromDemographics) : 0);
+    const population = Number.isFinite(popFromCityProfile) && popFromCityProfile > 0
+      ? Math.round(popFromCityProfile)
+      : (Number.isFinite(popFromCity) && popFromCity > 0
+        ? Math.round(popFromCity)
+        : (Number.isFinite(popFromDemographics) && popFromDemographics > 0 ? Math.round(popFromDemographics) : 0));
     const growthRate = safeNumber(
       demographics?.growthRate ?? 1.3 + (year - 2026) * 0.02,
       1.3
@@ -116,19 +132,26 @@ const ContextCard = memo(function ContextCard({
       1.9
     ).toFixed(2);
 
-    const hospitals = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective))
+    const cityHospitalFallback = population > 0 ? Math.max(1, Math.round(population / 75000)) : 0;
+    const cityPoliceFallback = population > 0 ? Math.max(1, Math.round(population / 100000)) : 0;
+    const cityFireFallback = population > 0 ? Math.max(1, Math.round(population / 125000)) : 0;
+    const citySchoolFallback = population > 0 ? Math.max(1, Math.round(population / 45000)) : 0;
+
+    const hospitals = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective)) && Number(cityData.infrastructure.hospitals_effective) > 0
       ? Number(cityData.infrastructure.hospitals_effective)
-      : (facilityData?.hospitals?.length || 0);
-    const police = Number.isFinite(Number(cityData?.infrastructure?.emergency_services))
+      : (facilityData?.hospitals?.length || cityHospitalFallback);
+    const police = Number.isFinite(Number(cityData?.infrastructure?.emergency_services)) && Number(cityData.infrastructure.emergency_services) > 0
       ? Number(cityData.infrastructure.emergency_services)
-      : (facilityData?.policeStations?.length || 0);
-    const fire = facilityData?.fireStations?.length || 0;
-    const schools = Number.isFinite(Number(cityData?.infrastructure?.schools))
+      : (facilityData?.policeStations?.length || cityPoliceFallback);
+    const fire = Number.isFinite(Number(cityData?.infrastructure?.emergency_services)) && Number(cityData.infrastructure.emergency_services) > 0
+      ? Math.max(1, Math.round(Number(cityData.infrastructure.emergency_services) * 0.7))
+      : (facilityData?.fireStations?.length || cityFireFallback);
+    const schools = Number.isFinite(Number(cityData?.infrastructure?.schools)) && Number(cityData.infrastructure.schools) > 0
       ? Number(cityData.infrastructure.schools)
       : (
         facilityData?.schools?.length ||
         facilityData?.school?.length ||
-        Math.round((hospitals + police + fire) * 0.9)
+        citySchoolFallback
       );
 
     const risk01 = parseRiskNumeric01(

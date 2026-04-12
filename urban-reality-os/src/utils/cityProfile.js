@@ -2,6 +2,9 @@ import { MAJOR_INDIAN_CITIES } from '../constants/mapConstants';
 
 const CITY_PROFILE_MAP = {
   delhi: { state: 'Delhi', population: 32900000, growthRate: 1.55, tfr: 1.74 },
+  'new delhi': { state: 'Delhi', population: 32900000, growthRate: 1.55, tfr: 1.74 },
+  'delhi ncr': { state: 'Delhi', population: 32900000, growthRate: 1.55, tfr: 1.74 },
+  'nct of delhi': { state: 'Delhi', population: 32900000, growthRate: 1.55, tfr: 1.74 },
   mumbai: { state: 'Maharashtra', population: 21500000, growthRate: 1.25, tfr: 1.66 },
   kolkata: { state: 'West Bengal', population: 15300000, growthRate: 1.08, tfr: 1.59 },
   chennai: { state: 'Tamil Nadu', population: 11800000, growthRate: 1.11, tfr: 1.63 },
@@ -38,6 +41,15 @@ function normalizeCityName(name) {
     .trim();
 }
 
+function resolveAlias(normalizedName) {
+  if (!normalizedName) return '';
+  if (normalizedName === 'new delhi') return 'new delhi';
+  if (normalizedName.includes('delhi')) return 'delhi';
+  if (normalizedName === 'ncr') return 'delhi ncr';
+  if (normalizedName.includes('nct delhi')) return 'nct of delhi';
+  return normalizedName;
+}
+
 function toRad(deg) {
   return (Number(deg) * Math.PI) / 180;
 }
@@ -61,7 +73,7 @@ function distanceKm(lat1, lng1, lat2, lng2) {
 }
 
 export function resolveCityProfile({ city, state, lat, lng, maxDistanceKm = 95 } = {}) {
-  const normalizedInput = normalizeCityName(city);
+  const normalizedInput = resolveAlias(normalizeCityName(city));
   if (normalizedInput) {
     const direct = CITY_PROFILE_MAP[normalizedInput];
     if (direct) {

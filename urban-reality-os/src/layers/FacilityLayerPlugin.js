@@ -4,6 +4,15 @@
 // ================================================
 import BaseLayerPlugin from './BaseLayerPlugin';
 
+const normalizeFacilityItems = (items) => (Array.isArray(items) ? items : [])
+  .map((item) => ({
+    ...item,
+    lat: Number(item?.lat),
+    lng: Number(item?.lng),
+    coverageRadius: Number.isFinite(Number(item?.coverageRadius)) ? Number(item.coverageRadius) : undefined,
+  }))
+  .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng));
+
 const FACILITY_CONFIGS = {
   hospitals: {
     sourceId: 'hospitals',
@@ -37,12 +46,11 @@ export default class FacilityLayerPlugin extends BaseLayerPlugin {
    * @param {{ facilityData: object, layers: object }} data
    */
   init(map, data) {
-    if (!map || !data?.facilityData) return;
+    if (!map) return;
 
     try {
       for (const [key, config] of Object.entries(FACILITY_CONFIGS)) {
-        const items = data.facilityData[key];
-        if (!items || !items.length) continue;
+        const items = normalizeFacilityItems(data?.facilityData?.[key]);
 
         const geojson = {
           type: 'FeatureCollection',
@@ -53,22 +61,29 @@ export default class FacilityLayerPlugin extends BaseLayerPlugin {
           })),
         };
 
-        this._addSource(map, config.sourceId, { type: 'geojson', data: geojson });
-        this._addLayer(map, {
-          id: config.layerId,
-          type: 'circle',
-          source: config.sourceId,
-          paint: {
-            'circle-radius': 8,
-            'circle-color': config.color,
-            'circle-stroke-width': 2,
-            'circle-stroke-color': '#ffffff',
-            'circle-opacity': 0.9,
-          },
-          layout: {
-            visibility: data.layers?.[key] ? 'visible' : 'none',
-          },
-        });
+        if (!map.getSource(config.sourceId)) {
+          this._addSource(map, config.sourceId, { type: 'geojson', data: geojson });
+        } else {
+          map.getSource(config.sourceId)?.setData?.(geojson);
+        }
+
+        if (!map.getLayer(config.layerId)) {
+          this._addLayer(map, {
+            id: config.layerId,
+            type: 'circle',
+            source: config.sourceId,
+            paint: {
+              'circle-radius': 8,
+              'circle-color': config.color,
+              'circle-stroke-width': 2,
+              'circle-stroke-color': '#ffffff',
+              'circle-opacity': 0.9,
+            },
+            layout: {
+              visibility: data?.layers?.[key] ? 'visible' : 'none',
+            },
+          });
+        }
       }
 
       this.initialized = true;
@@ -109,7 +124,7 @@ export default class FacilityLayerPlugin extends BaseLayerPlugin {
   update(map, facilityData = {}, layers = {}) {
     if (!map) return;
     for (const [key, config] of Object.entries(FACILITY_CONFIGS)) {
-      const items = facilityData[key] || [];
+      const items = normalizeFacilityItems(facilityData?.[key]);
       const source = map.getSource(config.sourceId);
       const geojson = {
         type: 'FeatureCollection',
@@ -122,8 +137,11 @@ export default class FacilityLayerPlugin extends BaseLayerPlugin {
       try {
         if (source?.setData) {
           source.setData(geojson);
-        } else if (items.length) {
+        } else {
           this._addSource(map, config.sourceId, { type: 'geojson', data: geojson });
+        }
+
+        if (!map.getLayer(config.layerId)) {
           this._addLayer(map, {
             id: config.layerId,
             type: 'circle',

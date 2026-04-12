@@ -61,15 +61,29 @@ async function fetchOpenAQ(lat, lng, signal) {
 
 async function fetchOpenMeteo(lat, lng, signal) {
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,rain&hourly=precipitation_probability&forecast_days=1`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,rain&hourly=rain,precipitation,precipitation_probability&forecast_days=1&timezone=auto`;
     const { data } = await axios.get(url, { signal, timeout: 8000 });
     const cur = data?.current;
+    const hourly = data?.hourly || {};
+    const rainSeries = hourly.rain ?? hourly.precipitation ?? [];
+    const probabilitySeries = hourly.precipitation_probability ?? [];
+    const rainValues = Array.isArray(rainSeries)
+      ? rainSeries.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+      : [];
+    const probabilityValues = Array.isArray(probabilitySeries)
+      ? probabilitySeries.map((value) => Number(value)).filter((value) => Number.isFinite(value))
+      : [];
+
     return {
       tempC: safeNumber(cur?.temperature_2m, null),
       humidity: safeNumber(cur?.relative_humidity_2m, null),
       wind_speed: safeNumber(cur?.wind_speed_10m, null),
-      rainMm: safeNumber(cur?.rain ?? cur?.precipitation, null),
-      rain_probability: safeNumber(data?.hourly?.precipitation_probability?.[0], null),
+      rainMm: rainValues.length
+        ? Number(Math.max(...rainValues).toFixed(1))
+        : safeNumber(cur?.rain ?? cur?.precipitation, null),
+      rain_probability: probabilityValues.length
+        ? Math.max(...probabilityValues)
+        : safeNumber(cur?.precipitation_probability, null),
       source: 'OpenMeteo',
       available: true,
     };

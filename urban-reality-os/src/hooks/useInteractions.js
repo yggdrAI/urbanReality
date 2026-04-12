@@ -244,6 +244,11 @@ export default function useInteractions() {
       const selectedCityCountry = selectedCityFeature?.properties?.country
         ? String(selectedCityFeature.properties.country)
         : 'India';
+      const selectedCityLabel = [selectedCityName, selectedCityState, selectedCityCountry]
+        .filter(Boolean)
+        .join(', ')
+        || selectedCityName
+        || 'Offline estimate';
       if (cityToggleMode && !selectedCityName) return;
 
       const now = Date.now();
@@ -365,7 +370,10 @@ export default function useInteractions() {
         }
 
         const finalAQI = realTimeAQI?.aqi ?? cityData?.aqi ?? nearestVal ?? IMPACT_MODEL.baseAQI;
-        const cityPopulation = Number(cityData?.population?.estimate);
+        const cityProfilePopulation = Number.isFinite(Number(cityProfile?.population)) && Number(cityProfile.population) > 0
+          ? Number(cityProfile.population)
+          : null;
+        const cityPopulation = cityProfilePopulation ?? Number(cityData?.population?.estimate);
         const environmentalSignals = deriveEnvironmentalSignals({
           finalAQI,
           rainfall,
@@ -396,7 +404,7 @@ export default function useInteractions() {
           year: y, baseYear: BASE_YEAR,
           populationBase: Number.isFinite(cityPopulation) && cityPopulation > 0
             ? cityPopulation
-            : (cityProfile?.population ?? macroData?.population?.value),
+            : (macroData?.population?.value),
           aqi: finalAQI, rainfallMm: rainfall,
           trafficCongestion: projectedTraffic,
           floodRisk: FloodRisk, worldBank: macroData,
@@ -404,9 +412,11 @@ export default function useInteractions() {
 
         if (!isMountedRef.current || !InteractionEngine.isCurrentSession(sessionId)) return;
 
-        const resolvedPopulation = Number.isFinite(cityPopulation) && cityPopulation > 0
-          ? Math.round(cityPopulation)
-          : (projectedProfilePopulation || impact.population);
+        const resolvedPopulation = Number.isFinite(cityProfilePopulation) && cityProfilePopulation > 0
+          ? Math.round(cityProfilePopulation)
+          : (Number.isFinite(cityPopulation) && cityPopulation > 0
+            ? Math.round(cityPopulation)
+            : (projectedProfilePopulation || impact.population));
 
         const fd = DataEngine.getFacilityData() || {};
         const fh = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective))
@@ -680,12 +690,18 @@ export default function useInteractions() {
         const macroData = DataEngine.getMacroData();
         const est = estimateRegionalMetrics(lat, lng);
         const fallbackFlood = Math.min(1, est.coastalFlood01 * 0.65 + est.ruralSparse01 * 0.15 + 0.18);
+        const fallbackCityProfile = resolveCityProfile({
+          city: selectedCityName || selectedCityLabel,
+          state: selectedCityState || null,
+          lat,
+          lng,
+        });
 
         try {
           const impact = await runImpactWorker({
             year: y,
             baseYear: BASE_YEAR,
-            populationBase: macroData?.population?.value,
+            populationBase: fallbackCityProfile?.population ?? macroData?.population?.value,
             aqi: IMPACT_MODEL.baseAQI,
             rainfallMm: 2,
             trafficCongestion: IMPACT_MODEL.baseTraffic,
@@ -715,14 +731,19 @@ export default function useInteractions() {
               activeLocation: {
                 lat,
                 lng,
-                placeName: 'Offline estimate',
+                placeName: selectedCityName || selectedCityLabel,
                 baseAQI: IMPACT_MODEL.baseAQI,
                 baseRainfall: 2,
                 baseTraffic: IMPACT_MODEL.baseTraffic,
                 baseFloodRisk: fallbackFlood,
                 worldBank: macroData,
                 sessionId,
-                geo: null,
+                cityProfile: fallbackCityProfile,
+                geo: {
+                  city: fallbackCityProfile?.city || selectedCityName || null,
+                  state: fallbackCityProfile?.state || selectedCityState || null,
+                  country: selectedCityCountry || 'India',
+                },
                 dataConfidence: 'estimated',
                 economicProxy: { nightLights01: est.nightLights01 },
                 tempC: null,
@@ -741,7 +762,7 @@ export default function useInteractions() {
                 },
               },
               locationData: {
-                placeName: 'Offline estimate',
+                placeName: selectedCityName || selectedCityLabel,
                 lat,
                 lng,
                 year: y,
@@ -749,6 +770,12 @@ export default function useInteractions() {
                 realTimeAQI: null,
                 rainfall: 2,
                 impact,
+                cityProfile: fallbackCityProfile,
+                geo: {
+                  city: fallbackCityProfile?.city || selectedCityName || null,
+                  state: fallbackCityProfile?.state || selectedCityState || null,
+                  country: selectedCityCountry || 'India',
+                },
                 environmentalSignals: {
                   aqi: IMPACT_MODEL.baseAQI,
                   rainfallMm: 2,

@@ -6,21 +6,26 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
 
   if (!facilityData) return null;
 
-  const hasActiveFacilities = layers.hospitals || layers.policeStations || layers.fireStations;
+  const hasActiveFacilities = layers.hospitals || layers.policeStations || layers.fireStations || layers.schools;
   if (!hasActiveFacilities) return null;
 
   const getAllFacilities = () => {
     const facilities = [];
-    if (layers.hospitals) facilities.push(...facilityData.hospitals.map(f => ({ ...f, type: "hospital" })));
-    if (layers.policeStations) facilities.push(...facilityData.policeStations.map(f => ({ ...f, type: "police" })));
-    if (layers.fireStations) facilities.push(...facilityData.fireStations.map(f => ({ ...f, type: "fire" })));
+    const hospitals = facilityData.hospitals || [];
+    const policeStations = facilityData.policeStations || [];
+    const fireStations = facilityData.fireStations || [];
+    const schools = facilityData.schools || facilityData.school || [];
+    if (layers.hospitals) facilities.push(...hospitals.map((f) => ({ ...f, type: "hospital" })));
+    if (layers.policeStations) facilities.push(...policeStations.map((f) => ({ ...f, type: "police" })));
+    if (layers.fireStations) facilities.push(...fireStations.map((f) => ({ ...f, type: "fire" })));
+    if (layers.schools) facilities.push(...schools.map((f) => ({ ...f, type: "school" })));
     return facilities;
   };
 
   const facilities = getAllFacilities();
 
   const filteredFacilities = facilities.filter(facility => {
-    const matchesSearch = facility.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = String(facility.name || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesType = selectedType === "all" || facility.type === selectedType;
     return matchesSearch && matchesType;
   });
@@ -50,6 +55,7 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
       case "hospital": return "🏥";
       case "police": return "🚔";
       case "fire": return "🔥";
+      case "school": return "🏫";
       default: return "📍";
     }
   };
@@ -59,6 +65,7 @@ export default function FacilityListPanel({ facilityData, layers, mapRef }) {
       case "hospital": return "#06b6d4";
       case "police": return "#8b5cf6";
       case "fire": return "#f97316";
+      case "school": return "#22c55e";
       default: return "#94a3b8";
     }
   };
