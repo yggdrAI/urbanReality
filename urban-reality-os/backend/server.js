@@ -10,7 +10,7 @@ import environmentRoutes from "./routes/environmentRoutes.js";
 import cors from "cors";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(__dirname, '.env') });
+dotenv.config();
 console.log("JWT_SECRET loaded:", process.env.JWT_SECRET ? "✅ YES" : "❌ NO");
 
 const start = async () => {
