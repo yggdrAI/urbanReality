@@ -86,6 +86,9 @@ import { installStressTestGlobals } from '../utils/performanceStressTest';
 import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL } from '../constants/mapConstants';
 import NasaFilterBar from './NasaFilterBar';
 import NasaEventPanel from './NasaEventPanel';
+import CityOperatingSystem from './CityOperatingSystem';
+import CityGameHUD from './CityGameHUD';
+import { bootstrapCityBuilder } from '../engines/city/CityBuilderBootstrap';
 
 const UrbanIntelligenceUI = lazy(() => import('./UrbanIntelligenceUI'));
 const DebugPanel = lazy(() => import('./DebugPanel'));
@@ -112,6 +115,7 @@ export default function MapView() {
   useKeyboardShortcuts();
   useAdaptiveLoadManager(true);
   const [flyThroughActive, setFlyThroughActive] = useState(false);
+  const previousAppModeRef = useRef(null);
   
   // ── Urban Intelligence System ──
   const { engines: urbanEngines, isReady: urbanReady, isInitialized: urbanInitialized, initError } = useUrbanIntelligence();
@@ -361,6 +365,54 @@ export default function MapView() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mapReady || previousAppModeRef.current === appMode) return;
+    previousAppModeRef.current = appMode;
+
+    if (appMode !== 'simulation') {
+      setBuildMode(false);
+      return;
+    }
+
+    setBuildMode(true);
+
+    setMapStyle('terrain');
+    setLayers((prev) => ({
+      ...prev,
+      traffic: true,
+      drainage: true,
+      airQuality: false,
+      aqi: false,
+      floodDepth: false,
+    }));
+    useMapStore.getState().setTerrainSubLayers((prev) => ({
+      ...prev,
+      road: true,
+      hillshade: true,
+      green: true,
+    }));
+
+    const map = MapEngine.getMap();
+    if (map) {
+      MapEngine.smoothEaseTo({
+        pitch: 68,
+        bearing: map.getBearing() || -24,
+        zoom: Math.max(map.getZoom(), 15.2),
+        duration: 900,
+      });
+      MapEngine.setTime?.(14);
+    }
+
+    const intel = window.__URBAN_INTELLIGENCE__;
+    if (intel?.buildEngine) {
+      bootstrapCityBuilder({
+        buildEngine: intel.buildEngine,
+        citySimulationEngine: intel.citySimulationEngine,
+        map,
+      });
+    }
+  }, [appMode, mapReady, setBuildMode, setLayers, setMapStyle]);
+
   // ── Render ──
   return (
     <>
@@ -371,13 +423,39 @@ export default function MapView() {
         pointerEvents: 'auto',
         // Robust visual fallback: ensure non-map blank area is never white.
         background: mapStyle === 'terrain'
-          ? 'radial-gradient(circle at 78% 24%, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, #4d86bf 0%, #79afd9 36%, #a8cfe8 64%, #d7eaf5 100%)'
+          ? 'radial-gradient(circle at 78% 24%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, #3d6f9e 0%, #6ea2c8 36%, #96bfd8 64%, #bfd9e8 100%)'
           : (mapStyle === 'satellite'
-            ? 'radial-gradient(circle at 50% -25%, #0f1c4a 0%, #060b24 45%, #020617 100%)'
-            : 'transparent'),
+            ? 'radial-gradient(circle at 50% -20%, #13204d 0%, #060b24 46%, #020617 100%)'
+            : 'radial-gradient(circle at 30% 20%, rgba(14,165,233,0.08) 0%, rgba(14,165,233,0) 34%), linear-gradient(180deg, #04111f 0%, #020617 100%)'),
         contain: 'strict',            /* 🔥 Prevents layout/paint from propagating */
         willChange: 'transform',      /* 🔥 Forces GPU compositing layer */
       }} />
+
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: 'none',
+          background: 'radial-gradient(circle at 18% 12%, rgba(56,189,248,0.12) 0%, rgba(56,189,248,0) 28%), radial-gradient(circle at 78% 18%, rgba(52,211,153,0.08) 0%, rgba(52,211,153,0) 26%), linear-gradient(180deg, rgba(2,6,23,0.18) 0%, rgba(2,6,23,0.3) 100%)',
+          mixBlendMode: 'screen',
+          opacity: mapStyle === 'satellite' ? 0.75 : 0.88,
+        }}
+      />
+
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1,
+          pointerEvents: 'none',
+          background: 'linear-gradient(180deg, rgba(2,6,23,0.1) 0%, rgba(2,6,23,0.12) 24%, rgba(2,6,23,0.36) 100%), radial-gradient(circle at 50% 20%, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 32%)',
+          backdropFilter: 'blur(1px)',
+          opacity: 0.88,
+        }}
+      />
 
       {/* Horizon haze blend: softens terrain-to-sky seam for cinematic realism */}
       {(mapStyle === 'terrain' || mapStyle === 'satellite') && (
@@ -473,13 +551,13 @@ export default function MapView() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <div style={{ flexGrow: 1, fontSize: 13, fontWeight: 600 }}>{savedPlaceDraft.name || 'Custom Location'}</div>
-              <span style={{ fontSize: 12, color: '#a5b4fc' }}>Lat: {savedPlaceDraft.coords.lat.toFixed(5)}</span>
-              <span style={{ fontSize: 12, color: '#a5b4fc' }}>Lng: {savedPlaceDraft.coords.lng.toFixed(5)}</span>
+              <div style={{ flexGrow: 1, fontSize: 13, fontWeight: 700, letterSpacing: '0.01em' }}>{savedPlaceDraft.name || 'Custom Location'}</div>
+              <span style={{ fontSize: 11, color: '#93c5fd' }}>Lat {savedPlaceDraft.coords.lat.toFixed(5)}</span>
+              <span style={{ fontSize: 11, color: '#93c5fd' }}>Lng {savedPlaceDraft.coords.lng.toFixed(5)}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-              <button onClick={cancelSavePlace} style={{ border: '1px solid rgba(148,163,184,0.35)', background: 'rgba(15,23,42,0.7)', color: '#e2e8f0', borderRadius: 6, padding: '5px 10px', fontSize: 12 }}>Cancel</button>
-              <button onClick={toggleSaveModal} style={{ background: '#4f46e5', color: '#fff', border: 'none', borderRadius: 6, padding: '5px 10px', fontSize: 12 }}>Save</button>
+              <button onClick={cancelSavePlace} style={{ border: '1px solid rgba(148,163,184,0.26)', background: 'rgba(15,23,42,0.65)', color: '#e2e8f0', borderRadius: 10, padding: '6px 12px', fontSize: 12 }}>Cancel</button>
+              <button onClick={toggleSaveModal} style={{ background: 'linear-gradient(135deg, #0ea5e9 0%, #14b8a6 100%)', color: '#04111f', border: 'none', borderRadius: 10, padding: '6px 12px', fontSize: 12, fontWeight: 800 }}>Save</button>
             </div>
           </motion.div>
         )}
@@ -495,8 +573,8 @@ export default function MapView() {
             transition={{ duration: 0.2 }}
             style={{
               position: 'fixed', inset: 0, zIndex: 10020,
-              background: 'rgba(3,6,15,0.58)',
-              backdropFilter: 'blur(5px)',
+              background: 'rgba(3,6,15,0.64)',
+              backdropFilter: 'blur(10px)',
               display: 'grid', placeItems: 'center',
               pointerEvents: 'auto',
             }}
@@ -508,32 +586,32 @@ export default function MapView() {
               transition={{ duration: 0.25, ease: [0.2, 0.8, 0.2, 1] }}
               style={{
                 width: 'min(420px,90vw)',
-                borderRadius: 16,
-                background: 'rgba(11,17,36,0.95)',
-                border: '1px solid rgba(148,163,184,0.2)',
-                boxShadow: '0 20px 38px rgba(0,0,0,0.4)',
-                padding: 20,
+                borderRadius: 20,
+                background: 'linear-gradient(180deg, rgba(10,16,34,0.96) 0%, rgba(7,11,24,0.98) 100%)',
+                border: '1px solid rgba(148,163,184,0.18)',
+                boxShadow: '0 28px 58px rgba(0,0,0,0.5)',
+                padding: 22,
                 pointerEvents: 'auto',
                 color: '#ecf2ff',
               }}
             >
-              <h3 style={{ margin: 0, marginBottom: 10, fontSize: 18 }}>Save Place</h3>
+              <h3 style={{ margin: 0, marginBottom: 10, fontSize: 18, letterSpacing: '-0.02em' }}>Save Place</h3>
               <p style={{ margin: 0, marginBottom: 16, color: '#a5adce', fontSize: 13 }}>Set a friendly name and category for this location.</p>
               <label style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
-                <span style={{ color: '#dbeafe', fontSize: 12 }}>Name</span>
+                <span style={{ color: '#dbeafe', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Name</span>
                 <input
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
                   placeholder="Custom Location"
-                  style={{ borderRadius: 8, border: '1px solid rgba(148,163,184,0.32)', background: 'rgba(7,12,25,0.88)', color: '#f8fafc', padding: '10px 12px', outline: 'none' }}
+                  style={{ borderRadius: 12, border: '1px solid rgba(148,163,184,0.24)', background: 'rgba(7,12,25,0.88)', color: '#f8fafc', padding: '11px 12px', outline: 'none' }}
                 />
               </label>
               <label style={{ display: 'grid', gap: 6, marginBottom: 20 }}>
-                <span style={{ color: '#dbeafe', fontSize: 12 }}>Category</span>
+                <span style={{ color: '#dbeafe', fontSize: 12, textTransform: 'uppercase', letterSpacing: '0.08em' }}>Category</span>
                 <select
                   value={draftType}
                   onChange={(e) => setDraftType(e.target.value)}
-                  style={{ borderRadius: 8, border: '1px solid rgba(148,163,184,0.32)', background: 'rgba(7,12,25,0.88)', color: '#f8fafc', padding: '10px 12px', outline: 'none' }}
+                  style={{ borderRadius: 12, border: '1px solid rgba(148,163,184,0.24)', background: 'rgba(7,12,25,0.88)', color: '#f8fafc', padding: '11px 12px', outline: 'none' }}
                 >
                   <option value="home">Home</option>
                   <option value="work">Work</option>
@@ -543,8 +621,8 @@ export default function MapView() {
                 </select>
               </label>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-                <button onClick={cancelSavePlace} style={{ padding: '8px 14px', borderRadius: 8, border: '1px solid rgba(148,163,184,0.4)', background: 'rgba(15,23,42,0.8)', color: '#cbd5e1', fontWeight: 600 }}>Cancel</button>
-                <button onClick={confirmSaveLocation} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: '#2563eb', color: 'white', fontWeight: 700 }}>Save</button>
+                <button onClick={cancelSavePlace} style={{ padding: '9px 14px', borderRadius: 10, border: '1px solid rgba(148,163,184,0.28)', background: 'rgba(15,23,42,0.76)', color: '#cbd5e1', fontWeight: 600 }}>Cancel</button>
+                <button onClick={confirmSaveLocation} style={{ padding: '9px 14px', borderRadius: 10, border: 'none', background: 'linear-gradient(135deg, #0ea5e9 0%, #14b8a6 100%)', color: '#04111f', fontWeight: 800 }}>Save</button>
               </div>
             </motion.div>
           </motion.div>
@@ -564,8 +642,12 @@ export default function MapView() {
       <LoginModal isOpen={isLoginOpen} onClose={() => setIsLoginOpen(false)} />
 
       {/* ── URBAN INTELLIGENCE UI ── */}
-      {urbanInitialized && (
+      {urbanInitialized && appMode === 'simulation' && (
         <div style={{ position: 'relative', zIndex: 900 }}>
+          <CityGameHUD
+            cityEngine={urbanEngines?.citySimulationEngine}
+            appMode={appMode}
+          />
           <Suspense fallback={null}>
             <UrbanIntelligenceUI
               engines={(urbanEngines && Object.keys(urbanEngines).length > 0) ? urbanEngines : null}
@@ -575,7 +657,7 @@ export default function MapView() {
           </Suspense>
         </div>
       )}
-      {!urbanReady && urbanInitialized && !initError && (
+      {!urbanReady && urbanInitialized && appMode === 'simulation' && !initError && (
         <div style={{
           position: 'fixed',
           bottom: 120,
@@ -636,16 +718,16 @@ const NotificationToast = memo(function NotificationToast({ message }) {
       left: '50%',
       transform: 'translateX(-50%)',
       zIndex: 10001,
-      background: 'rgba(15, 23, 42, 0.95)',
-      backdropFilter: 'blur(12px)',
-      border: '1px solid rgba(255,255,255,0.15)',
-      borderRadius: 12,
-      padding: '10px 20px',
+      background: 'linear-gradient(180deg, rgba(10,16,34,0.96) 0%, rgba(7,11,24,0.98) 100%)',
+      backdropFilter: 'blur(14px)',
+      border: '1px solid rgba(255,255,255,0.14)',
+      borderRadius: 14,
+      padding: '11px 18px',
       color: '#f1f5f9',
       fontSize: 13,
       fontWeight: 500,
       fontFamily: "'Inter', sans-serif",
-      boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+      boxShadow: '0 16px 34px rgba(0,0,0,0.42)',
       animation: 'slideUp 300ms ease-out',
     }}>
       {message}
@@ -676,12 +758,13 @@ const FPSHUD = memo(function FPSHUD() {
 
   return (
       <div ref={containerRef} style={{
-      position: 'fixed', top: 12, left: 12, zIndex: 10000,
-      background: 'rgba(5, 8, 16, 0.7)', padding: '4px 8px',
-      borderRadius: '6px', fontFamily: "'Inter', sans-serif",
+      position: 'fixed', top: 16, left: 16, zIndex: 10000,
+      background: 'rgba(5, 8, 16, 0.72)', padding: '6px 10px',
+      borderRadius: '10px', fontFamily: "'Inter', sans-serif",
       fontSize: '11px', fontWeight: '700', color: '#4ade80',
-      pointerEvents: 'none', border: '1px solid rgba(255,255,255,0.1)',
-      backdropFilter: 'blur(4px)',
+      pointerEvents: 'none', border: '1px solid rgba(255,255,255,0.08)',
+      backdropFilter: 'blur(8px)',
+      boxShadow: '0 10px 24px rgba(0,0,0,0.28)',
     }}>
       60 FPS
     </div>
@@ -800,6 +883,24 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
         >
           {flyThroughActive ? 'Stop Fly Through' : 'Fly Through'}
         </button>
+        <button
+          className="interactive ui-dock-btn"
+          onClick={() => setAppMode(appMode === 'simulation' ? 'explore' : 'simulation')}
+          aria-pressed={appMode === 'simulation'}
+          title={appMode === 'simulation' ? 'Exit simulation mode' : 'Enter simulation mode'}
+          style={{
+            ...floatingBtnStyle,
+            pointerEvents: 'auto',
+            touchAction: 'manipulation',
+            background: appMode === 'simulation'
+              ? 'linear-gradient(135deg, rgba(14,165,233,0.92), rgba(34,197,94,0.82))'
+              : floatingBtnStyle.background,
+            color: appMode === 'simulation' ? '#04111f' : floatingBtnStyle.color,
+            fontWeight: 800,
+          }}
+        >
+          {appMode === 'simulation' ? 'Exit Simulation' : 'Simulation'}
+        </button>
       </div>
 
       <AnimatePresence mode="wait">
@@ -844,6 +945,23 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       </AnimatePresence>
 
       <LayerSwitcher mapStyle={mapStyle} layers={layers} setLayers={setLayers} setMapStyle={setMapStyle} />
+      {appMode === 'simulation' && <div className="simulation-world-atmosphere" aria-hidden="true" />}
+      <CityOperatingSystem
+        appMode={appMode}
+        layers={layers}
+        setLayers={setLayers}
+        mapStyle={mapStyle}
+        setMapStyle={setMapStyle}
+        terrainSubLayers={terrainSubLayers}
+        year={year}
+        impactData={impactData}
+        demographics={demographics}
+        urbanAnalysis={urbanAnalysis}
+        simulationState={simulationState}
+        mapReady={mapReady}
+        onFlyThrough={onFlyThrough}
+        flyThroughActive={flyThroughActive}
+      />
       <ContextCard
         activeLocation={activeLocation}
         locationData={locationData}
@@ -902,14 +1020,14 @@ function _ensureDockPolishStyle() {
 }
 
 const floatingBtnStyle = {
-  border: '1px solid rgba(255,255,255,0.12)',
-  background: 'rgba(15,23,42,0.78)',
+  border: '1px solid rgba(255,255,255,0.1)',
+  background: 'rgba(10,16,34,0.84)',
   color: '#e2e8f0',
-  padding: '8px 12px',
-  borderRadius: 12,
+  padding: '10px 14px',
+  borderRadius: 14,
   cursor: 'pointer',
-  backdropFilter: 'blur(12px)',
-  boxShadow: '0 8px 18px rgba(2,6,23,0.2)',
+  backdropFilter: 'blur(16px)',
+  boxShadow: '0 12px 24px rgba(2,6,23,0.24)',
 };
 
 // ══════════════════════════════════════════════════

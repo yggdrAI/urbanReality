@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import MapEngine from '../../engines/MapEngine';
 import useMapStore from '../../store/useMapStore';
+import CitySimulationEngine from '../../engines/city/CitySimulationEngine';
+import EventBus from '../../core/EventBus';
+import { getBuildingByType } from '../../core/building/BuildingRegistry';
 
 export default function PlacementPreview({ buildEngine, isPlacing, selectedBuilding }) {
   const setNotification = useMapStore((s) => s.setNotification);
@@ -16,6 +19,24 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
   const latestPointerRef = useRef(null);
   const pointerMoveRafRef = useRef(0);
   const listenersAttachedRef = useRef(false);
+  const zonePaintDraggingRef = useRef(false);
+  const shiftHeldRef = useRef(false);
+  const lastPaintCellRef = useRef('');
+
+  const paintZoneAt = (pointer, erase = false) => {
+    const type = selectedBuildingRef.current;
+    const def = getBuildingByType(type);
+    if (!def?.isZoneBrush || !pointer) return;
+
+    const density = useMapStore.getState().cityGame?.zoningDensity || 'medium';
+    const radius = useMapStore.getState().cityGame?.zoningBrushRadius ?? 1;
+
+    if (erase) {
+      CitySimulationEngine.eraseZone(pointer, radius);
+      return;
+    }
+    CitySimulationEngine.paintZone(pointer, def.zoneType, density, radius);
+  };
 
   // Strict placement state machine that persists across re-renders.
   const roadStateRef = useRef({
@@ -182,7 +203,16 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       const snappedPointer = snapPointerToGrid(pointer);
       if (!manager || !isPlacingRef.current || !type || !snappedPointer) return;
 
-      if (type === 'road') {
+      const def = getBuildingByType(type);
+      if (def?.isZoneBrush) {
+        if (zonePaintDraggingRef.current) {
+          paintZoneAt(snappedPointer, shiftHeldRef.current);
+          EventBus.emit('zoning:painted', { zoneType: def.zoneType });
+        }
+        return;
+      }
+
+      if (type === 'road' || type === 'road_highway' || type === 'road_arterial') {
         const state = roadStateRef.current;
         if (state.mode === 'placing-road' && state.isDragging) {
           updateRoadPreviewFromState(map, snappedPointer);
@@ -229,7 +259,18 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
         const pointer = snapPointerToGrid(raycastPointerToWorld(event));
         if (!manager || !isPlacingRef.current || !type || !pointer) return;
 
-        if (type === 'road') {
+        const def = getBuildingByType(type);
+    if (def?.isZoneBrush) {
+      zonePaintDraggingRef.current = true;
+      paintZoneAt(pointer, event.shiftKey);
+      EventBus.emit('zoning:painted', { zoneType: def.zoneType });
+      setNotification(event.shiftKey
+        ? 'Erasing zone'
+        : `${def.name} painted — drag to paint, Shift+click to erase`);
+      return;
+    }
+
+        if (type === 'road' || type === 'road_highway' || type === 'road_arterial') {
           const state = roadStateRef.current;
           if (!state.roadStart) {
             state.roadStart = pointer;
@@ -276,13 +317,27 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       loopRef.current = requestAnimationFrame(previewLoop);
     };
 
+    const onMouseUp = () => {
+      zonePaintDraggingRef.current = false;
+      lastPaintCellRef.current = '';
+    };
+
+    const onKeyDown = (e) => { if (e.key === 'Shift') shiftHeldRef.current = true; };
+    const onKeyUp = (e) => { if (e.key === 'Shift') shiftHeldRef.current = false; };
+
     window.addEventListener('mousemove', onWindowMouseMove, { passive: true, capture: true });
     window.addEventListener('mousedown', onMouseDown, { passive: true, capture: true });
+    window.addEventListener('mouseup', onMouseUp, { capture: true });
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
     loopRef.current = requestAnimationFrame(previewLoop);
 
     return () => {
       window.removeEventListener('mousemove', onWindowMouseMove, { capture: true });
       window.removeEventListener('mousedown', onMouseDown, { capture: true });
+      window.removeEventListener('mouseup', onMouseUp, { capture: true });
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
 
       if (loopRef.current) {
         cancelAnimationFrame(loopRef.current);

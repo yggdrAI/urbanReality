@@ -11,6 +11,7 @@ import SpaceRenderer from './SpaceRenderer';
 import SkyAtmosphereRenderer from './SkyAtmosphereRenderer';
 import RealisticBuildingRenderer from '../renderers/RealisticBuildingRenderer';
 import RealisticSkyRenderer from '../renderers/RealisticSkyRenderer';
+import EventBus from '../core/EventBus';
 
 const log = createLogger('MapEngine');
 
@@ -72,6 +73,15 @@ class MapEngine {
     this._moveEndFired = false;
     this._idleFired = false;
     this._currentHour = 12;
+    this._weatherState = {
+      condition: 'clear',
+      rainfallMmHr: 0,
+      rainProbability: 0,
+      fogDensity: 0.18,
+      cloudCover: 0.22,
+      trafficMultiplier: 1,
+      nightFactor: 0,
+    };
     this._fpsTracker = { frameCount: 0, lastTime: performance.now(), fps: 0 };
 
     // Space and sky renderers
@@ -1055,7 +1065,9 @@ class MapEngine {
     this._skyRenderer.setTime(hour);
     this._realisticBuildingRenderer.setTime(hour);
     this._realisticSkyRenderer.setTime(hour);
-    this._applyCanvasAtmosphereBackground(this._currentStyle);
+    this._weatherState = this._deriveWeatherState(this._currentHour, {});
+    this._applyAtmosphereEffects();
+    EventBus.emit('weather:state', this._weatherState);
 
     // Drive map.setLight dynamically from the time slider
     if (!this._map) return;
@@ -1074,6 +1086,106 @@ class MapEngine {
         const isNight = hour < 6 || hour > 19;
         plugin.setNightMode(isNight);
       }
+    }
+  }
+
+  setWeather(weather = {}) {
+    this._weatherState = this._deriveWeatherState(this._currentHour, weather);
+    this._applyAtmosphereEffects();
+    EventBus.emit('weather:state', this._weatherState);
+  }
+
+  _deriveWeatherState(hour, override = {}) {
+    const h = Math.max(0, Math.min(23.99, Number(hour) || 0));
+    const nightFactor = h < 6 || h > 19 ? 1 : 0;
+    const dawnFactor = h >= 5.5 && h < 8 ? (8 - h) / 2.5 : 0;
+    const duskFactor = h > 16.5 && h <= 19.5 ? (h - 16.5) / 3 : 0;
+    const rushHour = (h >= 7 && h <= 9.5) || (h >= 17 && h <= 20) ? 1 : 0;
+
+    const explicitRain = Number(override.rainfallMmHr ?? override.rainfall ?? 0);
+    const rainfallMmHr = Number.isFinite(explicitRain)
+      ? Math.max(0, explicitRain)
+      : Math.max(0, Math.round((dawnFactor * 1.8 + nightFactor * 0.6 + duskFactor * 0.4) * 10) / 10);
+
+    const rainProbability = Number.isFinite(Number(override.rainProbability))
+      ? Math.max(0, Math.min(100, Number(override.rainProbability)))
+      : Math.round(Math.max(0, Math.min(100, rainfallMmHr * 18 + dawnFactor * 22 + duskFactor * 10)));
+
+    const fogDensity = Number.isFinite(Number(override.fogDensity))
+      ? Math.max(0.02, Math.min(0.92, Number(override.fogDensity)))
+      : Math.max(0.08, Math.min(0.86, 0.16 + nightFactor * 0.24 + dawnFactor * 0.2 + rainProbability / 320));
+
+    const cloudCover = Number.isFinite(Number(override.cloudCover))
+      ? Math.max(0, Math.min(1, Number(override.cloudCover)))
+      : Math.max(0.12, Math.min(0.92, 0.24 + fogDensity * 0.35 + rainProbability / 220));
+
+    const trafficMultiplier = Number.isFinite(Number(override.trafficMultiplier))
+      ? Math.max(0.7, Math.min(1.6, Number(override.trafficMultiplier)))
+      : Math.max(0.82, Math.min(1.48, 1 + nightFactor * 0.08 + rushHour * 0.12 + (rainfallMmHr > 0 ? 0.1 : 0)));
+
+    let condition = override.condition || 'clear';
+    if (rainfallMmHr >= 2.2 || rainProbability >= 70) condition = 'storm';
+    else if (rainfallMmHr >= 0.6 || rainProbability >= 40) condition = 'drizzle';
+    else if (fogDensity >= 0.5) condition = nightFactor ? 'foggy-night' : 'foggy';
+    else if (nightFactor) condition = 'night-clear';
+    else if (dawnFactor > 0 || duskFactor > 0) condition = 'hazy';
+
+    return {
+      condition,
+      rainfallMmHr,
+      rainProbability,
+      fogDensity,
+      cloudCover,
+      trafficMultiplier,
+      nightFactor,
+      dawnFactor,
+      duskFactor,
+      rushHour,
+    };
+  }
+
+  _applyAtmosphereEffects() {
+    this._applyCanvasAtmosphereBackground(this._currentStyle);
+
+    if (!this._map || typeof this._map.setFog !== 'function') return;
+
+    const weather = this._weatherState || {};
+    const nightFactor = Number(weather.nightFactor) || 0;
+    const fogDensity = Number(weather.fogDensity) || 0;
+    const rainfallMmHr = Number(weather.rainfallMmHr) || 0;
+    const condition = weather.condition || 'clear';
+
+    const fogRange = rainfallMmHr > 0.5 || fogDensity > 0.45
+      ? [0.22, 7.2]
+      : nightFactor > 0
+        ? [0.34, 8.8]
+        : [0.45, 10.2];
+
+    const fogColor = condition === 'storm' || condition === 'drizzle'
+      ? 'rgb(176, 195, 214)'
+      : nightFactor > 0
+        ? 'rgb(66, 82, 128)'
+        : fogDensity > 0.38
+          ? 'rgb(198, 214, 230)'
+          : 'rgb(188, 216, 238)';
+
+    const highColor = nightFactor > 0
+      ? 'rgb(20, 34, 68)'
+      : rainfallMmHr > 0.5
+        ? 'rgb(108, 154, 204)'
+        : 'rgb(86, 150, 208)';
+
+    try {
+      this._map.setFog({
+        range: fogRange,
+        color: fogColor,
+        'high-color': highColor,
+        'horizon-blend': Math.max(0.12, Math.min(0.3, 0.15 + fogDensity * 0.12)),
+        'space-color': nightFactor > 0 ? 'rgb(8, 12, 26)' : 'rgb(8, 10, 22)',
+        'star-intensity': nightFactor > 0 ? 0.08 : 0.0,
+      });
+    } catch (err) {
+      log.warn('applyAtmosphereEffects failed:', err);
     }
   }
 

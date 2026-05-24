@@ -1,6 +1,7 @@
 import EventBus from '../core/EventBus';
 import { createLogger } from '../core/Logger';
 import runtimePerfMonitor from '../core/RuntimePerfMonitor';
+import { syncDispatchers, tickSpecialSpawns } from './city/SpecialVehicleSystem';
 
 const log = createLogger('TrafficSimulationEngine');
 
@@ -52,6 +53,7 @@ class TrafficSimulationEngine {
     this._state = {
       vehicles: new Map(),
       zoneSpawners: [],
+      dispatchers: [],
       spatialBuckets: new Map(),
       changedEdges: new Set(),
       lastUpdateTs: 0,
@@ -93,17 +95,16 @@ class TrafficSimulationEngine {
       if (placement?.type === 'road') {
         this._upsertRoadPlacement(placement);
         this._syncMapRoadGraph();
-        this._rerouteAffectedVehicles(this._state.changedEdges);
-      } else {
-        this._seedZoneSpawners([placement]);
+        this._rerouteAffectedVehicles(this._state.changedEdges, 'build-confirmed');
       }
+      this._syncSpawnersFromBuild();
     };
 
     const onBuildRemoved = (placement) => {
       if (placement?.type === 'road') {
         this._removeRoadPlacement(placement);
         this._syncMapRoadGraph();
-        this._rerouteAffectedVehicles(this._state.changedEdges);
+        this._rerouteAffectedVehicles(this._state.changedEdges, 'build-removed');
       }
     };
 
@@ -112,13 +113,13 @@ class TrafficSimulationEngine {
       this._rebuildGraphFromPlacements(hydrated);
       this._syncMapRoadGraph();
       this._seedZoneSpawners(hydrated);
-      this._rerouteAffectedVehicles(new Set(this._graph.edges.keys()));
+      this._rerouteAffectedVehicles(new Set(this._graph.edges.keys()), 'build-hydrated');
     };
 
     const onDrainageRoadStatus = (payload) => {
       const nextBlocked = new Set(payload?.blockedEdgeIds || []);
       this._state.blockedEdgeIds = nextBlocked;
-      this._rerouteAffectedVehicles(nextBlocked);
+      this._rerouteAffectedVehicles(nextBlocked, 'drainage-blocked');
     };
 
     EventBus.on('build:confirmed', onBuildConfirmed);
@@ -264,6 +265,7 @@ class TrafficSimulationEngine {
           customEdges,
         },
         blockedEdges: this._state.blockedEdgeIds.size,
+        blockedEdgeIds: Array.from(this._state.blockedEdgeIds),
       },
     };
   }
@@ -282,6 +284,16 @@ class TrafficSimulationEngine {
 
     this._spawnVehiclesByZone(dt);
     this._spawnBackgroundTraffic(dt);
+    tickSpecialSpawns({
+      dt,
+      dispatchers: this._state.dispatchers,
+      vehicles: this._state.vehicles,
+      maxVehicles: MAX_VEHICLES,
+      graph: this._graph,
+      findClosestNode: (pos) => this._findClosestNode(pos),
+      findPath: (a, b) => this._findPath(a, b),
+      randomDestinationNode: (n) => this._randomDestinationNode(n),
+    });
     this._moveVehicles(dt);
     this._refreshEdgeTrafficMetrics(dt);
 
@@ -513,7 +525,7 @@ class TrafficSimulationEngine {
     this._state.lastMapSignature = nextSignature;
   }
 
-  _rerouteAffectedVehicles(changedEdgeIds = new Set()) {
+  _rerouteAffectedVehicles(changedEdgeIds = new Set(), reason = 'update') {
     if (!changedEdgeIds || changedEdgeIds.size === 0) return;
 
     const touchedNodes = new Set();
@@ -536,6 +548,12 @@ class TrafficSimulationEngine {
       vehicle.routeIndex = 0;
       vehicle.edgeProgress = 0;
     }
+
+    EventBus.emit('traffic:rerouted', {
+      reason,
+      edgeIds: Array.from(changedEdgeIds),
+      blockedEdgeIds: Array.from(this._state.blockedEdgeIds || []),
+    });
 
     this._state.changedEdges.clear();
   }
@@ -619,6 +637,11 @@ class TrafficSimulationEngine {
     return path;
   }
 
+  _syncSpawnersFromBuild() {
+    const placements = this._state.buildEngine?.getPlacements?.() || [];
+    this._seedZoneSpawners(placements);
+  }
+
   _seedZoneSpawners(placements = []) {
     const next = [];
     for (const item of placements) {
@@ -642,6 +665,7 @@ class TrafficSimulationEngine {
       });
     }
     this._state.zoneSpawners = next;
+    this._state.dispatchers = syncDispatchers(placements);
   }
 
   _spawnVehiclesByZone(dt) {
@@ -664,12 +688,12 @@ class TrafficSimulationEngine {
       const route = this._findPath(startNode, targetNode);
       if (!route || route.length === 0) continue;
 
-      const isHeavy = Math.random() < spawner.heavyRatio;
+      const isFreight = Math.random() < spawner.heavyRatio;
       const vehicleId = `veh-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       this._state.vehicles.set(vehicleId, {
         id: vehicleId,
-        kind: isHeavy ? 'heavy' : 'car',
-        speed: isHeavy ? 8 : 13,
+        kind: isFreight ? 'freight' : 'car',
+        speed: isFreight ? 8 : 13,
         route,
         routeIndex: 0,
         edgeProgress: 0,
@@ -762,7 +786,8 @@ class TrafficSimulationEngine {
         continue;
       }
 
-      const congestionPenalty = 1 - (clamp01(edge.trafficLoad || 0) * 0.55);
+      const congestionFactor = vehicle.emergency ? 0.25 : 0.55;
+      const congestionPenalty = 1 - (clamp01(edge.trafficLoad || 0) * congestionFactor);
       const flowSpeed = Math.max(1.2, vehicle.speed * congestionPenalty);
       vehicle.edgeProgress += (flowSpeed * dt) / edge.length;
 

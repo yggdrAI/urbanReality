@@ -1,0 +1,194 @@
+.city-hud-shell {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1200;
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+}
+
+.city-hud-panel {
+  pointer-events: auto;
+  background:
+    linear-gradient(180deg, rgba(10, 16, 34, 0.88) 0%, rgba(8, 12, 26, 0.78) 100%),
+    radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.12) 0%, rgba(56, 189, 248, 0) 48%);
+  backdrop-filter: blur(20px) saturate(1.25);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 18px;
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  padding: 14px 16px;
+}
+
+.city-hud-time {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 340px;
+}
+
+.city-hud-day {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+}
+
+.city-hud-clock {
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #e2e8f0;
+  min-width: 64px;
+}
+
+.city-hud-speeds {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.city-hud-speeds button {
+  width: 38px;
+  height: 34px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.44);
+  color: #cbd5e1;
+  cursor: pointer;
+  font-size: 12px;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.city-hud-speeds button:hover {
+  border-color: rgba(56, 189, 248, 0.58);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.city-hud-speeds button.is-active {
+  background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 12px 24px rgba(14, 165, 233, 0.24);
+}
+
+.city-hud-economy {
+  position: absolute;
+  top: 84px;
+  left: 18px;
+  display: grid;
+  gap: 8px;
+  min-width: 200px;
+}
+
+.city-hud-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.city-hud-stat span {
+  color: #94a3b8;
+}
+
+.city-hud-stat strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.city-hud-stat.subtle strong {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.city-hud-demand-panel {
+  position: absolute;
+  bottom: 22px;
+  right: 18px;
+  width: 226px;
+}
+
+.city-hud-panel-title {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.city-hud-demand {
+  margin-bottom: 8px;
+}
+
+.city-hud-demand-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 4px;
+  color: #cbd5e1;
+}
+
+.city-hud-demand-track {
+  height: 6px;
+  background: rgba(15, 23, 42, 0.76);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.city-hud-demand-fill {
+  height: 100%;
+  border-radius: 3px;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.city-hud-construction {
+  margin-top: 10px;
+  font-size: 11px;
+  color: #fbbf24;
+  padding: 6px 8px;
+  background: rgba(251, 191, 36, 0.1);
+  border-radius: 6px;
+  border: 1px solid rgba(251, 191, 36, 0.25);
+}
+
+.city-hud-overlays {
+  position: absolute;
+  top: 84px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.city-hud-overlays button {
+  padding: 9px 12px;
+  font-size: 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.city-hud-overlays button.is-active {
+  border-color: #22d3ee;
+  color: #fff;
+  background: rgba(14, 165, 233, 0.22);
+}
+
+.city-hud-overlays button:hover {
+  border-color: rgba(56, 189, 248, 0.58);
+  transform: translateY(-1px);
+}

@@ -5,6 +5,25 @@ import { getBuildingByType, resolveBuildingType } from '../core/building/Buildin
 const SOURCE_PLACEMENTS = 'placements';
 const SOURCE_PREVIEW = 'preview';
 
+const BUILDING_HEIGHTS = {
+  residential: 28,
+  commercial: 85,
+  mixeduse: 62,
+  industrial: 38,
+  hospital: 45,
+  school: 32,
+  metro: 18,
+  bushub: 12,
+  solarplant: 8,
+  greenery: 6,
+  drainage: 4,
+  powerplant: 28,
+  waterplant: 16,
+  policestation: 22,
+  firestation: 18,
+  windfarm: 35,
+};
+
 function squareFromLocation(location, footprint = [1, 1], cellSize = 0.001) {
   const [w, h] = footprint;
   const snappedX = Math.round(location.lng / cellSize);
@@ -103,8 +122,13 @@ function featuresFromExactCells(cells = [], placement = {}, isPreview = false) {
         previewColor: color,
         isValid: Boolean(placement.isValid),
         isPreview,
-        previewBase: isPreview ? 0.2 : 0,
-        previewHeight: isPreview ? 0.6 : 0,
+        snapMode: placement.snapMode || 'grid',
+        dragState: placement.dragState || (isPreview ? 'preview' : 'placed'),
+        // Stronger ghost scale for tactile feel (valid vs invalid)
+        ghostScale: isPreview ? (placement.isValid ? 2.0 : 1.4) : 0,
+        // Raise base and height slightly to make ghost geometry pop above map
+        previewBase: isPreview ? 0.28 : 0,
+        previewHeight: isPreview ? 1.4 : 0,
       },
     };
   });
@@ -230,6 +254,20 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
     });
 
     this._addLayer(map, {
+      id: this.layerId('placements-extrusion'),
+      type: 'fill-extrusion',
+      source: this.sourceId(SOURCE_PLACEMENTS),
+      filter: ['!=', ['get', 'type'], 'road'],
+      paint: {
+        'fill-extrusion-color': ['coalesce', ['get', 'color'], '#8B5CF6'],
+        'fill-extrusion-height': ['coalesce', ['get', 'buildingHeight'], 12],
+        'fill-extrusion-base': 0,
+        'fill-extrusion-opacity': 0.88,
+      },
+      layout: { visibility: 'visible' },
+    });
+
+    this._addLayer(map, {
       id: this.layerId('placements-outline'),
       type: 'line',
       source: this.sourceId(SOURCE_PLACEMENTS),
@@ -247,7 +285,7 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
       source: this.sourceId(SOURCE_PREVIEW),
       paint: {
         'fill-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
-        'fill-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.05, 0.03],
+        'fill-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.08, 0.045],
       },
     });
 
@@ -257,10 +295,10 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
       source: this.sourceId(SOURCE_PREVIEW),
       paint: {
         'fill-extrusion-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
-        'fill-extrusion-base': ['coalesce', ['get', 'previewBase'], 0.2],
-        'fill-extrusion-height': ['coalesce', ['get', 'previewHeight'], 0.6],
-        // MapLibre does not support data-driven expressions for fill-extrusion-opacity.
-        'fill-extrusion-opacity': 0.3,
+        'fill-extrusion-base': ['coalesce', ['get', 'previewBase'], 0.28],
+        'fill-extrusion-height': ['coalesce', ['get', 'previewHeight'], 1.4],
+        // Make ghost extrusion more visible for tactile feedback
+        'fill-extrusion-opacity': 0.62,
       },
     });
 
@@ -270,9 +308,9 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
       source: this.sourceId(SOURCE_PREVIEW),
       paint: {
         'line-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
-        'line-width': ['case', ['boolean', ['get', 'isValid'], true], 7, 0],
-        'line-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.22, 0],
-        'line-blur': 1.4,
+        'line-width': ['interpolate', ['linear'], ['coalesce', ['get', 'ghostScale'], 1], 1, 8, 2, 18],
+        'line-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.36, 0.12],
+        'line-blur': 2.6,
       },
     });
 
@@ -282,7 +320,7 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
       source: this.sourceId(SOURCE_PREVIEW),
       paint: {
         'line-color': ['coalesce', ['get', 'previewColor'], '#22C55E'],
-        'line-width': ['case', ['boolean', ['get', 'isValid'], true], 2.8, 2.2],
+        'line-width': ['case', ['boolean', ['get', 'isValid'], true], 4.4, 3.0],
         'line-opacity': ['case', ['boolean', ['get', 'isValid'], true], 0.98, 0.9],
       },
     });
@@ -413,8 +451,20 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
         previewColor: validColor,
         isValid: Boolean(placement.isValid),
         isPreview,
-        previewBase: isPreview ? 0.4 : 0,
-        previewHeight: isPreview ? 1.2 : 0,
+        snapMode: placement.snapMode || 'grid',
+        dragState: placement.dragState || (isPreview ? 'preview' : 'placed'),
+        ghostScale: isPreview
+          ? (resolvedType === 'road'
+            ? 1.8
+            : (placement.isValid ? 1.45 : 1.25))
+          : 0,
+        previewBase: isPreview ? 0.24 : 0,
+        previewHeight: isPreview
+          ? (resolvedType === 'road'
+            ? Math.max(0.9, (placement.lengthTiles || 1) * 0.18)
+            : Math.max(1.2, (BUILDING_HEIGHTS[resolvedType] || 12) * 0.18))
+          : 0,
+        buildingHeight: BUILDING_HEIGHTS[resolvedType] || 12,
       },
     };
   }
@@ -456,8 +506,9 @@ export default class BuildLayerPlugin extends BaseLayerPlugin {
             parentId: placement.id,
             outline: '#D1D5DB',
             color: isPreview ? base.properties.previewColor : '#5b6777',
-            previewBase: isPreview ? 0.6 : 0,
-            previewHeight: isPreview ? 1.8 : 0,
+            previewBase: isPreview ? 0.55 : 0,
+            previewHeight: isPreview ? Math.max(1.2, (placement.lengthTiles || 1) * 0.14) : 0,
+            ghostScale: isPreview ? 1.85 : 0,
             axis,
             tileIndex: idx,
           },

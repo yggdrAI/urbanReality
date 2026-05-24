@@ -12,7 +12,6 @@ import InsightsPanel from './InsightsPanel';
 import PredictionViewer from './PredictionViewer';
 import styles from './UrbanIntelligenceUI.module.css';
 import EventBus from '../core/EventBus';
-import useBudgetStore from '../state/useBudgetStore';
 import useMapStore from '../store/useMapStore';
 import useRenderProfiler from '../hooks/useRenderProfiler';
 
@@ -38,30 +37,6 @@ function mapTrafficSnapshot(snapshot) {
   };
 }
 
-function useAnimatedBudget(target) {
-  const [value, setValue] = useState(target);
-
-  useEffect(() => {
-    const start = value;
-    const delta = target - start;
-    const duration = 320;
-    const startedAt = performance.now();
-    let raf = 0;
-
-    const tick = (ts) => {
-      const progress = Math.min(1, (ts - startedAt) / duration);
-      const eased = 1 - (1 - progress) * (1 - progress);
-      setValue(Math.round(start + delta * eased));
-      if (progress < 1) raf = requestAnimationFrame(tick);
-    };
-
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target]);
-
-  return value;
-}
-
 /**
  * Integrated UI container managing:
  * - BuilderUI (SimCity-style construction)
@@ -85,8 +60,6 @@ export default function UrbanIntelligenceUI({
   const [activePanel, setActivePanel] = useState('builder'); // 'builder' | 'insights' | 'predictions'
   const [isExpanded, setIsExpanded] = useState(true);
   const [isPanelOpen, setIsPanelOpen] = useState(true);
-  const budget = useBudgetStore((s) => s.value);
-  const animatedBudget = useAnimatedBudget(budget);
   const [insights, setInsights] = useState([]);
   const [analysisLoading, setAnalysisLoading] = useState(false);
   const [trafficDebug, setTrafficDebug] = useState({
@@ -260,9 +233,6 @@ export default function UrbanIntelligenceUI({
             {activePanel === 'builder' && buildEngine && (
               <div className={styles.builderWrapper}>
                 <h2 className={styles.title}>🏗️ City Builder</h2>
-                <div className={styles.budgetDisplay}>
-                  Budget: <strong>${animatedBudget.toLocaleString()}</strong> credits
-                </div>
                 <ErrorBoundary>
                   <BuildPanel
                     buildEngine={buildEngine}

@@ -20,6 +20,10 @@ import MapEngine from '../engines/MapEngine';
 import TrafficSimulationEngine from '../engines/TrafficSimulationEngine';
 import DrainageEngine from '../engines/DrainageEngine';
 import LayerEngine from '../engines/LayerEngine';
+import CitySimulationEngine from '../engines/city/CitySimulationEngine';
+import CitySimulationLayerPlugin from '../layers/CitySimulationLayerPlugin';
+import ProceduralPlacementRenderer from '../renderers/ProceduralPlacementRenderer';
+import { bootstrapCityBuilder } from '../engines/city/CityBuilderBootstrap';
 
 // Layer Plugins
 import PredictionLayerPlugin from '../layers/PredictionLayerPlugin';
@@ -28,6 +32,14 @@ import PlanningLayerPlugin from '../layers/PlanningLayerPlugin';
 import BuildLayerPlugin from '../layers/BuildLayerPlugin';
 
 let buildEngineSingleton = null;
+let proceduralRendererSingleton = null;
+
+function getProceduralRenderer() {
+  if (!proceduralRendererSingleton) {
+    proceduralRendererSingleton = new ProceduralPlacementRenderer();
+  }
+  return proceduralRendererSingleton;
+}
 
 function getBuildEngine() {
   if (!buildEngineSingleton) {
@@ -161,7 +173,16 @@ export default function useUrbanIntelligence() {
         getCityState: () => useMapStore.getState(),
       });
 
-      console.log('[Engines] All 5 engines initialized');
+      const citySimulationEngine = CitySimulationEngine;
+      citySimulationEngine.initialize({
+        map: mapEngine.getMap?.(),
+        buildEngine,
+        trafficEngine,
+      });
+      citySimulationEngine.start();
+      citySimulationEngine.setSpeed('normal');
+
+      console.log('[Engines] All engines initialized (including city simulation)');
 
       // ═══════════════════════════════════════════════════════════
       // STEP 3: Register layer plugins
@@ -179,19 +200,38 @@ export default function useUrbanIntelligence() {
       const ndviLayer = new NDVILayerPlugin();
       const planningLayer = new PlanningLayerPlugin();
       const buildLayer = new BuildLayerPlugin();
+      const citySimLayer = new CitySimulationLayerPlugin();
+      citySimLayer.setCityEngine(citySimulationEngine);
 
       layerRegistry.register(predictionLayer);
       layerRegistry.register(ndviLayer);
       layerRegistry.register(planningLayer);
       layerRegistry.register(buildLayer);
+      layerRegistry.register(citySimLayer);
 
       // Initialize all layers with map instance
       predictionLayer.init(map);
       ndviLayer.init(map);
       planningLayer.init(map);
       buildLayer.init(map);
-      buildLayer.setPlacementsVisibility?.(false);
-      buildEngine.setPlacementsVisible?.(false);
+      citySimLayer.init(map);
+      buildLayer.setPlacementsVisibility?.(true);
+      buildEngine.setPlacementsVisible?.(true);
+
+      const proceduralRenderer = getProceduralRenderer();
+      proceduralRenderer.setPlacements(buildEngine.getPlacements?.() || []);
+      try {
+        if (!map.getLayer('procedural-placements')) {
+          map.addLayer(proceduralRenderer.customLayer);
+        }
+        const mapLayer = map.getLayer('build-placements-extrusion');
+        if (mapLayer) {
+          map.setPaintProperty('build-placements-extrusion', 'fill-extrusion-opacity', 0.92);
+          map.setPaintProperty('build-placements-extrusion', 'fill-extrusion-vertical-gradient', true);
+        }
+      } catch (e) {
+        console.warn('[ProceduralPlacementRenderer] init failed:', e.message);
+      }
 
       const trafficLayer = LayerEngine.getPlugin?.('traffic');
       const drainageLayer = LayerEngine.getPlugin?.('drainage');
@@ -237,9 +277,20 @@ export default function useUrbanIntelligence() {
       listeners.push(() => EventBus.off('planning:simulation-complete', onPlanningSimulated));
 
       // Build → Layer update
+      const syncProceduralPlacements = () => {
+        try {
+          const placements = buildEngine.getPlacements?.() || [];
+          proceduralRenderer.setPlacements(placements);
+          map.triggerRepaint?.();
+        } catch (e) {
+          console.warn('[ProceduralPlacementRenderer] sync failed:', e.message);
+        }
+      };
+
       const onBuildConfirmed = (placement) => {
         try {
           buildLayer?.addPlacement?.(placement);
+          syncProceduralPlacements();
         } catch (e) {
           console.warn('[Build Layer] Add placement failed:', e.message);
         }
@@ -272,11 +323,13 @@ export default function useUrbanIntelligence() {
       for (const placement of initialPlacements) {
         buildLayer?.addPlacement?.(placement);
       }
+      syncProceduralPlacements();
       buildEngine?.refreshImpact?.();
 
       const onBuildRemoved = (data) => {
         try {
           buildLayer?.removePlacement?.(data.id, data.type);
+          syncProceduralPlacements();
         } catch (e) {
           console.warn('[Build Layer] Remove placement failed:', e.message);
         }
@@ -317,32 +370,105 @@ export default function useUrbanIntelligence() {
       EventBus.on('build:placements-visibility-changed', onPlacementsVisibilityChanged);
       listeners.push(() => EventBus.off('build:placements-visibility-changed', onPlacementsVisibilityChanged));
 
+      const buildCityAIState = () => {
+        const snap = citySimulationEngine.getSnapshot?.() || {};
+        const trafficSnapshot = trafficEngine.getTrafficSnapshot?.() || {};
+        const drainageSnapshot = drainageEngine.getSnapshot?.() || {};
+        return {
+          population: snap.population || 0,
+          happiness: snap.happiness || 70,
+          budget: buildEngine.getBudget?.() || 0,
+          demand: snap.demand || {},
+          zoning: snap.zoning?.counts || {},
+          construction: snap.construction || {},
+          economy: snap.economy || {},
+          utilities: snap.utilities || {},
+          services: snap.services || {},
+          density: 45,
+          infrastructure: { stress: trafficSnapshot.metrics?.congestion || 0 },
+          flood: { risk: 0.3 },
+          heat: { index: 68 },
+          green: { coverage: 0.3 },
+          traffic: {
+            ...(trafficSnapshot.metrics || {}),
+            edges: trafficSnapshot.graph?.edges || [],
+            vehicles: trafficSnapshot.vehicles?.length || 0,
+          },
+          drainage: {
+            ...(drainageSnapshot.metrics || {}),
+            suggestions: drainageSnapshot.suggestions || [],
+          },
+        };
+      };
+
+      let lastAiRun = 0;
+      const runCityAI = () => {
+        const now = Date.now();
+        if (now - lastAiRun < 12000) return;
+        lastAiRun = now;
+        EventBus.emit('assistant:analysis-start');
+        aiAssistant?.analyzeCity?.(buildCityAIState()).then((insights) => {
+          EventBus.emit('assistant:analysis-complete', { insights });
+        }).catch((e) => {
+          console.warn('[AI] Analysis failed:', e.message);
+        });
+      };
+
+      const onCityTick = () => {
+        try {
+          citySimLayer.updateFromEngine(citySimulationEngine);
+          proceduralRenderer.setTime(citySimulationEngine._state?.gameTime ?? 10);
+          map.triggerRepaint?.();
+          const snap = citySimulationEngine.getSnapshot();
+          useMapStore.getState().setCityGame((g) => ({
+            ...g,
+            running: snap.running,
+            speed: snap.speed,
+            day: snap.day,
+            time: snap.time,
+            population: snap.population,
+            happiness: snap.happiness,
+            demand: snap.demand,
+            treasury: buildEngine.getBudget?.() ?? snap.economy?.treasury,
+            income: snap.economy?.income,
+            expenses: snap.economy?.expenses,
+            employment: snap.economy?.employment,
+            landValue: snap.economy?.landValue,
+            utilities: snap.utilities?.coverage,
+            services: snap.services?.coverage,
+            construction: snap.construction,
+          }));
+        } catch (e) {
+          console.warn('[City Sim Layer] tick update failed:', e.message);
+        }
+      };
+      EventBus.on('city:tick', onCityTick);
+      EventBus.on('zoning:painted', onCityTick);
+      EventBus.on('construction:updated', onCityTick);
+      EventBus.on('city:tick', runCityAI);
+      EventBus.on('zoning:painted', runCityAI);
+      listeners.push(() => {
+        EventBus.off('city:tick', onCityTick);
+        EventBus.off('zoning:painted', onCityTick);
+        EventBus.off('construction:updated', onCityTick);
+        EventBus.off('city:tick', runCityAI);
+        EventBus.off('zoning:painted', runCityAI);
+      });
+
+      const onOverlayToggle = ({ services, utilities }) => {
+        citySimLayer.setOverlayVisibility({ services, utilities });
+      };
+      EventBus.on('city:overlay-toggle', onOverlayToggle);
+      listeners.push(() => EventBus.off('city:overlay-toggle', onOverlayToggle));
+
+      citySimLayer.updateFromEngine(citySimulationEngine);
+      bootstrapCityBuilder({ buildEngine, citySimulationEngine, map });
+      runCityAI();
+
       // Build → AI re-analysis
       const onBuildChanged = () => {
         try {
-          const trafficSnapshot = trafficEngine.getTrafficSnapshot?.() || {};
-          const drainageSnapshot = drainageEngine.getSnapshot?.() || {};
-          const cityState = {
-            population: 500000,
-            density: 45,
-            infrastructure: { stress: 0.65 },
-            flood: { risk: 0.4 },
-            heat: { index: 72 },
-            green: { coverage: 0.3 },
-            traffic: {
-              ...(trafficSnapshot.metrics || {}),
-              edges: trafficSnapshot.graph?.edges || [],
-            },
-            drainage: {
-              ...(drainageSnapshot.metrics || {}),
-              suggestions: drainageSnapshot.suggestions || [],
-            },
-          };
-          aiAssistant?.analyzeCity?.(cityState).then(insights => {
-            EventBus.emit('assistant:analysis-complete', { insights });
-          }).catch(e => {
-            console.warn('[AI] Analysis failed:', e.message);
-          });
+          runCityAI();
         } catch (e) {
           console.warn('[AI Assistant] Analysis error:', e.message);
         }
@@ -390,6 +516,8 @@ export default function useUrbanIntelligence() {
         aiAssistant,
         trafficEngine,
         drainageEngine,
+        citySimulationEngine,
+        proceduralRenderer,
         layerRegistry,
         EventBus,
       };
@@ -405,6 +533,7 @@ export default function useUrbanIntelligence() {
         aiAssistant,
         trafficEngine,
         drainageEngine,
+        citySimulationEngine,
       };
 
       layersRef.current = {
@@ -412,6 +541,7 @@ export default function useUrbanIntelligence() {
         ndviLayer,
         planningLayer,
         buildLayer,
+        citySimLayer,
       };
 
       listenersRef.current = listeners;
@@ -430,6 +560,8 @@ export default function useUrbanIntelligence() {
 
     // Cleanup on unmount
     return () => {
+      CitySimulationEngine.stop();
+      CitySimulationEngine.dispose();
       if (listenersRef.current) {
         listenersRef.current.forEach(cleanup => cleanup());
         console.log('[Urban Intelligence] Cleaned up event listeners');

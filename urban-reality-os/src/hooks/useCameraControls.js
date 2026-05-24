@@ -10,6 +10,7 @@ import { useEffect, useCallback, useRef } from 'react';
 import useMapStore from '../store/useMapStore';
 import MapEngine from '../engines/MapEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
+import { emitCinematic } from './map/useCinematic';
 import {
   MAP_CONFIG,
   FLY_THROUGH_TOUR,
@@ -271,6 +272,7 @@ export default function useCameraControls() {
   const resetCamera = useCallback(() => {
     const map = MapEngine.getMap();
     if (!map) return;
+    emitCinematic(false);
     map.flyTo({
       center: MAP_CONFIG.center,
       zoom: MAP_CONFIG.zoom,
@@ -293,6 +295,7 @@ export default function useCameraControls() {
     runtime.runId += 1;
     runtime.active = true;
     const runId = runtime.runId;
+    emitCinematic(true);
     eventBus.emit(EVENTS.FLY_THROUGH_STARTED);
 
     let i = 0;
@@ -303,6 +306,7 @@ export default function useCameraControls() {
       if (i >= FLY_THROUGH_TOUR.length) {
         clearFlyThroughRuntime(currentMap);
         runtime.active = false;
+        emitCinematic(false);
         eventBus.emit(EVENTS.FLY_THROUGH_STOPPED);
         return;
       }
@@ -361,6 +365,7 @@ export default function useCameraControls() {
     if (map) {
       map.stop();
     }
+    emitCinematic(false);
     if (!wasActive) return;
     eventBus.emit(EVENTS.FLY_THROUGH_STOPPED);
   }, [clearFlyThroughRuntime]);
@@ -377,12 +382,14 @@ export default function useCameraControls() {
     runtime.runId += 1;
     runtime.active = true;
     const runId = runtime.runId;
+    emitCinematic(true);
     eventBus.emit(EVENTS.FLY_THROUGH_STARTED);
 
     let i = 0;
     const playNext = () => {
       if (i >= keyframes.length || !MapEngine.getMap() || !runtime.active || runtime.runId !== runId) {
         runtime.active = false;
+        emitCinematic(false);
         eventBus.emit(EVENTS.FLY_THROUGH_STOPPED);
         if (onComplete) onComplete();
         return;
@@ -418,6 +425,55 @@ export default function useCameraControls() {
       flyThroughRef.current.runId += 1;
     };
   }, [clearFlyThroughRuntime]);
+
+  // AAA camera profiles (Drone / Orbit / Street)
+  useEffect(() => {
+    if (loading) return;
+    const map = MapEngine.getMap();
+    if (!map) return;
+
+    const applyCameraMode = (mode) => {
+      const center = map.getCenter();
+      const profiles = {
+        drone: {
+          pitch: 70,
+          zoom: Math.max(map.getZoom(), 14.2),
+          bearing: (map.getBearing() || 0) + 10,
+          duration: 980,
+          easing: (t) => t * t * (3 - 2 * t),
+        },
+        orbit: {
+          pitch: 54,
+          zoom: Math.max(map.getZoom(), 13.2),
+          bearing: (map.getBearing() || 0) + 68,
+          duration: 1320,
+          easing: (t) => 1 - (1 - t) * (1 - t) * (1 - t),
+        },
+        street: {
+          pitch: 80,
+          zoom: Math.max(map.getZoom(), 16.8),
+          bearing: (map.getBearing() || 0) - 4,
+          duration: 740,
+          easing: (t) => 1 - Math.pow(1 - t, 4),
+        },
+      };
+      const profile = profiles[mode];
+      if (!profile) return;
+
+      MapEngine.smoothEaseTo({
+        center: [center.lng, center.lat],
+        pitch: profile.pitch,
+        zoom: profile.zoom,
+        bearing: profile.bearing,
+        duration: profile.duration,
+        easing: profile.easing,
+      });
+    };
+
+    const onCameraMode = ({ mode }) => applyCameraMode(mode);
+    eventBus.on('camera:mode', onCameraMode);
+    return () => eventBus.off('camera:mode', onCameraMode);
+  }, [loading]);
 
   return { flyToPoint, resetCamera, startCityFlyThrough, stopFlyThrough, playCinematic };
 }

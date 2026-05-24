@@ -60,6 +60,15 @@ app.use('/api/gemini', geminiRoutes);
 // alias compatibility path for frontend utility
 app.post('/api/urban-analysis', analyze);
 
+// Root: redirect to frontend in development, otherwise serve built front-end if present
+app.get('/', (req, res) => {
+  const FRONTEND = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
+  if (process.env.NODE_ENV === 'production') {
+    return res.sendFile(path.join(__dirname, '..', 'dist', 'index.html'));
+  }
+  return res.redirect(FRONTEND);
+});
+
 // CSRF error handler
 app.use((err, req, res, next) => {
   if (err.code === 'EBADCSRFTOKEN') {

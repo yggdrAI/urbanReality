@@ -30,6 +30,7 @@ const VERT = /* glsl */ `
   attribute float aHeight;    // metres — used for AO gradient
   attribute float aBaseHeight;
   attribute float aFaceType;  // 0=south wall, 1=north wall, 2=east, 3=west, 4=roof
+  attribute float aDistrictSeed;
 
   uniform mat4 uMatrix;       // MapLibre proj*view*model (from render callback)
   uniform float uFloorHeight; // metres per floor (for window grid)
@@ -38,6 +39,7 @@ const VERT = /* glsl */ `
   varying float vHeight;
   varying float vBaseHeight;
   varying float vFaceType;
+  varying float vDistrictSeed;
   varying vec3  vWorldPos;
   varying float vFloorT;      // 0..1 within a single floor band
 
@@ -46,6 +48,7 @@ const VERT = /* glsl */ `
     vHeight     = aHeight;
     vBaseHeight = aBaseHeight;
     vFaceType   = aFaceType;
+    vDistrictSeed = aDistrictSeed;
     vWorldPos   = aPosition;
 
     // Floor band position for window grid
@@ -64,6 +67,7 @@ const FRAG = /* glsl */ `
   varying float vHeight;
   varying float vBaseHeight;
   varying float vFaceType;
+  varying float vDistrictSeed;
   varying vec3  vWorldPos;
   varying float vFloorT;
 
@@ -79,9 +83,11 @@ const FRAG = /* glsl */ `
   // ── Material ─────────────────────────────────────────────────────────────
   uniform vec3  uFacadeColor;     // base albedo for walls
   uniform vec3  uRoofColor;       // base albedo for roofs
+  uniform vec3  uAccentColor;    // district accent tone
   uniform float uSpecularPower;   // shininess (glass=64+, concrete=8)
   uniform float uSpecularStr;     // 0..1
   uniform float uAOStrength;      // 0..1 — how dark the base of buildings gets
+  uniform float uRoughnessBias;   // district roughness response
 
   // ── Camera ───────────────────────────────────────────────────────────────
   uniform vec3  uCameraPos;       // Mercator
@@ -109,6 +115,45 @@ const FRAG = /* glsl */ `
     return step(0.35, hash(cell));   // ~65% of windows lit at night
   }
 
+  float facadePanelMask(vec2 wallUV) {
+    float mullion = 1.0 - smoothstep(0.0, 0.018, min(fract(wallUV.x * 9.0), 1.0 - fract(wallUV.x * 9.0)));
+    float slab = 1.0 - smoothstep(0.0, 0.025, min(vFloorT, 1.0 - vFloorT));
+    return clamp(mullion + slab, 0.0, 1.0);
+  }
+
+  float balconyMask(vec2 wallUV, float glassFactor) {
+    float everyThirdFloor = 1.0 - step(0.18, abs(fract(wallUV.y / 3.0) - 0.5));
+    float rail = step(0.72, vFloorT) * step(vFloorT, 0.82);
+    float bay = step(0.08, fract(wallUV.x * 5.0)) * step(fract(wallUV.x * 5.0), 0.92);
+    return rail * bay * everyThirdFloor * (1.0 - glassFactor);
+  }
+
+  float roofEquipment(vec2 roofUV) {
+    float gridA = step(0.74, hash(floor(roofUV * vec2(18.0, 13.0))));
+    float gridB = step(0.82, hash(floor((roofUV + 17.0) * vec2(9.0, 21.0))));
+    float solarRows = step(0.82, fract(roofUV.x * 12.0)) * step(0.15, fract(roofUV.y * 5.0)) * step(fract(roofUV.y * 5.0), 0.55);
+    return clamp(gridA * 0.35 + gridB * 0.45 + solarRows * 0.65, 0.0, 1.0);
+  }
+
+  vec3 districtTint(float height, float accentSeed) {
+    vec3 residential = vec3(0.76, 0.64, 0.52);
+    vec3 civic = vec3(0.62, 0.72, 0.75);
+    vec3 financial = vec3(0.38, 0.62, 0.82);
+    vec3 industrial = vec3(0.54, 0.50, 0.46);
+    vec3 tower = vec3(0.72, 0.84, 0.94);
+
+    float lowRise = 1.0 - smoothstep(18.0, 36.0, height);
+    float midRise = smoothstep(18.0, 36.0, height) * (1.0 - smoothstep(72.0, 108.0, height));
+    float highRise = smoothstep(72.0, 108.0, height) * (1.0 - smoothstep(160.0, 220.0, height));
+    float superTall = smoothstep(160.0, 220.0, height);
+
+    vec3 tint = mix(residential, civic, accentSeed);
+    tint = mix(tint, financial, midRise * (0.55 + accentSeed * 0.25));
+    tint = mix(tint, industrial, lowRise * (0.45 + accentSeed * 0.2));
+    tint = mix(tint, tower, highRise + superTall * 0.7);
+    return tint;
+  }
+
   void main() {
     vec3 N = normalize(vNormal);
     bool isRoof = vFaceType > 3.5;
@@ -121,11 +166,34 @@ const FRAG = /* glsl */ `
     // ── Base material colour ──────────────────────────────────────────────
     vec3 albedo = isRoof ? uRoofColor : uFacadeColor;
 
+    // District identity: use feature-specific seeds to avoid homogeneous towers.
+    float accentSeed = vDistrictSeed;
+    vec3 district = districtTint(vHeight, accentSeed);
+    albedo = mix(albedo, district, isRoof ? 0.62 : 0.82);
+    albedo = mix(albedo, uAccentColor, isRoof ? 0.12 : 0.08);
+
     // Height-based material variation: taller = more glass (bluer, more specular)
     float glassFactor = clamp((vHeight - 20.0) / 120.0, 0.0, 1.0);
     // Mix concrete warm tone toward glass cool tone
     vec3 glassTint = vec3(0.72, 0.82, 0.92);
     albedo = mix(albedo, glassTint, glassFactor * (isRoof ? 0.0 : 0.55));
+
+    vec2 facadeUV = vec2(vWorldPos.x * 9000.0 + vWorldPos.y * 2600.0, (vWorldPos.z - vBaseHeight) / 3.2);
+    if (!isRoof) {
+      float panel = facadePanelMask(facadeUV);
+      float balcony = balconyMask(facadeUV, glassFactor);
+      vec3 frameColor = mix(vec3(0.34, 0.37, 0.38), vec3(0.16, 0.23, 0.30), glassFactor);
+      vec3 balconyColor = mix(vec3(0.50, 0.48, 0.43), uAccentColor, 0.14);
+      albedo = mix(albedo, frameColor, panel * mix(0.18, 0.32, glassFactor));
+      albedo = mix(albedo, balconyColor, balcony * 0.42);
+    } else {
+      vec2 roofUV = vWorldPos.xy * 12500.0;
+      float equipment = roofEquipment(roofUV);
+      vec3 hvac = mix(vec3(0.52, 0.56, 0.57), uAccentColor, 0.08);
+      vec3 solar = vec3(0.05, 0.12, 0.22);
+      albedo = mix(albedo, hvac, equipment * 0.34);
+      albedo = mix(albedo, solar, equipment * step(0.52, hash(floor(roofUV * 0.3))) * 0.46);
+    }
 
     // ── Hemisphere ambient (sky + ground) ─────────────────────────────────
     float upFacing = N.z * 0.5 + 0.5;  // 0=down, 1=up
@@ -142,7 +210,8 @@ const FRAG = /* glsl */ `
     float specStr = uSpecularStr * mix(0.08, 0.55, glassFactor);
     // Roofs get a matte AO bounce, not glass spec
     if (isRoof) specStr *= 0.15;
-    vec3 specular = uSunColor * uSunIntensity * spec * specStr;
+    float roughness = mix(1.0, 0.55, glassFactor) * uRoughnessBias;
+    vec3 specular = uSunColor * uSunIntensity * spec * specStr * roughness;
 
     // ── Soft self-shadow: south-face unlit when sun is north, etc. ────────
     // (NdotL already handles this — just make sure shadow is soft)
@@ -202,28 +271,50 @@ const FRAG = /* glsl */ `
  * Layout per vertex: x,y,z (Mercator), nx,ny,nz (normal), height, baseHeight, faceType
  * = 9 floats = 36 bytes
  */
+function districtSeedFromProps(props = {}) {
+  const parts = [
+    props.class,
+    props.type,
+    props.subtype,
+    props.building,
+    props.amenity,
+    props.man_made,
+  ]
+    .map((value) => String(value || '').toLowerCase())
+    .filter(Boolean);
+  if (parts.length === 0) return 0.5;
+
+  const key = parts.join('|');
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return (hash % 1000) / 999;
+}
+
 function buildGeometry(features) {
-  const STRIDE = 9;
+  const STRIDE = 10;
   // 4 faces × 2 triangles × 3 verts × STRIDE, plus roof quad
   // Pre-allocate conservatively
   const maxVerts = features.length * 6 * 6 * STRIDE;
   const buf = new Float32Array(maxVerts);
   let idx = 0;
 
-  const push = (x, y, z, nx, ny, nz, h, bh, ft) => {
+  const push = (x, y, z, nx, ny, nz, h, bh, ft, ds) => {
     buf[idx++] = x;  buf[idx++] = y;  buf[idx++] = z;
     buf[idx++] = nx; buf[idx++] = ny; buf[idx++] = nz;
     buf[idx++] = h;  buf[idx++] = bh; buf[idx++] = ft;
+    buf[idx++] = ds;
   };
 
-  const quad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, h, bh, ft) => {
+  const quad = (ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, h, bh, ft, ds) => {
     // Two triangles: ABC, ACD
-    push(ax,ay,az, nx,ny,nz, h,bh,ft);
-    push(bx,by,bz, nx,ny,nz, h,bh,ft);
-    push(cx,cy,cz, nx,ny,nz, h,bh,ft);
-    push(ax,ay,az, nx,ny,nz, h,bh,ft);
-    push(cx,cy,cz, nx,ny,nz, h,bh,ft);
-    push(dx,dy,dz, nx,ny,nz, h,bh,ft);
+    push(ax,ay,az, nx,ny,nz, h,bh,ft,ds);
+    push(bx,by,bz, nx,ny,nz, h,bh,ft,ds);
+    push(cx,cy,cz, nx,ny,nz, h,bh,ft,ds);
+    push(ax,ay,az, nx,ny,nz, h,bh,ft,ds);
+    push(cx,cy,cz, nx,ny,nz, h,bh,ft,ds);
+    push(dx,dy,dz, nx,ny,nz, h,bh,ft,ds);
   };
 
   for (const feature of features) {
@@ -238,6 +329,7 @@ function buildGeometry(features) {
       feature.state?.adjustedBase ?? props.render_min_height ?? props.min_height ?? 0
     );
     if (height <= 0) continue;
+    const districtSeed = districtSeedFromProps(props);
 
     const rings = geom.type === 'Polygon'
       ? geom.coordinates
@@ -251,7 +343,8 @@ function buildGeometry(features) {
       // Convert ring from [lng, lat] to Mercator + determine base/top
       const mercCoords = ring.map(([lng, lat]) => {
         const mc = maplibregl.MercatorCoordinate.fromLngLat([lng, lat], 0);
-        return { x: mc.x, y: mc.y, z: base };
+        const meterScale = mc.meterInMercatorCoordinateUnits();
+        return { x: mc.x, y: mc.y, base: base * meterScale, top: height * meterScale };
       });
 
       const n = mercCoords.length - 1; // exclude repeated closing point
@@ -263,10 +356,10 @@ function buildGeometry(features) {
         const p1 = mercCoords[(i + 1) % n];
 
         // Bottom-left, bottom-right, top-right, top-left
-        const bl = { x: p0.x, y: p0.y, z: base };
-        const br = { x: p1.x, y: p1.y, z: base };
-        const tr = { x: p1.x, y: p1.y, z: height };
-        const tl = { x: p0.x, y: p0.y, z: height };
+        const bl = { x: p0.x, y: p0.y, z: p0.base };
+        const br = { x: p1.x, y: p1.y, z: p1.base };
+        const tr = { x: p1.x, y: p1.y, z: p1.top };
+        const tl = { x: p0.x, y: p0.y, z: p0.top };
 
         // Edge vector and up vector
         const edge = { x: p1.x - p0.x, y: p1.y - p0.y, z: 0 };
@@ -292,7 +385,7 @@ function buildGeometry(features) {
         else if (deg > 135 || deg <= -135) faceType = 3; // West
         else faceType = 0; // South
 
-        quad(bl.x, bl.y, bl.z, br.x, br.y, br.z, tr.x, tr.y, tr.z, tl.x, tl.y, tl.z, nnx, nny, nnz, height, base, faceType);
+        quad(bl.x, bl.y, bl.z, br.x, br.y, br.z, tr.x, tr.y, tr.z, tl.x, tl.y, tl.z, nnx, nny, nnz, height, base, faceType, districtSeed);
       }
 
       // ── Roof (horizontal quad with upward-pointing normal) ──────────────
@@ -303,7 +396,7 @@ function buildGeometry(features) {
         for (let i = 1; i < n - 1; i++) {
           const p1 = mercCoords[i];
           const p2 = mercCoords[i + 1];
-          quad(ref.x, ref.y, height, p1.x, p1.y, height, p2.x, p2.y, height, ref.x, ref.y, height, 0, 0, 1, height, base, 4);
+          quad(ref.x, ref.y, ref.top, p1.x, p1.y, p1.top, p2.x, p2.y, p2.top, ref.x, ref.y, ref.top, 0, 0, 1, height, base, 4, districtSeed);
         }
       }
     }
@@ -349,6 +442,7 @@ export default class RealisticBuildingRenderer {
     this._onContextLost = null;
     this._onContextRestored = null;
     this._featureCache = [];
+    this._districtAccent = [0.18, 0.52, 0.82];
 
     // Uniform locations cache
     this._u = {};
@@ -513,9 +607,11 @@ export default class RealisticBuildingRenderer {
     // Material
     gl.uniform3f(u.uFacadeColor,   facadeR, facadeG, facadeB);
     gl.uniform3f(u.uRoofColor,     roofR,   roofG,   roofB);
+    gl.uniform3fv(u.uAccentColor,  this._districtAccent);
     gl.uniform1f(u.uSpecularPower, 24.0);
     gl.uniform1f(u.uSpecularStr,   0.6);
     gl.uniform1f(u.uAOStrength,    0.45);
+    gl.uniform1f(u.uRoughnessBias, this._isNightHour(hour) ? 0.72 : 1.0);
     // Camera
     gl.uniform3f(u.uCameraPos, camMC.x, camMC.y, 0.0);
     // Time
@@ -545,6 +641,9 @@ export default class RealisticBuildingRenderer {
     gl.vertexAttribPointer(hLoc,   1, gl.FLOAT, false, STRIDE, 24);
     gl.vertexAttribPointer(bhLoc,  1, gl.FLOAT, false, STRIDE, 28);
     gl.vertexAttribPointer(ftLoc,  1, gl.FLOAT, false, STRIDE, 32);
+    const dsLoc  = gl.getAttribLocation(this._program, 'aDistrictSeed');
+    gl.enableVertexAttribArray(dsLoc);
+    gl.vertexAttribPointer(dsLoc,  1, gl.FLOAT, false, STRIDE, 36);
 
     // Save and restore MapLibre's WebGL state
     const depthTest  = gl.getParameter(gl.DEPTH_TEST);
@@ -569,6 +668,7 @@ export default class RealisticBuildingRenderer {
     gl.disableVertexAttribArray(hLoc);
     gl.disableVertexAttribArray(bhLoc);
     gl.disableVertexAttribArray(ftLoc);
+    gl.disableVertexAttribArray(dsLoc);
   }
 
   // ─── Geometry ──────────────────────────────────────────────────────────────

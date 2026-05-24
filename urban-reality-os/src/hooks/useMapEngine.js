@@ -44,7 +44,7 @@ export default function useMapEngine() {
     let centerDebounceId = null;
     let mapMoveHandler = null;
 
-    const map = MapEngine.init(mapContainerRef.current, { style: 'ultraLight' });
+    const map = MapEngine.init(mapContainerRef.current, { style: 'default' });
     MapEngine.setLayerEngine(LayerEngine);
     MapStreamingEngine.initialize(map);
     DataEngine.setRealtimeLayerDispatcher(({ aqiGeo, facilityData }) => {

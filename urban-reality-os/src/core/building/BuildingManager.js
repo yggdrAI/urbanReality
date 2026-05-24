@@ -387,6 +387,48 @@ export default class BuildingManager {
     this.redoStack = [];
   }
 
+  /** Auto-place from simulation (zoning development) without active preview. */
+  placeBuildingAt(type, location, map = null) {
+    const definition = getBuildingByType(type);
+    if (!definition) return null;
+
+    const validation = this.placementEngine.validatePlacement({
+      position: location,
+      footprint: definition.footprint,
+      rotation: 0,
+      map,
+    });
+
+    if (!validation.valid) return null;
+
+    const placementCost = definition.cost;
+    if (!this.budgetSystem.spend(placementCost)) return null;
+
+    const placement = {
+      id: createPlacementId(),
+      type: definition.id,
+      name: definition.name,
+      cost: placementCost,
+      color: definition.color,
+      model: definition.model,
+      footprint: definition.footprint,
+      dimensions: { width: definition.footprint[0], height: definition.footprint[1], depth: 1 },
+      location: validation.snapped,
+      position: validation.snapped,
+      rotation: Number.isFinite(validation.rotation) ? validation.rotation : 0,
+      cells: validation.cells,
+      autoDeveloped: true,
+      timestamp: Date.now(),
+    };
+
+    this.placementEngine.addPlacement(placement);
+    this._pushHistory({ kind: 'place', placement });
+    this._saveToStorage();
+    EventBus.emit('build:confirmed', placement);
+    this._emitImpactChanged();
+    return placement;
+  }
+
   confirmPlacement(map = null) {
     if (!this.preview) {
       throw new Error('No active preview');

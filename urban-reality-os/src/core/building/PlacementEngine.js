@@ -64,7 +64,9 @@ export default class PlacementEngine {
       key: '',
       result: null,
     };
-    this._snapEngine = new SnapEngine([], this.gridSize * 8);
+    // Increase snap engine search radius to make placement feel more "magnetic"
+    // — improves road/feature snapping similar to City Skylines style placement.
+    this._snapEngine = new SnapEngine([], this.gridSize * 16);
   }
 
   setWorldBounds(bounds) {

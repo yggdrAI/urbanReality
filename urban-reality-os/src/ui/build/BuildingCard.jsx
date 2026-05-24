@@ -33,6 +33,7 @@ function BuildingCard({ building, active, disabled, onSelect, onHover }) {
       className={`build-card ${active ? 'is-active' : ''} ${disabled ? 'is-disabled' : ''}`}
       disabled={disabled}
       title={`${building.name} - $${building.cost.toLocaleString()}`}
+      style={{ '--asset-color': building.color || '#60a5fa' }}
     >
       <span ref={rippleRef} className="build-card-ripple" aria-hidden="true" />
       <span className="build-card-name">{building.name}</span>

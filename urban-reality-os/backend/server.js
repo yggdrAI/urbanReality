@@ -28,7 +28,13 @@ const start = async () => {
 
   // Health check / root route
   app.get("/", (req, res) => {
-    res.json({ status: "Backend is running 🚀" });
+    const FRONTEND_ORIGIN = FRONTEND;
+    if (process.env.NODE_ENV === 'production') {
+      // In production serve the built frontend (assumes build output is ../dist)
+      return res.sendFile(path.join(__dirname, '..', 'dist', 'index.html'));
+    }
+    // In development redirect to Vite dev server so assets load from the correct origin
+    return res.redirect(FRONTEND_ORIGIN);
   });
 
   // OpenAQ proxy (CORS-safe)
