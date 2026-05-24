@@ -405,6 +405,7 @@ class MapEngine {
 
   _ensureSatelliteRasterLayer() {
     if (!this._map) return;
+    if (!SATELLITE_RASTER_TILE_URL) return;
     try {
       const satelliteSource = this._map.getSource('satellite');
       if (!satelliteSource) {
@@ -468,6 +469,7 @@ class MapEngine {
    */
   addTerrain() {
     if (!this._map) return;
+    if (!TERRAIN_SOURCE_URL) return;
     try {
       const existingSource = this._map.getSource(TERRAIN_SOURCE_ID);
       if (existingSource && existingSource.type !== 'raster-dem') {
