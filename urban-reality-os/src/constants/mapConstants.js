@@ -57,6 +57,12 @@ export const TERRAIN_SOURCE_URL = HAS_MAPTILER_KEY
   ? `https://api.maptiler.com/tiles/terrain-rgb/tiles.json?key=${MAPTILER_KEY}`
   : '';
 
+// Direct terrain-rgb tile PNG template (useful for elevation widgets)
+// Fallback is a public DEM tile source so the control can still be verified locally.
+export const TERRAIN_RGB_TILE_URL = HAS_MAPTILER_KEY
+  ? `https://api.maptiler.com/tiles/terrain-rgb/{z}/{x}/{y}.png?key=${MAPTILER_KEY}`
+  : 'https://wasac.github.io/rw-terrain/tiles/{z}/{x}/{y}.png';
+
 export const TOMTOM_KEY = import.meta.env.VITE_TOMTOM_API_KEY;
 export const OPENWEATHER_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY || '';
 

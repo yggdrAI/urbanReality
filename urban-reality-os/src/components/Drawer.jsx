@@ -24,6 +24,15 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
     setSavedPlaces(readSavedPlaces());
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [onClose, open]);
+
   const [virtualization, setVirtualization] = useState(false);
 
   useEffect(() => {
@@ -74,18 +83,25 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
             }}
           />
           <motion.aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Urban Reality navigation"
             initial={{ x: -360, opacity: 0.6 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -360, opacity: 0.6 }}
             transition={{ duration: 0.22, ease: [0.4, 0, 0.2, 1] }}
             style={{
-              position: 'fixed', top: 0, left: 0, bottom: 0, width: 360,
+              position: 'fixed', top: 0, left: 0, bottom: 0, width: 'min(390px, 92vw)',
               zIndex: 26, pointerEvents: 'auto',
               borderRight: '1px solid rgba(255,255,255,0.12)',
               background: 'rgba(15, 23, 42, 0.9)', backdropFilter: 'blur(18px)',
-              padding: 16, color: '#e2e8f0', overflow: 'auto',
+              padding: 20, color: '#e2e8f0', overflow: 'auto',
             }}
           >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+              <div><div style={{ fontWeight: 800, fontSize: 17 }}>Urban Reality</div><div style={{ color: '#94a3b8', fontSize: 11 }}>City intelligence workspace</div></div>
+              <button type="button" onClick={onClose} aria-label="Close navigation" style={{ ...rowStyle, width: 38, height: 38, padding: 0, textAlign: 'center' }}>x</button>
+            </div>
             {/* New Account Section */}
             <AccountSection onRequestLogin={onRequestLogin} />
 
@@ -107,7 +123,7 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
 
                 {savedPlaces.length > 0 && (
                   <div style={{ position: 'relative', height: savedPlaces.length > 100 ? `${savedPlaces.length * 56}px` : 'auto' }}>
-                    <div style={{ position: 'absolute', top: (virtualization ? virtualWindow.start * 56 : 0), left: 0, right: 0 }}>
+                    <div style={virtualization ? { position: 'absolute', top: virtualWindow.start * 56, left: 0, right: 0 } : { position: 'relative' }}>
                       { (virtualization ? savedPlaces.slice(virtualWindow.start, virtualWindow.end) : savedPlaces).map((place, index) => (
                         <motion.div
                           key={place.id}
@@ -165,6 +181,15 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
               </div>
             </section>
 
+            <Section
+              title="Command center"
+              items={[
+                ['City Issues & AI', 'city-issues'],
+                ['Layer Explorer', 'layer-explorer'],
+                ['Run City Simulation', 'simulation'],
+              ]}
+              onAction={handleAction}
+            />
             <Section
               title="Places"
               items={[
@@ -229,10 +254,6 @@ function Section({ title, items, onAction }) {
   );
 }
 
-const btnStyle = {
-  marginTop: 8, borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)',
-  background: 'rgba(255,255,255,0.04)', color: '#e2e8f0', padding: '6px 10px', cursor: 'pointer',
-};
 const rowStyle = {
   textAlign: 'left', borderRadius: 9, border: '1px solid rgba(255,255,255,0.1)',
   background: 'rgba(255,255,255,0.03)', color: '#e2e8f0', padding: '8px 10px', cursor: 'pointer',

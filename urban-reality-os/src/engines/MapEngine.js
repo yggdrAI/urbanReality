@@ -3,7 +3,7 @@
 // Pure JS — no React dependency
 // ================================================
 import maplibregl from 'maplibre-gl';
-import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID } from '../constants/mapConstants';
+import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
 import PERFORMANCE_CONFIG from '../config/performance';
 import { throttle } from '../utils/cache';
 import { createLogger } from '../core/Logger';
@@ -50,7 +50,11 @@ const INDIAN_CITIES_COORDS = {
 /** @type {number} Max polls for style loading */
 const STYLE_LOAD_MAX_POLLS = 50;
 const STYLE_LOAD_POLL_MS = 250;
-const SATELLITE_TILE_URLS = ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
+// Prefer configured satellite raster URL (MapTiler) if available, otherwise
+// fall back to a known public ArcGIS World_Imagery endpoint.
+const SATELLITE_TILE_URLS = (SATELLITE_RASTER_TILE_URL && SATELLITE_RASTER_TILE_URL.length)
+  ? [SATELLITE_RASTER_TILE_URL]
+  : ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'];
 
 const QUALITY_PRESETS = PERFORMANCE_CONFIG.quality;
 
@@ -405,7 +409,6 @@ class MapEngine {
 
   _ensureSatelliteRasterLayer() {
     if (!this._map) return;
-    if (!SATELLITE_RASTER_TILE_URL) return;
     try {
       const satelliteSource = this._map.getSource('satellite');
       if (!satelliteSource) {
@@ -509,11 +512,13 @@ class MapEngine {
     if (!this._map || this._destroyed || abortSignal?.aborted) return;
     if (this._currentStyle === styleName) return;
 
-    // Satellite mode uses a stable vector base + raster imagery overlay to avoid
-    // provider style failures breaking the entire map lifecycle.
-    const targetStyle = styleName === 'satellite'
-      ? (STYLE_URLS.ultraLight || STYLE_URLS.default)
-      : STYLE_URLS[styleName];
+    // Determine target style. Prefer configured style URL; if missing (e.g., no
+    // MapTiler key) fall back to an internal raster-only fallback so "terrain"
+    // and "satellite" modes still provide visible tiles.
+    let targetStyle = STYLE_URLS[styleName];
+    if (!targetStyle) {
+      targetStyle = this._getStyleFallback(styleName) || STYLE_URLS.ultraLight || STYLE_URLS.default;
+    }
     if (!targetStyle) return;
 
     log.info(`Switching style: ${this._currentStyle} → ${styleName}`);

@@ -17,6 +17,7 @@ import { createLogger } from '../core/Logger';
 import maplibregl from 'maplibre-gl';
 import FrameController from '../core/FrameController';
 import { HAS_MAPTILER_KEY } from '../constants/mapConstants';
+import { checkMapProviderHealth, installMapDevTools } from '../utils/mapDiagnostics';
 
 const log = createLogger('useMapEngine');
 
@@ -42,10 +43,23 @@ export default function useMapEngine() {
     let readyFinalized = false;
     let readyTimeoutId = null;
     let watchdogUnsub = null;
+    let devToolsCleanup = null;
     let centerDebounceId = null;
     let mapMoveHandler = null;
 
     const map = MapEngine.init(mapContainerRef.current, { style: 'default' });
+    checkMapProviderHealth().then((health) => {
+      if (!isMounted) return;
+      window.__URBAN_REALITY_MAP_HEALTH__ = health;
+      if (health?.style && !health.style.ok) {
+        console.warn('[useMapEngine] MapTiler style health check failed:', health.style);
+      }
+      if (health?.terrain && !health.terrain.ok) {
+        console.warn('[useMapEngine] MapTiler terrain health check failed:', health.terrain);
+      }
+    }).catch((err) => {
+      console.warn('[useMapEngine] Map provider health check failed:', err);
+    });
     MapEngine.setLayerEngine(LayerEngine);
     MapStreamingEngine.initialize(map);
     DataEngine.setRealtimeLayerDispatcher(({ aqiGeo, facilityData }) => {
@@ -255,6 +269,15 @@ export default function useMapEngine() {
 
       // Mark map ready immediately — show UI and let tiles continue loading quietly
       markReady();
+      installMapDevTools(map).then((cleanup) => {
+        if (!isMounted) {
+          cleanup?.();
+          return;
+        }
+        devToolsCleanup = cleanup;
+      }).catch((err) => {
+        console.warn('[useMapEngine] Failed to install MapLibre dev tools:', err);
+      });
 
       const enhanceStyle = () => {
         if (!isMounted) return;
@@ -495,6 +518,11 @@ export default function useMapEngine() {
       if (mapMoveHandler && MapEngine.getMap()) {
         try { MapEngine.getMap().off('moveend', mapMoveHandler); } catch (_) {}
       }
+      if (devToolsCleanup) {
+        devToolsCleanup();
+        devToolsCleanup = null;
+      }
+      delete window.__URBAN_REALITY_MAP_HEALTH__;
       DataEngine.setRealtimeLayerDispatcher(null);
       delete window.saveLocation;
       destroyImpactWorker(); // ✅ Fix: clean up worker

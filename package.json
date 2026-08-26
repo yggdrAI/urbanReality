@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "npm --prefix urban-reality-os run dev -- --host 0.0.0.0",
+    "build": "npm --prefix urban-reality-os run build",
+    "preview": "npm --prefix urban-reality-os run preview -- --host 0.0.0.0",
+    "start": "npm --prefix urban-reality-os run dev -- --host 0.0.0.0"
   },
   "dependencies": {
     "maplibre-gl": "^5.15.0",

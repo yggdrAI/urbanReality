@@ -5,21 +5,25 @@ import PerformanceManager from '../../core/PerformanceManager';
 
 const Sidebar = memo(function Sidebar({ onAction, onRequestLogin }) {
   const [open, setOpen] = useState(false);
-  const safeMode = useMapStore((s) => s.safeMode);
-  const setSafeMode = useMapStore((s) => s.setSafeMode);
+  const safeMode = useMapStore((state) => state.safeMode);
+  const setSafeMode = useMapStore((state) => state.setSafeMode);
 
   return (
     <>
       <button
+        type="button"
         onClick={() => setOpen(true)}
+        aria-label="Open navigation"
+        aria-expanded={open}
         style={{
           position: 'fixed', top: 16, left: 16, zIndex: 24, pointerEvents: 'auto',
-          width: 42, height: 42, borderRadius: 12, border: '1px solid rgba(255,255,255,0.12)',
-          background: 'rgba(8,12,28,0.72)', color: '#e2e8f0', cursor: 'pointer',
-          backdropFilter: 'blur(12px)',
+          minWidth: 48, height: 42, padding: '0 12px', borderRadius: 12,
+          border: '1px solid rgba(255,255,255,0.12)',
+          background: 'rgba(8,12,28,0.82)', color: '#e2e8f0', cursor: 'pointer',
+          backdropFilter: 'blur(12px)', fontSize: 11, fontWeight: 800,
         }}
       >
-        ☰
+        Menu
       </button>
       <Drawer
         open={open}
@@ -27,9 +31,9 @@ const Sidebar = memo(function Sidebar({ onAction, onRequestLogin }) {
         onAction={onAction}
         onRequestLogin={onRequestLogin}
         safeMode={safeMode}
-        setSafeMode={(v) => {
-          setSafeMode(v);
-          PerformanceManager.setSafeMode(v);
+        setSafeMode={(value) => {
+          setSafeMode(value);
+          PerformanceManager.setSafeMode(value);
         }}
       />
     </>

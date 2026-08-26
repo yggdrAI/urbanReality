@@ -73,6 +73,7 @@ import CitySuggestions from './CitySuggestions';
 import FacilityListPanel from './FacilityListPanel';
 import TimeSlider from './TimeSlider';
 import TerrainController from './terrain/TerrainController';
+import ElevationControl from './ElevationControl';
 import BottomBar from '../ui/layout/BottomBar';
 import LayerSwitcher from '../ui/controls/LayerSwitcher';
 import { panelSlideLeft } from '../ui/animations/transitions';
@@ -83,10 +84,11 @@ import ContextCard from '../ui/layout/ContextCard';
 
 import { addSavedPlace } from '../utils/savedPlaces';
 import { installStressTestGlobals } from '../utils/performanceStressTest';
-import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL } from '../constants/mapConstants';
+import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL, TERRAIN_RGB_TILE_URL } from '../constants/mapConstants';
 import NasaFilterBar from './NasaFilterBar';
 import NasaEventPanel from './NasaEventPanel';
 import CityOperatingSystem from './CityOperatingSystem';
+import CityIssuesPanel from './CityIssuesPanel';
 import CityGameHUD from './CityGameHUD';
 import { bootstrapCityBuilder } from '../engines/city/CityBuilderBootstrap';
 
@@ -185,6 +187,9 @@ export default function MapView() {
   useEffect(() => {
     mapRef.current = MapEngine.getMap();
   }, [mapReady]);
+
+  // Elevation control URL (use MapTiler terrain PNGs if available)
+  const terrainTileUrl = TERRAIN_RGB_TILE_URL || '';
 
   const [draftName, setDraftName] = useState('');
   const [draftType, setDraftType] = useState('custom');
@@ -439,8 +444,8 @@ export default function MapView() {
           zIndex: 0,
           pointerEvents: 'none',
           background: 'radial-gradient(circle at 18% 12%, rgba(56,189,248,0.12) 0%, rgba(56,189,248,0) 28%), radial-gradient(circle at 78% 18%, rgba(52,211,153,0.08) 0%, rgba(52,211,153,0) 26%), linear-gradient(180deg, rgba(2,6,23,0.18) 0%, rgba(2,6,23,0.3) 100%)',
-          mixBlendMode: 'screen',
-          opacity: mapStyle === 'satellite' ? 0.75 : 0.88,
+          mixBlendMode: 'soft-light',
+          opacity: mapStyle === 'satellite' ? 0.34 : 0.22,
         }}
       />
 
@@ -451,9 +456,8 @@ export default function MapView() {
           inset: 0,
           zIndex: 1,
           pointerEvents: 'none',
-          background: 'linear-gradient(180deg, rgba(2,6,23,0.1) 0%, rgba(2,6,23,0.12) 24%, rgba(2,6,23,0.36) 100%), radial-gradient(circle at 50% 20%, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 32%)',
-          backdropFilter: 'blur(1px)',
-          opacity: 0.88,
+          background: 'linear-gradient(180deg, rgba(2,6,23,0.02) 0%, rgba(2,6,23,0.05) 35%, rgba(2,6,23,0.22) 100%)',
+          opacity: 0.7,
         }}
       />
 
@@ -470,7 +474,7 @@ export default function MapView() {
             zIndex: 1,
             pointerEvents: 'none',
             mixBlendMode: 'screen',
-            opacity: mapStyle === 'terrain' ? 0.45 : 0.25,
+            opacity: mapStyle === 'terrain' ? 0.2 : 0.12,
             background: mapStyle === 'terrain'
               ? 'linear-gradient(to top, rgba(242,249,255,0.62) 0%, rgba(216,234,248,0.38) 34%, rgba(178,210,236,0.18) 58%, rgba(152,192,224,0.08) 78%, rgba(130,176,214,0.0) 100%)'
               : 'linear-gradient(to top, rgba(102,126,188,0.32) 0%, rgba(68,90,154,0.18) 42%, rgba(34,50,96,0.0) 100%)',
@@ -479,6 +483,11 @@ export default function MapView() {
       )}
 
       <MapSyncOrchestrator mapReady={mapReady} />
+
+      {/* Elevation control (adds a small UI to inspect elevation at cursor) */}
+      {mapReady && terrainTileUrl && (
+        <ElevationControl map={mapRef.current} url={terrainTileUrl} options={{ fontSize: 12, mainColor: '#263238' }} position="top-right" />
+      )}
 
       {/* ── MODERN LAYOUT ROOT (strict non-overlapping zones) ── */}
       <ModernLayoutRoot
@@ -820,10 +829,23 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       <Sidebar
         onAction={(key) => {
           const store = useMapStore.getState();
-          if (key === 'saved-places' || key === 'bookmarks' || key === 'recent-searches') {
-            store.setShowSuggestions(true);
-            return;
-          }
+        if (key === 'saved-places' || key === 'bookmarks' || key === 'recent-searches') {
+          store.setShowSuggestions(true);
+          return;
+        }
+        if (key === 'city-issues') {
+          useMapStore.setState({ activePanel: 'city-issues' });
+          return;
+        }
+        if (key === 'layer-explorer') {
+          store.setShowLayersMenu(true);
+          store.setNotification('Use the layer dock to configure city data overlays.');
+          return;
+        }
+        if (key === 'simulation') {
+          setAppMode('simulation');
+          return;
+        }
         if (key === 'projects') {
           const current = {
             id: `proj-${Date.now()}`,
@@ -939,6 +961,9 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
               <Suspense fallback={<PanelLoadingFallback label="Loading facility panel..." />}>
                 <FacilityPanelUI layers={layers} setLayers={setLayers} facilityData={facilityData} facilityViewMode={facilityViewMode} setFacilityViewMode={setFacilityViewMode} />
               </Suspense>
+            )}
+            {activePanel === 'city-issues' && (
+              <CityIssuesPanel onClose={() => useMapStore.setState({ activePanel: null })} />
             )}
           </motion.div>
         )}

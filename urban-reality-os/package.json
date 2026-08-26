@@ -4,40 +4,46 @@
     "version": "0.1.0",
     "type": "module",
     "engines": {
-      "node": "20.x"
+        "node": "20.x"
     },
     "scripts": {
-      "dev": "vite",
-      "build": "vite build",
-      "lint": "eslint .",
-      "test": "node --test src/utils/urbanIntelligence.test.js src/utils/impactModel.test.js",
-      "preview": "vite preview"
+        "dev": "vite",
+        "build": "vite build",
+        "lint": "eslint .",
+        "mapgrab": "mapgrab",
+        "test": "node --test src/utils/urbanIntelligence.test.js src/utils/impactModel.test.js",
+        "preview": "vite preview"
     },
     "dependencies": {
-      "@react-oauth/google": "^0.13.4",
-      "framer-motion": "^12.38.0",
-      "maplibre-gl": "^5.15.0",
-      "postprocessing": "^6.39.0",
-      "react": "^19.2.0",
-      "react-dom": "^19.2.0",
-      "react-window": "^2.2.7",
-      "recharts": "^2.15.4",
-      "three": "^0.183.2",
-      "three-stdlib": "^2.36.1",
-      "zustand": "^5.0.12"
+        "@maplibre/maplibre-gl-compare": "github:maplibre/maplibre-gl-compare",
+        "@react-oauth/google": "^0.13.4",
+        "@watergis/mapbox-gl-elevation": "^1.0.5",
+        "framer-motion": "^12.38.0",
+        "maplibre-gl": "^5.15.0",
+        "postprocessing": "^6.39.0",
+        "react": "^19.2.0",
+        "react-dom": "^19.2.0",
+        "react-window": "^2.2.7",
+        "recharts": "^2.15.4",
+        "three": "^0.183.2",
+        "three-stdlib": "^2.36.1",
+        "zustand": "^5.0.12"
     },
     "devDependencies": {
-      "@eslint/js": "^9.39.1",
-      "@types/react": "^19.2.5",
-      "@types/react-dom": "^19.2.3",
-      "@vitejs/plugin-react": "^5.1.1",
-      "autoprefixer": "^10.4.18",
-      "eslint": "^9.39.1",
-      "eslint-plugin-react-hooks": "^7.0.1",
-      "eslint-plugin-react-refresh": "^0.4.24",
-      "globals": "^16.5.0",
-      "postcss": "^8.4.35",
-      "tailwindcss": "^3.4.1",
-      "vite": "^5.4.21"
+        "@eslint/js": "^9.39.1",
+        "@types/react": "^19.2.5",
+        "@types/react-dom": "^19.2.3",
+        "@vitejs/plugin-react": "^5.1.1",
+        "autoprefixer": "^10.4.18",
+        "eslint": "^9.39.1",
+        "eslint-plugin-react-hooks": "^7.0.1",
+        "eslint-plugin-react-refresh": "^0.4.24",
+        "globals": "^16.5.0",
+        "mapbox-gl-fps": "^1.0.1",
+        "mapgrab": "^0.1.4",
+        "maplibre-gl-inspect": "^0.0.6",
+        "postcss": "^8.4.35",
+        "tailwindcss": "^3.4.1",
+        "vite": "^5.4.21"
     }
-  }
+}

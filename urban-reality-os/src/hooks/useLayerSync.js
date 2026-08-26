@@ -324,6 +324,12 @@ export default function useLayerSync() {
 
 function syncHillshade(map, enabled) {
   if (!map) return;
+  if (!TERRAIN_SOURCE_URL) {
+    if (enabled) {
+      console.warn('[useLayerSync] Hillshade requires a valid MapTiler terrain source; skipping.');
+    }
+    return;
+  }
   try {
     if (!map.getSource('terrain-rgb-dem')) {
       map.addSource('terrain-rgb-dem', {

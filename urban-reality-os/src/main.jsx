@@ -6,6 +6,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import { addResourceHints } from "./utils/performance";
 import runtimePerfMonitor from "./core/RuntimePerfMonitor";
 import VideoIntro from "./components/system/VideoIntro";
+import MapCompareDemo from "./pages/MapCompareDemo";
 
 // Inject DNS prefetch and preconnect tags early
 addResourceHints();
@@ -18,8 +19,7 @@ const INTRO_SEEN_KEY = 'introSeen';
 const INTRO_VERSION_KEY = 'introVersion';
 const INTRO_VERSION = 'v2';
 const FORCE_INTRO = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('intro') === '1';
-const LOCALHOST_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
-const ALWAYS_SHOW_INTRO = typeof window !== 'undefined' && LOCALHOST_HOSTNAMES.has(window.location.hostname);
+const DEMO_MODE = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('demo') : null;
 
 const GOOGLE_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
@@ -47,7 +47,7 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 function RootApp() {
   const [introFinished, setIntroFinished] = useState(() => {
     try {
-      if (FORCE_INTRO || ALWAYS_SHOW_INTRO) return false;
+      if (FORCE_INTRO) return false;
       const hasSeenIntro = localStorage.getItem(INTRO_SEEN_KEY) === 'true';
       const storedVersion = localStorage.getItem(INTRO_VERSION_KEY);
       const shouldShowIntro = !hasSeenIntro || storedVersion !== INTRO_VERSION;
@@ -89,10 +89,16 @@ function RootApp() {
   return (
     <AppWrapper>
       <AuthProvider>
-        {!introFinished && <VideoIntro onFinish={handleIntroFinish} />}
-        <Suspense fallback={<LoadingFallback />}>
-          {introFinished && <MapView />}
-        </Suspense>
+        {DEMO_MODE === 'compare' ? (
+          <MapCompareDemo />
+        ) : (
+          <>
+            {!introFinished && <VideoIntro onFinish={handleIntroFinish} />}
+            <Suspense fallback={<LoadingFallback />}>
+              {introFinished && <MapView />}
+            </Suspense>
+          </>
+        )}
       </AuthProvider>
     </AppWrapper>
   );
