@@ -1,13 +1,14 @@
 {
   "version": 8,
-  "name": "Ultra Light Bootstrap",
-  "glyphs": "https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=UQBNCVHquLf1PybiywBt",
+  "name": "Urban Reality OSM Fallback",
+  "glyphs": "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
   "sources": {
     "osm": {
       "type": "raster",
       "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       "tileSize": 256,
-      "maxzoom": 19
+      "maxzoom": 19,
+      "attribution": "© OpenStreetMap contributors"
     }
   },
   "layers": [

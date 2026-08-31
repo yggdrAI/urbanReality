@@ -1,0 +1,15 @@
+pandas
+numpy
+pyarrow
+xarray
+netCDF4
+requests
+python-dotenv
+cdsapi
+geopandas
+shapely
+scipy
+tqdm
+scikit-learn
+xgboost
+lightgbm
