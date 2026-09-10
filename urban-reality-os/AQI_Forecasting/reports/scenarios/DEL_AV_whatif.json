@@ -1,0 +1,26 @@
+{
+  "disclaimer": "MODEL SCENARIOS only. These are counterfactual model scores after scaling selected features. They are NOT causal estimates of real-world AQI changes and MUST NOT be reported as 'traffic causes X% of AQI'.",
+  "station_id": "DEL_AV",
+  "origin_timestamp": "2019-02-23 18:00:00+05:30",
+  "model_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\models\\trained\\xgboost_h1.joblib",
+  "baseline_predicted_aqi_h1": 500.0,
+  "scenarios": [
+    {
+      "scenario": "Traffic-related PROXY intensity \u00d7 0.8",
+      "knob": "traffic_intensity_proxy",
+      "factor": 0.8,
+      "data_status": "PROXY",
+      "baseline_predicted_aqi_h1": 500.0,
+      "scenario_predicted_aqi_h1": 500.01,
+      "delta_aqi": 0.01,
+      "columns_scaled": [
+        "traffic_intensity_proxy",
+        "traffic_intensity_proxy_lag_1h",
+        "traffic_intensity_proxy_lag_24h",
+        "traffic_intensity_proxy_lag_6h",
+        "traffic_intensity_proxy_roll_24h_mean",
+        "traffic_intensity_x_wind"
+      ]
+    }
+  ]
+}

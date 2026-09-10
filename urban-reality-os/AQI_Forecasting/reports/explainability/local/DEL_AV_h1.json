@@ -1,0 +1,25 @@
+{
+  "station_id": "DEL_AV",
+  "horizon": 1,
+  "origin_timestamp": "2019-02-20 10:00:00+05:30",
+  "target_timestamp": "2019-02-20 11:00:00+05:30",
+  "predicted_aqi": 200.0,
+  "model_path": "C:\\Users\\Bhavya jain\\AppData\\Local\\Temp\\pytest-of-Bhavya jain\\pytest-12\\test_explain_local_smoke0\\m.joblib",
+  "method": "native_importance_x_deviation",
+  "shap_error": "shap disabled in test",
+  "weather_input_mode": "unavailable",
+  "weather_forecast_applied": false,
+  "top_positive_contributions": {
+    "aqi": 40.0,
+    "pm25": 20.0
+  },
+  "top_negative_contributions": {
+    "pm25": 20.0,
+    "aqi": 40.0
+  },
+  "group_importance_pct": {
+    "pollution": 100.0
+  },
+  "note": "Local contributions explain this model prediction for this station/horizon. They are predictive associations, NOT causal statements about emission sources.",
+  "data_role": "DEVELOPMENT_INTERIM"
+}

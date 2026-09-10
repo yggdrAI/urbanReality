@@ -1,0 +1,208 @@
+# Station list is taken from the historical training file present in this repo.
+# Coordinates are those stored in the file. Availability is not assumed equal
+# across regions. Live CPCB/OpenAQ coverage may differ from this list.
+timezone: Asia/Kolkata
+
+locations:
+  delhi:
+    name: Delhi
+    state: Delhi
+    latitude: 28.6139
+    longitude: 77.2090
+    stations:
+      - id: DEL_ALI
+        name: Alipur, Delhi
+        latitude: 28.8153
+        longitude: 77.1530
+      - id: DEL_AV
+        name: Anand Vihar, Delhi
+        latitude: 28.6469
+        longitude: 77.3160
+      - id: DEL_BAW
+        name: Bawana, Delhi
+        latitude: 28.7762
+        longitude: 77.0510
+      - id: DEL_DWK
+        name: Dwarka Sector 8, Delhi
+        latitude: 28.5710
+        longitude: 77.0719
+      - id: DEL_ITO
+        name: ITO, Delhi
+        latitude: 28.6317
+        longitude: 77.2494
+      - id: DEL_JAH
+        name: Jahangirpuri, Delhi
+        latitude: 28.7328
+        longitude: 77.1706
+      - id: DEL_JLN
+        name: JLN Stadium, Delhi
+        latitude: 28.5828
+        longitude: 77.2342
+      - id: DEL_KSR
+        name: Dr. Karni Singh Range, Delhi
+        latitude: 28.4986
+        longitude: 77.2648
+      - id: DEL_LOD
+        name: Lodhi Road (IMD), Delhi
+        latitude: 28.5918
+        longitude: 77.2273
+      - id: DEL_MDC
+        name: Major Dhyan Chand Stadium
+        latitude: 28.6119
+        longitude: 77.2372
+      - id: DEL_MM
+        name: Mandir Marg, Delhi
+        latitude: 28.6364
+        longitude: 77.1986
+      - id: DEL_MUN
+        name: Mundka, Delhi
+        latitude: 28.6846
+        longitude: 77.0765
+      - id: DEL_NAR
+        name: Narela, Delhi
+        latitude: 28.8228
+        longitude: 77.1019
+      - id: DEL_OKH
+        name: Okhla Phase-2, Delhi
+        latitude: 28.5308
+        longitude: 77.2713
+      - id: DEL_PAT
+        name: Patparganj, Delhi
+        latitude: 28.6237
+        longitude: 77.2872
+      - id: DEL_PB
+        name: Punjabi Bagh, Delhi
+        latitude: 28.6740
+        longitude: 77.1310
+      - id: DEL_PUS
+        name: Pusa Campus, Delhi
+        latitude: 28.6391
+        longitude: 77.1462
+      - id: DEL_RKP
+        name: RK Puram, Delhi
+        latitude: 28.5632
+        longitude: 77.1869
+      - id: DEL_ROH
+        name: Rohini Sector 16, Delhi
+        latitude: 28.7325
+        longitude: 77.1199
+      - id: DEL_SAM
+        name: Sri Aurobindo Marg, Delhi
+        latitude: 28.5313
+        longitude: 77.1901
+      - id: DEL_SV
+        name: Sonia Vihar, Delhi
+        latitude: 28.7107
+        longitude: 77.2492
+      - id: DEL_VV
+        name: Vivek Vihar, Delhi
+        latitude: 28.6724
+        longitude: 77.3153
+      - id: DEL_WAZ
+        name: Wazirpur, Delhi
+        latitude: 28.6997
+        longitude: 77.1654
+
+  noida:
+    name: Noida
+    state: Uttar Pradesh
+    latitude: 28.5355
+    longitude: 77.3910
+    stations:
+      - id: NOIDA_1
+        name: Sector 1, Noida
+        latitude: 28.5898
+        longitude: 77.3108
+      - id: NOIDA_125
+        name: Sector 125, Noida
+        latitude: 28.5447
+        longitude: 77.3331
+      - id: NOIDA_62
+        name: Sector 62, Noida
+        latitude: 28.6245
+        longitude: 77.3577
+
+  greater_noida:
+    name: Greater Noida
+    state: Uttar Pradesh
+    latitude: 28.4744
+    longitude: 77.5040
+    stations:
+      - id: GR_NOIDA_KP3
+        name: Knowledge Park III, Gr. Noida
+        latitude: 28.4727
+        longitude: 77.4820
+
+  ghaziabad:
+    name: Ghaziabad
+    state: Uttar Pradesh
+    latitude: 28.6692
+    longitude: 77.4538
+    stations:
+      - id: GZB_IND
+        name: Indirapuram, Ghaziabad
+        latitude: 28.6476
+        longitude: 77.3712
+      - id: GZB_LON
+        name: Loni, Ghaziabad
+        latitude: 28.7520
+        longitude: 77.2880
+      - id: GZB_SN
+        name: Sanjay Nagar, Ghaziabad
+        latitude: 28.6854
+        longitude: 77.4538
+      - id: GZB_VAS
+        name: Vasundhara, Ghaziabad
+        latitude: 28.6603
+        longitude: 77.3575
+
+  gurugram:
+    name: Gurugram
+    state: Haryana
+    latitude: 28.4595
+    longitude: 77.0266
+    stations:
+      - id: GUR_51
+        name: Sector 51, Gurugram
+        latitude: 28.4312
+        longitude: 77.0725
+      - id: GUR_NISE
+        name: Gwal Pahari (NISE), Gurugram
+        latitude: 28.4230
+        longitude: 77.1500
+      - id: GUR_TERI
+        name: TERI Gram, Gurugram
+        latitude: 28.4275
+        longitude: 77.1465
+      - id: GUR_VIK
+        name: Vikas Sadan, Gurugram
+        latitude: 28.4501
+        longitude: 77.0263
+
+  faridabad:
+    name: Faridabad
+    state: Haryana
+    latitude: 28.4089
+    longitude: 77.3178
+    stations:
+      - id: FAR_11
+        name: Sector 11, Faridabad
+        latitude: 28.3773
+        longitude: 77.3164
+      - id: FAR_30
+        name: Sector 30, Faridabad
+        latitude: 28.4089
+        longitude: 77.3087
+      - id: FAR_NIT
+        name: New Industrial Town, Faridabad
+        latitude: 28.3800
+        longitude: 77.2950
+
+live_city_filters:
+  # Names used when querying the data.gov.in CPCB real-time resource.
+  delhi: Delhi
+  noida: Noida
+  greater_noida: Greater Noida
+  ghaziabad: Ghaziabad
+  gurugram: Gurugram
+  faridabad: Faridabad

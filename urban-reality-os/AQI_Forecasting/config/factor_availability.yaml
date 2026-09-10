@@ -1,0 +1,82 @@
+# Multi-factor data availability for Delhi NCR AQI forecasting.
+# Status vocabulary (required):
+#   AVAILABLE | PARTIALLY_AVAILABLE | PROXY | UNAVAILABLE
+# Never invent measurements. Proxies must be labelled and documented.
+
+factors:
+  pollution_ground:
+    status: AVAILABLE
+    source: Bundled station-hour CSV + CPCB realtime when keyed
+    notes: Training file truncated; see docs/DATA_SOURCES.md
+
+  weather:
+    status: AVAILABLE
+    source: Open-Meteo archive / forecast (ERA5-based)
+    notes: >
+      City-centroid meteorology. Training uses historical_observation (archive).
+      Inference injects current_forecast. Historical forecast / previous-runs APIs
+      exist but do not overlap the INTERIM 2016–2019 pollution span — see
+      reports/forecast_aware_weather_status.json and docs/WEATHER_MODES.md.
+
+  stubble_burning:
+    status: PARTIALLY_AVAILABLE
+    source: NASA FIRMS VIIRS/MODIS Area API
+    url: https://firms.modaps.eosdis.nasa.gov/api/area/
+    requires_env: NASA_FIRMS_MAP_KEY
+    notes: >
+      Coverage windows are recorded in data/raw/fires/firms_coverage.json.
+      firms_coverage_flag=1 only inside those windows (station-hour timestamp).
+      Zero fire counts with flag=1 mean no detections in the lookback/radius;
+      flag=0 means FIRMS was not ingested for that time (not observed-zero).
+      Current on-disk detections are primarily Oct–Nov 2018 stubble season.
+
+  traffic:
+    status: PROXY
+    source: Temporal and spatial proxies (no historical Delhi traffic volume API used)
+    notes: >
+      Rush-hour, weekday/weekend, and location road-density ranks. Not
+      observed vehicle counts. Labelled *_proxy in feature names.
+
+  industry:
+    status: PROXY
+    source: data/external/industrial_sites.yaml (publicly known industrial clusters)
+    notes: Distance / density / upwind influence. Not stack emission rates.
+
+  construction:
+    status: PROXY
+    source: data/external/construction_corridors.yaml
+    notes: Static corridor proximity. Not live construction-activity telemetry.
+
+  dust:
+    status: PARTIALLY_AVAILABLE
+    source: Open-Meteo weather (precip, wind, humidity) + dry-spell derived features
+    notes: >
+      Satellite dust / AOD not downloaded by default (disk / latency).
+      dust_risk_proxy combines dry spell, wind, and low humidity.
+
+  regional_transport:
+    status: AVAILABLE
+    source: Neighbouring stations in the same training file
+    notes: Wind-direction gated inverse-distance weighted PM/AQI from other stations
+
+  atmospheric_dispersion:
+    status: PARTIALLY_AVAILABLE
+    source: Bundled pbl_height_m when present + Open-Meteo wind/temp/pressure
+    notes: >
+      ERA5 PBL download script exists under src/download/. Stagnation /
+      dispersion indicators derived when PBL or wind available.
+
+  satellite_aerosol:
+    status: UNAVAILABLE
+    source: Not ingested in default pipeline
+    notes: MODIS AOD / VIIRS AOD documented but not fetched (storage and lag).
+
+  temporal_seasonal:
+    status: AVAILABLE
+    source: Calendar derived from Asia/Kolkata timestamps
+    notes: Includes crop-burning season and selected Indian holiday proxies
+
+  holidays:
+    status: PROXY
+    source: Fixed calendar dates for Diwali-window / Holi (year-specific table)
+    notes: Not a full government holiday calendar API

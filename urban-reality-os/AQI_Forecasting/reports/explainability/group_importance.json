@@ -1,0 +1,18 @@
+{
+  "group_importance_pct": {
+    "pollution": 84.55,
+    "temporal": 9.39,
+    "weather": 1.88,
+    "regional_transport": 1.78,
+    "interactions": 1.06,
+    "dispersion": 0.66,
+    "traffic": 0.25,
+    "other": 0.16,
+    "dust": 0.14,
+    "industry": 0.05,
+    "spatial": 0.05,
+    "construction": 0.03,
+    "stubble_burning": 0.0
+  },
+  "language_required": "Traffic-related features contributed X% of the model's predictive feature importance \u2014 not 'traffic causes X% of Delhi AQI'."
+}

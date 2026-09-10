@@ -1,0 +1,86 @@
+[
+  {
+    "factor": "pollution_ground",
+    "status": "AVAILABLE",
+    "source": "Bundled station-hour CSV + CPCB realtime when keyed",
+    "notes": "Training file truncated; see docs/DATA_SOURCES.md",
+    "url": null
+  },
+  {
+    "factor": "weather",
+    "status": "AVAILABLE",
+    "source": "Open-Meteo archive / forecast (ERA5-based)",
+    "notes": "City-centroid meteorology, not station micrometeorology",
+    "url": null
+  },
+  {
+    "factor": "stubble_burning",
+    "status": "PARTIALLY_AVAILABLE",
+    "source": "NASA FIRMS VIIRS/MODIS Area API",
+    "notes": "Full 2016\u20132019 hourly archive is not mirrored in-repo (API is 1\u20135 day chunks). Pipeline downloads stubble-season windows when a key is set. When detections are missing for a timestamp, fire counts are 0 with firms_coverage_flag=0 and seasonal calendar proxies remain.\n",
+    "url": "https://firms.modaps.eosdis.nasa.gov/api/area/"
+  },
+  {
+    "factor": "traffic",
+    "status": "PROXY",
+    "source": "Temporal and spatial proxies (no historical Delhi traffic volume API used)",
+    "notes": "Rush-hour, weekday/weekend, and location road-density ranks. Not observed vehicle counts. Labelled *_proxy in feature names.\n",
+    "url": null
+  },
+  {
+    "factor": "industry",
+    "status": "PROXY",
+    "source": "data/external/industrial_sites.yaml (publicly known industrial clusters)",
+    "notes": "Distance / density / upwind influence. Not stack emission rates.",
+    "url": null
+  },
+  {
+    "factor": "construction",
+    "status": "PROXY",
+    "source": "data/external/construction_corridors.yaml",
+    "notes": "Static corridor proximity. Not live construction-activity telemetry.",
+    "url": null
+  },
+  {
+    "factor": "dust",
+    "status": "PARTIALLY_AVAILABLE",
+    "source": "Open-Meteo weather (precip, wind, humidity) + dry-spell derived features",
+    "notes": "Satellite dust / AOD not downloaded by default (disk / latency). dust_risk_proxy combines dry spell, wind, and low humidity.\n",
+    "url": null
+  },
+  {
+    "factor": "regional_transport",
+    "status": "AVAILABLE",
+    "source": "Neighbouring stations in the same training file",
+    "notes": "Wind-direction gated inverse-distance weighted PM/AQI from other stations",
+    "url": null
+  },
+  {
+    "factor": "atmospheric_dispersion",
+    "status": "PARTIALLY_AVAILABLE",
+    "source": "Bundled pbl_height_m when present + Open-Meteo wind/temp/pressure",
+    "notes": "ERA5 PBL download script exists under src/download/. Stagnation / dispersion indicators derived when PBL or wind available.\n",
+    "url": null
+  },
+  {
+    "factor": "satellite_aerosol",
+    "status": "UNAVAILABLE",
+    "source": "Not ingested in default pipeline",
+    "notes": "MODIS AOD / VIIRS AOD documented but not fetched (storage and lag).",
+    "url": null
+  },
+  {
+    "factor": "temporal_seasonal",
+    "status": "AVAILABLE",
+    "source": "Calendar derived from Asia/Kolkata timestamps",
+    "notes": "Includes crop-burning season and selected Indian holiday proxies",
+    "url": null
+  },
+  {
+    "factor": "holidays",
+    "status": "PROXY",
+    "source": "Fixed calendar dates for Diwali-window / Holi (year-specific table)",
+    "notes": "Not a full government holiday calendar API",
+    "url": null
+  }
+]

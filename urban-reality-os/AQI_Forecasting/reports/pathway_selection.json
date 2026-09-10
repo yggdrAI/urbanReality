@@ -1,0 +1,10 @@
+{
+  "data_role": "DEVELOPMENT_INTERIM",
+  "selection_rule": "Lower mean validation MAE across compared horizons; test reported not used for choice.",
+  "winner": "pollutant_then_aqi",
+  "note": "INTERIM experiment. Does not change production registry.",
+  "mean_valid_mae": {
+    "direct_aqi": 8.137935759400127,
+    "pollutant_then_aqi": 7.096781406395669
+  }
+}

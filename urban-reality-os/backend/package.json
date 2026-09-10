@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "axios": "^1.6.0",
+    "axios-retry": "^4.5.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
@@ -19,17 +20,17 @@
     "google-auth-library": "^10.5.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^7.3.1",
+    "node-cache": "^5.1.2",
     "nodemailer": "^8.0.4",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "pg": "^8.10.0",
     "pgvector": "^0.1.0",
     "redis": "^4.6.0",
-    "node-cache": "^5.1.2",
-    "turf": "^3.0.14",
-    "axios-retry": "^4.5.0"
+    "turf": "^3.0.14"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^11.2.0",
     "nodemon": "^2.0.22"
   }
 }

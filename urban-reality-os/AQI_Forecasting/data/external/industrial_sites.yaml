@@ -1,0 +1,67 @@
+# Documented NCR industrial / power-related clusters.
+# Coordinates are approximate public locations used ONLY for spatial proxy
+# features (distance, density, upwind influence). They are NOT emission rates.
+# Status: PROXY. Do not treat proximity as measured industrial emissions.
+
+sites:
+  - id: bawana_industrial
+    name: Bawana Industrial Area
+    latitude: 28.7970
+    longitude: 77.0450
+    type: industrial_estate
+    weight: 1.0
+  - id: okhla_industrial
+    name: Okhla Industrial Area
+    latitude: 28.5355
+    longitude: 77.2710
+    type: industrial_estate
+    weight: 1.0
+  - id: mayapuri
+    name: Mayapuri Industrial Area
+    latitude: 28.6310
+    longitude: 77.1300
+    type: industrial_estate
+    weight: 0.9
+  - id: wazirpur
+    name: Wazirpur Industrial Area
+    latitude: 28.7000
+    longitude: 77.1650
+    type: industrial_estate
+    weight: 0.9
+  - id: narela_industrial
+    name: Narela Industrial Area
+    latitude: 28.8420
+    longitude: 77.0880
+    type: industrial_estate
+    weight: 0.8
+  - id: faridabad_industrial
+    name: Faridabad Industrial Belt
+    latitude: 28.4089
+    longitude: 77.3178
+    type: industrial_estate
+    weight: 1.0
+  - id: ghaziabad_industrial
+    name: Ghaziabad Industrial Area
+    latitude: 28.6692
+    longitude: 77.4538
+    type: industrial_estate
+    weight: 0.9
+  - id: gurugram_udyog_vihar
+    name: Udyog Vihar, Gurugram
+    latitude: 28.5020
+    longitude: 77.0880
+    type: industrial_estate
+    weight: 0.9
+  - id: greater_noida_industrial
+    name: Greater Noida Industrial Area
+    latitude: 28.4744
+    longitude: 77.5040
+    type: industrial_estate
+    weight: 0.8
+  - id: badarpur_thermal_legacy
+    name: Badarpur Thermal Power Station (legacy site)
+    latitude: 28.5050
+    longitude: 77.3020
+    type: power_plant_legacy
+    weight: 0.5
+    notes: Plant shut; retained as spatial context only with reduced weight

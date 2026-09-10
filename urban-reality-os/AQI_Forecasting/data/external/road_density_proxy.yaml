@@ -1,0 +1,21 @@
+# Location-level road-density PROXY ranks (1=low … 5=high).
+# Derived from relative urban arterial density, NOT measured AADT.
+# Status: PROXY.
+
+locations:
+  delhi: 5
+  noida: 4
+  greater_noida: 3
+  ghaziabad: 4
+  gurugram: 4
+  faridabad: 4
+
+# Station overrides when a site is known to sit on a major arterial / ISBT / highway.
+stations:
+  DEL_AV: 5
+  DEL_ITO: 5
+  DEL_DWK: 4
+  DEL_PB: 4
+  NOIDA_62: 4
+  GUR_VIK: 4
+  FAR_NIT: 4

@@ -1,0 +1,124 @@
+"""Canonical /api/v1 routes."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Query
+
+from api import handlers
+from api.schemas import (
+    CurrentAQI,
+    ForecastResponse,
+    HealthResponse,
+    LocationOut,
+    ModelInfo,
+    PredictRequest,
+    StationOut,
+)
+
+router = APIRouter(tags=["v1"])
+
+
+@router.get("/health", response_model=HealthResponse)
+def health() -> HealthResponse:
+    return handlers.health()
+
+
+@router.get("/locations", response_model=list[LocationOut])
+def locations() -> list[LocationOut]:
+    return handlers.locations()
+
+
+@router.get("/stations", response_model=list[StationOut])
+def stations(location: str | None = Query(default=None)) -> list[StationOut]:
+    return handlers.stations(location=location)
+
+
+@router.get("/current", response_model=list[CurrentAQI])
+def current(
+    location: str | None = Query(default=None),
+    station: str | None = Query(default=None),
+) -> list[CurrentAQI]:
+    return handlers.current(location=location, station=station)
+
+
+@router.get("/forecast", response_model=list[ForecastResponse])
+def forecast_all(location: str | None = None, station: str | None = None) -> list[ForecastResponse]:
+    return handlers.forecast_all(location=location, station=station)
+
+
+@router.get("/forecast/{location}", response_model=list[ForecastResponse])
+def forecast_location(location: str) -> list[ForecastResponse]:
+    return handlers.forecast_location(location)
+
+
+@router.get("/pollutants")
+def pollutants(location: str | None = None, station: str | None = None):
+    return handlers.pollutants(location=location, station=station)
+
+
+@router.get("/weather")
+def weather(location: str = Query(..., description="Location id, e.g. delhi")):
+    return handlers.weather(location=location)
+
+
+@router.get("/fire-activity")
+def fire_activity(location: str | None = None, station: str | None = None):
+    return handlers.fire_activity(location=location, station=station)
+
+
+@router.get("/regional-transport")
+def regional_transport(location: str | None = None, station: str | None = None):
+    return handlers.regional_transport(location=location, station=station)
+
+
+@router.get("/model-info", response_model=ModelInfo)
+def model_info() -> ModelInfo:
+    return handlers.model_info()
+
+
+@router.get("/metrics")
+def metrics():
+    return handlers.metrics()
+
+
+@router.get("/features")
+def features():
+    return handlers.features()
+
+
+@router.get("/factors/availability")
+def factor_availability():
+    return handlers.factor_availability()
+
+
+@router.get("/explainability/groups")
+def explainability_groups():
+    return handlers.explainability_groups()
+
+
+@router.get("/explainability/local")
+def explainability_local(
+    station: str = Query(..., description="Station id, e.g. DEL_AV"),
+    horizon: int = Query(1, ge=1, le=72),
+):
+    return handlers.explainability_local(station=station, horizon=horizon)
+
+
+@router.get("/ablation")
+def ablation_metrics():
+    return handlers.ablation_metrics()
+
+
+@router.get("/data-freshness")
+def data_freshness():
+    return handlers.data_freshness_summary()
+
+
+@router.post("/predict", response_model=ForecastResponse)
+def predict(req: PredictRequest) -> ForecastResponse:
+    return handlers.predict(req)
+
+
+@router.post("/scenarios")
+def scenarios(payload: dict):
+    return handlers.scenarios(payload)

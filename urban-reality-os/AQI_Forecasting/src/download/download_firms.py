@@ -1,49 +1,45 @@
-import os
-from pathlib import Path
+"""Download NASA FIRMS active-fire detections for the NCR agricultural domain.
 
-import pandas as pd
-import requests
-from dotenv import load_dotenv
+Official API: https://firms.modaps.eosdis.nasa.gov/api/area/
+Requires NASA_FIRMS_MAP_KEY in .env.
 
-ROOT = Path(__file__).resolve().parents[2]
+Default: stubble-season windows (Oct–Nov) for years overlapping the training
+file. Full multi-year hourly archive is not mirrored — status remains
+PARTIALLY_AVAILABLE when coverage is incomplete.
+"""
 
-load_dotenv()
+from __future__ import annotations
 
-MAP_KEY = os.getenv("NASA_FIRMS_MAP_KEY")
+import argparse
 
-if not MAP_KEY:
-    raise ValueError("NASA_FIRMS_MAP_KEY not found in .env")
+from src.factors.fires import download_firms_window, download_stubble_season_fires
+from src.utils import setup_logging
 
-# Delhi/Punjab/Haryana region
-west = 73.0
-south = 26.0
-east = 80.5
-north = 32.5
-
-area = f"{west},{south},{east},{north}"
-
-# Example: 1 day sample request
-# For historical training, this should later be expanded carefully with a rate-limited loop.
-days = 1
-
-url = (
-    f"https://firms.modaps.eosdis.nasa.gov/"
-    f"api/area/csv/{MAP_KEY}/"
-    f"VIIRS_NOAA20_NRT/{area}/{days}"
-)
-
-print("Downloading FIRMS data...")
-response = requests.get(url, timeout=60)
-response.raise_for_status()
-
-output = ROOT / "data" / "raw" / "fires" / "firms_sample.csv"
-output.parent.mkdir(parents=True, exist_ok=True)
-
-with open(output, "wb") as f:
-    f.write(response.content)
+LOGGER = setup_logging("download_firms")
 
 
-df = pd.read_csv(output)
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--years", nargs="*", type=int, default=[2017, 2018])
+    parser.add_argument("--recent-days", type=int, default=0, help="Also fetch last N days NRT (1–5)")
+    args = parser.parse_args()
+    path = download_stubble_season_fires(years=args.years)
+    if path:
+        LOGGER.info("Stubble-season archive: %s", path)
+    if args.recent_days:
+        from datetime import date, timedelta
 
-print("Rows:", len(df))
-print(df.head())
+        end = date.today()
+        start = end - timedelta(days=max(1, min(args.recent_days, 5)) - 1)
+        recent = download_firms_window(start, end, source="VIIRS_SNPP_NRT", day_range=5)
+        if not recent.empty:
+            out = path.parent / "firms_recent_nrt.csv" if path else None
+            from src.config import resolve_path
+
+            out = resolve_path("data/raw/fires/firms_recent_nrt.csv")
+            recent.to_csv(out, index=False)
+            LOGGER.info("Wrote recent NRT fires: %s (%s rows)", out, len(recent))
+
+
+if __name__ == "__main__":
+    main()

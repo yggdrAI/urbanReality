@@ -1,0 +1,212 @@
+project:
+  name: delhi-ncr-aqi-forecast
+  timezone: Asia/Kolkata
+  forecast_horizon_hours: 72
+  random_seed: 42
+
+paths:
+  raw_pollution: data/raw/pollution/delhi_ncr_all_stations_2016_2026.csv
+  # Optional longer genuine archive — if this file exists it is preferred:
+  # raw_pollution_override: data/raw/pollution/delhi_ncr_hourly_full.parquet
+  raw_pollution_dir: data/raw/pollution
+  raw_weather_dir: data/raw/weather
+  interim_dir: data/interim
+  processed_dir: data/processed
+  external_dir: data/external
+  models_dir: models
+  reports_dir: reports
+  logs_dir: logs
+  cache_dir: data/cache
+
+data:
+  timestamp_col: timestamp
+  station_id_col: station_id
+  # The bundled historical file is truncated at Excel's 1,048,576-row limit
+  # and ends on 2019-02-23 despite the filename. See docs/DATA_SOURCES.md.
+  expected_excel_truncation_rows: 1048575
+  role: DEVELOPMENT_INTERIM
+  role_note: >
+    Keep this extract runnable for development. Do NOT claim final 72-hour
+    operational performance until a longer validated Delhi-NCR archive is
+    supplied via paths.raw_pollution_override (or by updating raw_pollution)
+    and models are retrained.
+pollutants:
+  - pm25
+  - pm10
+  - no2
+  - so2
+  - co
+  - o3
+  - nh3
+  - pb
+
+weather:
+  variables:
+    - temperature
+    - humidity
+    - wind_speed
+    - wind_direction
+    - pressure
+    - precipitation
+    - cloud_cover
+    - visibility
+    - shortwave_radiation
+  # Open-Meteo is the default weather source (no key required for non-commercial use).
+  # ERA5/CDS remains available via src/download/ for research-grade reanalysis.
+  open_meteo_archive: https://archive-api.open-meteo.com/v1/archive
+  open_meteo_forecast: https://api.open-meteo.com/v1/forecast
+  open_meteo_air_quality: https://air-quality-api.open-meteo.com/v1/air-quality
+  open_meteo_previous_runs: https://previous-runs-api.open-meteo.com/v1/forecast
+  open_meteo_historical_forecast: https://historical-forecast-api.open-meteo.com/v1/forecast
+  # Previous Runs (~2024+) / Historical Forecast (~2021+) do NOT overlap INTERIM pollution (→2019-02-23).
+
+aqi:
+  standard: CPCB_NAQI
+  cap: 500
+  min_pollutants: 3
+  require_pm: true
+  # Official AQI uses 24h averages (8h for CO/O3). Hourly forecasting also
+  # computes an instantaneous sub-index for the hourly target. See docs/FEATURES.md.
+  hourly_nowcast: true
+
+validation:
+  duplicate_timestamps: true
+  missing_timestamps: true
+  impossible_weather: true
+  spike_zscore: 8.0
+  min_temperature_c: -10
+  max_temperature_c: 55
+  min_humidity: 0
+  max_humidity: 100
+  min_wind_speed: 0
+  max_wind_speed_ms: 50
+  min_pressure_hpa: 870
+  max_pressure_hpa: 1080
+  pollutant_clip:
+    pm25: [0, 1500]
+    pm10: [0, 3000]
+    no2: [0, 1000]
+    so2: [0, 2000]
+    co: [0, 50]
+    o3: [0, 800]
+    nh3: [0, 2000]
+    pb: [0, 10]
+
+preprocessing:
+  freq: 1h
+  interpolate_limit_hours: 6
+  # Do not silently drop flagged rows. Transform only with an audit trail.
+  winsorize_percentiles: [0.1, 99.9]
+  replace_bundled_weather_with_open_meteo: true
+
+features:
+  primary_vars:
+    - aqi
+    - pm25
+    - pm10
+  secondary_vars:
+    - no2
+    - so2
+    - co
+    - o3
+    - nh3
+    - temperature
+    - humidity
+    - wind_speed
+    - precipitation
+    - pressure
+    - pbl_height
+  primary_lags: [1, 2, 3, 6, 12, 24, 48, 72]
+  secondary_lags: [1, 6, 12, 24]
+  primary_windows: [3, 6, 12, 24, 48, 72]
+  secondary_windows: [3, 24]
+  rolling_stats_primary: [mean, std, min, max, median]
+  rolling_stats_secondary: [mean, std]
+  # Rolling windows are computed on data available at time t (including t).
+  # Targets use future shifts only. See docs/FEATURES.md.
+
+split:
+  method: chronological
+  train_ratio: 0.70
+  valid_ratio: 0.15
+  test_ratio: 0.15
+  walk_forward_splits: 3
+
+models:
+  enabled:
+    - persistence
+    - seasonal_naive
+    - moving_average
+    - hist_gradient_boosting
+    - random_forest
+    - xgboost
+    - lightgbm
+  optional:
+    - catboost
+    - lstm
+  # LSTM is implemented but off by default: lag/rolling tree models are a better
+  # fit for this tabular dataset on CPU. Enable if a GPU / longer runtime is available.
+  train_lstm: false
+  fast_stations:
+    - DEL_AV
+    - NOIDA_62
+    - GR_NOIDA_KP3
+    - GZB_VAS
+    - GUR_51
+    - FAR_30
+  lstm_lookback: 72
+  lstm_hidden: 64
+  lstm_epochs: 15
+  lstm_batch_size: 256
+  moving_average_window: 24
+  n_jobs: -1
+  # Direct models are trained for these horizons; recursive uses the 1h model.
+  direct_horizons: [1, 6, 12, 24, 48, 72]
+  recursive: true
+
+tuning:
+  engine: optuna
+  n_trials: 12
+  timeout_seconds: 900
+  # Tune only on train+valid. Never on test.
+  cv_splits: 3
+
+uncertainty:
+  method: conformal_residual
+  quantiles: [0.1, 0.5, 0.9]
+  conformal_coverage: 0.90
+
+explainability:
+  shap_sample_size: 400
+  top_k: 15
+
+factors:
+  include_fires: true
+  # Attempt FIRMS download during pipeline when key is present.
+  download_firms_on_pipeline: true
+  firms_years: [2018]
+
+ablation:
+  enabled: true
+  # Ablation uses HistGradientBoosting for speed/comparability across A–D.
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  title: Delhi NCR AQI Forecast API
+  version: 1.1.0
+  canonical_prefix: /api/v1
+
+cache:
+  sqlite_path: data/cache/api_cache.sqlite
+  default_ttl_seconds: 1800
+  ttl_seconds:
+    cpcb_realtime: 900
+    open_meteo_forecast: 1800
+    firms: 7200
+    openaq: 3600
+
+dashboard:
+  title: Delhi NCR Air Quality Forecast
+  default_location: delhi
+  default_station: DEL_AV

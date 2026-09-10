@@ -1,0 +1,41 @@
+{
+  "data_role": "DEVELOPMENT_INTERIM",
+  "weights_by_horizon": {
+    "1": {
+      "xgboost": 1.0,
+      "lightgbm": 0.0,
+      "hist_gradient_boosting": 0.0
+    },
+    "6": {
+      "xgboost": 1.0,
+      "lightgbm": 0.0,
+      "hist_gradient_boosting": 0.0
+    },
+    "12": {
+      "xgboost": 1.0,
+      "lightgbm": 0.0,
+      "hist_gradient_boosting": 0.0
+    },
+    "24": {
+      "xgboost": 1.0,
+      "lightgbm": 0.0,
+      "hist_gradient_boosting": 0.0
+    },
+    "48": {
+      "xgboost": 1.0,
+      "lightgbm": 0.0,
+      "hist_gradient_boosting": 0.0
+    },
+    "72": {
+      "xgboost": 1.0,
+      "lightgbm": 0.0,
+      "hist_gradient_boosting": 0.0
+    }
+  },
+  "weights_fit_on": "chronological_validation",
+  "h1_best_single_test_mae": 5.637010827244557,
+  "h1_ensemble_test_mae": 5.648743996460202,
+  "promote_ensemble": false,
+  "production_registry_updated": false,
+  "note": "Ensemble did not beat best single model on h=1 test MAE (or insufficient models). Not promoted."
+}

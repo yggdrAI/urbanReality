@@ -1,0 +1,17 @@
+# Selected Indian festival windows that affect traffic and fireworks (PROXY).
+# Dates are civil-calendar approximations for years present in the training span.
+# Not an exhaustive gazetted holiday feed.
+
+events:
+  - name: holi
+    dates: ["2016-03-24", "2017-03-13", "2018-03-02", "2019-03-21"]
+    window_days_before: 0
+    window_days_after: 0
+  - name: diwali
+    dates: ["2016-10-30", "2017-10-19", "2018-11-07"]
+    window_days_before: 2
+    window_days_after: 2
+  - name: dussehra
+    dates: ["2016-10-11", "2017-09-30", "2018-10-19"]
+    window_days_before: 0
+    window_days_after: 0

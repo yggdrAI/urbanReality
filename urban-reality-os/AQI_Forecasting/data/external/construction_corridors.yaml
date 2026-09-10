@@ -1,0 +1,34 @@
+# Major infrastructure / construction corridor centroids (PROXY).
+# Not live construction telemetry. Used for distance and density proxies.
+
+corridors:
+  - id: dwarka_expressway
+    name: Dwarka Expressway corridor
+    latitude: 28.5200
+    longitude: 77.0200
+    weight: 1.0
+  - id: eastern_peripheral
+    name: Eastern Peripheral Expressway (NCR arc)
+    latitude: 28.6500
+    longitude: 77.4500
+    weight: 0.8
+  - id: western_peripheral
+    name: Western Peripheral Expressway (NCR arc)
+    latitude: 28.6500
+    longitude: 76.9500
+    weight: 0.8
+  - id: yamuna_expressway_noida
+    name: Yamuna Expressway / Noida extension
+    latitude: 28.5300
+    longitude: 77.3900
+    weight: 0.9
+  - id: central_delhi_redevelopment
+    name: Central Delhi redevelopment belt
+    latitude: 28.6320
+    longitude: 77.2190
+    weight: 0.7
+  - id: aerocity
+    name: Aerocity / airport periphery
+    latitude: 28.5500
+    longitude: 77.0900
+    weight: 0.8

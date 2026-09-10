@@ -1,0 +1,65 @@
+{
+  "generated_at": "2026-09-11T03:23:56.288532+05:30",
+  "location_id": "delhi",
+  "interim_pollution_span": {
+    "start": "2016-01-01",
+    "end": "2019-02-23"
+  },
+  "training_weather_mode_default": "historical_observation",
+  "apis": {
+    "previous_runs": {
+      "status": "AVAILABLE",
+      "url": "https://previous-runs-api.open-meteo.com/v1/forecast",
+      "probe_start": "2026-09-06",
+      "probe_end": "2026-09-08",
+      "n_rows": 72,
+      "columns": [
+        "timestamp",
+        "location_id",
+        "temperature",
+        "humidity",
+        "dew_point",
+        "precipitation",
+        "pressure",
+        "cloud_cover",
+        "wind_speed",
+        "wind_direction",
+        "weather_input_mode",
+        "forecast_lead_days"
+      ]
+    },
+    "historical_forecast": {
+      "status": "AVAILABLE",
+      "url": "https://historical-forecast-api.open-meteo.com/v1/forecast",
+      "probe_start": "2026-09-06",
+      "probe_end": "2026-09-08",
+      "n_rows": 72,
+      "columns": [
+        "timestamp",
+        "location_id",
+        "latitude",
+        "longitude",
+        "temperature",
+        "humidity",
+        "dew_point",
+        "precipitation",
+        "rain",
+        "pressure",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed",
+        "wind_direction",
+        "wind_gusts",
+        "shortwave_radiation",
+        "weather_input_mode"
+      ]
+    }
+  },
+  "alignment_with_interim_pollution": {
+    "previous_runs": "UNAVAILABLE",
+    "historical_forecast": "UNAVAILABLE",
+    "reason": "Open-Meteo Previous Runs (~2024+) and Historical Forecast (~2021+) do not overlap the INTERIM pollution extract ending 2019-02-23. Forecast-aware training/validation requires a modern pollution archive."
+  },
+  "recommendation": "Keep training on historical_observation for the INTERIM extract. Use current_forecast at inference. When a post-2021 Delhi-NCR hourly archive is supplied, re-run this probe and train Model_fc with historical_forecast / previous_runs covariates."
+}
