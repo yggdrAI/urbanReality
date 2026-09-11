@@ -4,9 +4,18 @@ The system distinguishes three weather input modes. Do not conflate them.
 
 | Mode | Code constant | Meaning |
 | --- | --- | --- |
-| Historical observation | `historical_observation` | Archive / reanalysis weather at time *t* (Open-Meteo archive). **Current training default** on the INTERIM 2016–2019-02-23 pollution extract. |
-| Historical weather forecast | `historical_forecast` | As-of forecasts that would have been available at *t* (Open-Meteo Previous Runs / Historical Forecast). **Not yet used for training.** |
-| Current weather forecast | `current_forecast` | Live Open-Meteo forecast at inference time. |
+| Historical observation | `historical_observation` | Archive / reanalysis at time *t* (yearly interim CSVs preferred; else Open-Meteo archive). |
+| Historical weather forecast | `historical_forecast` | As-of forecasts available at *t* (Open-Meteo Previous Runs / Historical Forecast). **Not yet used for training** (no overlap with INTERIM pollution →2019-02-23). |
+| Current weather forecast | `current_forecast` | Live Open-Meteo forecast at inference. |
+
+## Training vs serving alignment
+
+| Setting (`weather.training_alignment`) | Training weather columns | Serving |
+| --- | --- | --- |
+| `origin` (legacy) | Weather at origin *t* | Forecast injected at *t+h* → **mismatch** |
+| `target_horizon` (**default**) | Archive weather at *t+h* + calendar at *t+h* (`src/weather_horizon.py`) | Forecast at *t+h* → **aligned protocol** (still observation proxy, not true historical forecast) |
+
+**Do not claim operational 72h skill** until models are retrained with `target_horizon` (and ideally true historical forecasts when available) and re-evaluated.
 
 ## Inference (production serving)
 

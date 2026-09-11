@@ -24,7 +24,9 @@ REQUIRED = [
     ("docs/TRAFFIC_DATA_STATUS.md", "Traffic PROXY status"),
     ("docs/PHASE36_VALIDATION_CHECKLIST.md", "Phase 36 checklist"),
     ("models/registry/registry.json", "Model registry"),
-    ("data/raw/fires/firms_coverage.json", "FIRMS coverage manifest"),
+    ("data/interim/fires/firms_coverage_manifest.csv", "FIRMS coverage manifest (interim)"),
+    ("data/interim/fires/firms_north_india_2018.parquet", "FIRMS North-India 2018 parquet"),
+    ("reports/firms_north_india_validation.md", "FIRMS North-India validation"),
 ]
 
 

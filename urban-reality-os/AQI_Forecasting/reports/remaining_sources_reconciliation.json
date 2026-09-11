@@ -1,0 +1,53 @@
+{
+  "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\docs\\REMAINING_SOURCES.csv",
+  "exists": false,
+  "role": "DATA_READINESS_SPECIFICATION",
+  "ml_input": false,
+  "status": "MISSING",
+  "note": "docs/REMAINING_SOURCES.csv was listed as added but is not in the repository. Cannot mark checklist rows AVAILABLE/MISSING from that file. See project_doc_gaps for architecture-derived gaps only.",
+  "project_doc_gaps": [
+    {
+      "source": "Official CPCB multi-year pollutant archive (pm25/pm10/...) 2016\u20132026",
+      "status": "PARTIALLY_AVAILABLE",
+      "evidence": "delhi_ncr_all_stations_2016_2026.csv truncated to 2019-02-23; cpcb-aqi-ncr.csv is AQI-only 2017\u20132023",
+      "needed_for_production": true
+    },
+    {
+      "source": "docs/REMAINING_SOURCES.csv checklist",
+      "status": "MISSING",
+      "evidence": "File not present under docs/",
+      "needed_for_production": false
+    },
+    {
+      "source": "Observed historical traffic volumes (Delhi NCR)",
+      "status": "MISSING",
+      "evidence": "Only PROXY rush-hour + road_density_proxy / OSM-derived static road features",
+      "needed_for_production": true
+    },
+    {
+      "source": "Satellite AOD / dust products",
+      "status": "MISSING",
+      "evidence": "factor_availability.satellite_aerosol = UNAVAILABLE",
+      "needed_for_production": false
+    },
+    {
+      "source": "OSM regeneration tooling (osmium) to reproduce road-density CSV",
+      "status": "UNVERIFIED/BLOCKED",
+      "evidence": "NewDelhi.osm.pbf present; pyosmium not installed; comparison not run",
+      "needed_for_production": false
+    },
+    {
+      "source": "2026 holiday PDF OCR validation",
+      "status": "UNVERIFIED/BLOCKED",
+      "evidence": "PDF image-based; CSV present but PDF\u2194CSV not machine-validated",
+      "needed_for_production": false
+    },
+    {
+      "source": "Full NCR state/UT holiday calendars (not only Central Gov Delhi)",
+      "status": "MISSING",
+      "evidence": "ALL_YEARS_NOTIFICATION_REFERENCE is Central Gov Delhi/New Delhi (+ DU) scope",
+      "needed_for_production": true
+    }
+  ],
+  "checklist_rows": []
+}

@@ -1,10 +1,11 @@
 {
   "data_role": "DEVELOPMENT_INTERIM",
-  "selection_rule": "Lower mean validation MAE across compared horizons; test reported not used for choice.",
+  "selection_rule": "Lower mean validation MAE across compared horizons; models fit on train only; test reported not used for choice.",
   "winner": "pollutant_then_aqi",
+  "fit_on": "train",
   "note": "INTERIM experiment. Does not change production registry.",
   "mean_valid_mae": {
-    "direct_aqi": 8.137935759400127,
-    "pollutant_then_aqi": 7.096781406395669
+    "direct_aqi": 8.286860062092554,
+    "pollutant_then_aqi": 7.12554959379684
   }
 }

@@ -124,6 +124,8 @@ def test_regional_ignores_future_neighbour():
 def test_firms_ignores_future_fires(tmp_path, monkeypatch):
     """Fire after origin hour must not enter 24h lookback counts at origin."""
     start, end = stubble_season_window(2018)
+    monkeypatch.setattr("src.factors.fires.coverage_manifest_csv_path", lambda: tmp_path / "missing.csv")
+    monkeypatch.setattr("src.factors.fires.interim_coverage_json_path", lambda: tmp_path / "missing.json")
     manifest = tmp_path / "firms_coverage.json"
     monkeypatch.setattr("src.factors.fires.coverage_manifest_path", lambda: manifest)
     write_firms_coverage_manifest(

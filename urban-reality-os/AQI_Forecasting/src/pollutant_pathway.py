@@ -15,8 +15,9 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from src.aqi_calculator import calculate_aqi
 from src.config import load_config, resolve_path
 from src.splits import chronological_split
-from src.train import feature_columns, load_feature_table, regression_metrics
+from src.train import _xy, feature_columns, load_feature_table, regression_metrics
 from src.utils import save_json, setup_logging
+from src.weather_horizon import ALIGNMENT_TARGET_HORIZON, align_frame_weather_to_horizon, training_weather_alignment
 
 LOGGER = setup_logging("pollutant_pathway")
 
@@ -86,30 +87,24 @@ def run_pathway_comparison(
                 df[f"target_aqi_h{h}"] = df.groupby("station_id")["aqi"].shift(-h)
 
     split = chronological_split(df)
-    train_valid = pd.concat([split.train, split.valid], ignore_index=True)
     rows: list[dict[str, Any]] = []
 
     for horizon in horizons:
         target = f"target_aqi_h{horizon}"
-        tv = train_valid.dropna(subset=[target])
-        va = split.valid.dropna(subset=[target])
-        te = split.test.dropna(subset=[target])
-        if tv.empty or va.empty or te.empty:
+        # Fit train-only; valid selects; test is one-shot report (tune.py protocol).
+        # Use shared _xy so weather.training_alignment (target_horizon) applies.
+        tr, X_tr, y_tr = _xy(split.train, cols, horizon)
+        va, X_va, y_va = _xy(split.valid, cols, horizon)
+        te, X_te, y_te = _xy(split.test, cols, horizon)
+        if len(tr) == 0 or len(va) == 0 or len(te) == 0:
             LOGGER.warning("Skip h=%s; empty split after dropna.", horizon)
             continue
-
-        X_tv = tv[cols].apply(pd.to_numeric, errors="coerce")
-        y_tv = tv[target].astype(float).to_numpy()
-        X_va = va[cols].apply(pd.to_numeric, errors="coerce")
-        y_va = va[target].astype(float).to_numpy()
-        X_te = te[cols].apply(pd.to_numeric, errors="coerce")
-        y_te = te[target].astype(float).to_numpy()
 
         # Pathway A: direct AQI
         direct = HistGradientBoostingRegressor(
             max_depth=6, max_iter=100, learning_rate=0.08, l2_regularization=0.1, random_state=42
         )
-        direct.fit(X_tv, y_tv)
+        direct.fit(X_tr, y_tr)
         pred_va_d = np.asarray(direct.predict(X_va), dtype=float)
         pred_te_d = np.asarray(direct.predict(X_te), dtype=float)
         m_va_d = regression_metrics(y_va, pred_va_d)
@@ -128,19 +123,28 @@ def run_pathway_comparison(
                 "n_valid": m_va_d["n"],
                 "n_test": m_te_d["n"],
                 "data_role": (cfg.get("data") or {}).get("role", "DEVELOPMENT_INTERIM"),
+                "weather_training_alignment": training_weather_alignment(cfg),
             }
         )
 
-        # Pathway B: pollutant-first
+        # Pathway B: pollutant-first (same weather alignment as direct)
+        train_aligned = split.train
+        valid_aligned = split.valid
+        test_aligned = split.test
+        if training_weather_alignment(cfg) == ALIGNMENT_TARGET_HORIZON:
+            train_aligned = align_frame_weather_to_horizon(split.train, horizon)
+            valid_aligned = align_frame_weather_to_horizon(split.valid, horizon)
+            test_aligned = align_frame_weather_to_horizon(split.test, horizon)
+
         pred_va_p: dict[str, np.ndarray] = {}
         pred_te_p: dict[str, np.ndarray] = {}
         used = []
         for p in pollutants:
             if f"target_{p}_h{horizon}" not in df.columns:
                 continue
-            tr_p, X_tr_p, y_tr_p = _xy_pollutant(train_valid, cols, p, horizon)
-            va_p, X_va_p, y_va_p = _xy_pollutant(split.valid, cols, p, horizon)
-            te_p, X_te_p, y_te_p = _xy_pollutant(split.test, cols, p, horizon)
+            tr_p, X_tr_p, y_tr_p = _xy_pollutant(train_aligned, cols, p, horizon)
+            va_p, X_va_p, y_va_p = _xy_pollutant(valid_aligned, cols, p, horizon)
+            te_p, X_te_p, y_te_p = _xy_pollutant(test_aligned, cols, p, horizon)
             if len(tr_p) < 500:
                 continue
             model_p = HistGradientBoostingRegressor(
@@ -194,8 +198,9 @@ def run_pathway_comparison(
 
     selection: dict[str, Any] = {
         "data_role": (cfg.get("data") or {}).get("role", "DEVELOPMENT_INTERIM"),
-        "selection_rule": "Lower mean validation MAE across compared horizons; test reported not used for choice.",
+        "selection_rule": "Lower mean validation MAE across compared horizons; models fit on train only; test reported not used for choice.",
         "winner": None,
+        "fit_on": "train",
         "note": "INTERIM experiment. Does not change production registry.",
     }
     if not result.empty:

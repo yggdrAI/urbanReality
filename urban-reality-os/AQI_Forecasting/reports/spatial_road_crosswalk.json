@@ -1,0 +1,36 @@
+{
+  "inventory": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\delhi_ncr_road_density_proximity.csv",
+    "rows": 12614,
+    "columns": [
+      "cell_id",
+      "center_lon",
+      "center_lat",
+      "road_length_km",
+      "road_density_km_per_km2",
+      "n_road_segments",
+      "dist_to_nearest_road_m"
+    ],
+    "lon_min": 76.755149,
+    "lon_max": 77.848984,
+    "lat_min": 27.836772,
+    "lat_max": 28.919101,
+    "road_density_min": 0.0,
+    "road_density_max": 50.8307,
+    "duplicate_cell_id": 0,
+    "crs_assumption": "WGS84 lon/lat degrees (EPSG:4326) \u2014 not explicitly declared in file",
+    "raw_immutable": true
+  },
+  "n_stations_total": 38,
+  "n_matched": 38,
+  "n_unmatched_far": 0,
+  "n_unmatched_no_coords": 0,
+  "max_match_km": 5.0,
+  "features_static": true,
+  "leakage_risk": "none \u2014 temporally static spatial attributes",
+  "outputs": {
+    "crosswalk_csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\spatial\\station_road_density_crosswalk.csv",
+    "crosswalk_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\spatial\\station_road_density_crosswalk.parquet",
+    "cells_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\spatial\\road_density_cells.parquet"
+  }
+}

@@ -25,16 +25,17 @@ Targets (`target_aqi_h*`) may use future AQI and must **never** enter the model 
 | Calendar | Functions of timestamp | Using unknown future events | **SAFE** — deterministic clock |
 | Regional transport | Same-timestamp neighbour IDW | Using neighbour at t+k | **SAFE** — contemporaneous only; spike test |
 | FIRMS | Rolling lookbacks on fires with `hour <= t` | Including fires after t | **SAFE** — aligned then rolling past; spike test |
-| `firms_coverage_flag` | Temporal coverage windows | N/A (metadata) | **SAFE** — not a future observation |
+| `firms_coverage_flag` | Successful raw-file date span **and** station within `source_radius_km` of ingest bbox | Treating missing coverage as zero fires; date-only checks | **SAFE** — time + bbox/radius (`FirmsCoverageRegion`); uncovered ≠ observed-zero |
 | Weather (training) | Archive merge at t | Using t+h archive as if known at t | **INTERIM RISK for ops skill** — labelled `historical_observation`; not a classic label leak into features at t, but optimistic for 72h ops |
 | Weather (inference) | Forecast at t+h injected into schema | Using observed future weather | **SAFE for ops** if forecast API used; see `docs/WEATHER_MODES.md` |
 | AQI | CPCB from concentrations at same row | Using future pollutants | **SAFE** |
-| Scaling / medians | Train-split medians in model bundle | Fit on full data including test | **CHECK** — bundles store train medians from training path; do not refit on test |
-| Feature selection | Optuna / importance | Tuning on test | **SAFE when Optuna unused or train/valid only** — default pipeline does not tune on test |
+| Scaling / medians | Train-split medians in model bundle | Fit on full data including test | **SAFE** — medians from train; do not refit on test |
+| Feature selection | Optuna / importance | Tuning on test | **SAFE** — Optuna fits train, scores valid (`src/tune.py`) |
 | Chronological split | 70/15/15 by time | Random shuffle | **SAFE** |
 | Walk-forward | Implemented in `src/walk_forward.py`; reports in `reports/walk_forward.csv` | Production family still selected on chronological valid MAE | **SAFE** — fold models are report-only |
-| Ablation | Valid MAE for A–D | Test peeking | **SAFE** — winner from validation |
-| Conformal widths | Valid residuals | Test residuals for widths | **SAFE** — validation split |
+| Train / ablation / pathway fit | Fit on `split.train`, score `split.valid` | ~~Former bug: fit on train+valid then score valid~~ | **FIXED** — same protocol as `tune.py`; `tests/test_ml_protocol_bugs.py` |
+| Ablation / pathway selection | Valid MAE | Test peeking | **SAFE** — winner from held-out validation after train-only fit |
+| Conformal widths | Train-only clone residuals on valid | Scoring a train+valid-fit model on valid | **FIXED** — `conformal_width` always refits train-only |
 | Scenarios | Perturb features | Causal claims | **N/A** — labelled MODEL SCENARIOS |
 
 ---
@@ -61,6 +62,14 @@ Automated checks live in `tests/test_leakage.py` (`test_targets_excluded_from_fe
 
 ---
 
+## Selection / conformal protocol (code-level)
+
+**Fixed (2026-09):** `train.py`, `ablation.py`, and `pollutant_pathway.py` previously concatenated train+valid before `fit`, then reported validation MAE on that same valid slice. That contaminated ablation/pathway/ensemble *selection* (not the chronological test metrics in `evaluate.py`). All three now fit train-only and score valid, matching `tune.py`. `forecast.conformal_width` refits a clone on train and measures residuals on valid so interval widths are not understated by in-sample residuals.
+
+**Recursive rollout:** `forecast_station` updates `aqi` lag/roll columns from the growing prediction history (`src/recursive_features.py`). Calendar features update even when forecast weather is unavailable.
+
+---
+
 ## Conclusion
 
-Core feature construction is **temporally leakage-safe** under the stated rule. Remaining work is **forecast-aware training/evaluation** and **walk-forward selection**, not fixing lag/roll label leaks.
+Core feature construction is **temporally leakage-safe** under the stated rule. Selection and conformal calibration now follow a train-fit / valid-score protocol. Remaining work is **forecast-aware training/evaluation** and **walk-forward family selection**, not fixing lag/roll label leaks.

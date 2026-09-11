@@ -29,3 +29,9 @@ reports/figures/*.png
 Thumbs.db
 cdsapi_config
 .cdsapirc
+# Large raw geospatial data
+data/raw/**/*.osm.pbf
+data/raw/**/*.osm.pbf.zip
+
+# Large raw datasets
+data/raw/

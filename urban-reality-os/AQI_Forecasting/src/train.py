@@ -139,8 +139,18 @@ def build_estimators(n_jobs: int) -> dict[str, Any]:
 
 
 def _xy(df: pd.DataFrame, cols: list[str], horizon: int):
+    """Build X/y for a horizon; optionally align weather/calendar to t+h (serving match)."""
+    from src.weather_horizon import (
+        ALIGNMENT_TARGET_HORIZON,
+        align_frame_weather_to_horizon,
+        training_weather_alignment,
+    )
+
     target = f"target_aqi_h{horizon}"
-    work = df.dropna(subset=[target])
+    work = df.dropna(subset=[target]).copy()
+    alignment = training_weather_alignment()
+    if alignment == ALIGNMENT_TARGET_HORIZON:
+        work = align_frame_weather_to_horizon(work, int(horizon))
     X = work[cols].apply(pd.to_numeric, errors="coerce")
     y = work[target].astype(float).to_numpy()
     return work, X, y
@@ -186,13 +196,23 @@ def train_models(fast: bool = False) -> dict[str, Any]:
         "models": [],
     }
 
-    train_valid = pd.concat([split.train, split.valid], ignore_index=True)
+    # Fit on train only; score valid for selection (same protocol as tune.py).
+    # Never fit on valid then score valid — that contaminates selection MAE.
     metrics_rows: list[dict[str, Any]] = []
+    from src.weather_horizon import training_weather_alignment
+
+    registry["fit_protocol"] = {
+        "fit_on": "train",
+        "select_on": "valid",
+        "holdout": "test",
+        "note": "Matches src/tune.py. Test is reserved for evaluate.py one-shot reporting.",
+        "weather_training_alignment": training_weather_alignment(cfg),
+    }
 
     for horizon in horizons:
-        tv, X_tv, y_tv = _xy(train_valid, cols, horizon)
+        tr, X_tr, y_tr = _xy(split.train, cols, horizon)
         va, X_va, y_va = _xy(split.valid, cols, horizon)
-        LOGGER.info("Horizon h=%s  train+valid=%s  valid=%s", horizon, len(tv), len(va))
+        LOGGER.info("Horizon h=%s  train=%s  valid=%s", horizon, len(tr), len(va))
 
         base = baseline_forecast_frame(va, horizon, window=cfg["models"]["moving_average_window"])
         for name in ["persistence", "seasonal_naive", "moving_average"]:
@@ -211,14 +231,14 @@ def train_models(fast: bool = False) -> dict[str, Any]:
 
         for model_name, estimator in estimators.items():
             LOGGER.info("Fitting %s for h=%s", model_name, horizon)
-            X_fit, y_fit = X_tv, y_tv
-            if model_name == "random_forest" and len(X_tv) > 120_000:
+            X_fit, y_fit = X_tr, y_tr
+            if model_name == "random_forest" and len(X_tr) > 120_000:
                 rng = np.random.RandomState(42)
-                idx = rng.choice(len(X_tv), 120_000, replace=False)
-                X_fit = X_tv.iloc[idx]
-                y_fit = y_tv[idx]
+                idx = rng.choice(len(X_tr), 120_000, replace=False)
+                X_fit = X_tr.iloc[idx]
+                y_fit = y_tr[idx]
                 LOGGER.info("Random forest subsampled to %s rows", len(X_fit))
-            medians = X_tv.median(numeric_only=True)
+            medians = X_tr.median(numeric_only=True)
             X_fit_model, y_fit_model = X_fit, y_fit
             fillna = model_name == "random_forest"
             if fillna:
@@ -237,6 +257,7 @@ def train_models(fast: bool = False) -> dict[str, Any]:
                     "horizon": horizon,
                     "medians": medians.to_dict(),
                     "fillna": fillna,
+                    "fit_on": "train",
                 },
                 fname,
             )
@@ -248,6 +269,7 @@ def train_models(fast: bool = False) -> dict[str, Any]:
                     "metrics_valid": m,
                     "path": str(fname.relative_to(resolve_path("."))),
                     "hyperparameters": estimator.get_params(),
+                    "fit_on": "train",
                 }
             )
 

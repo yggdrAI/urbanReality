@@ -8,6 +8,9 @@ paths:
   raw_pollution: data/raw/pollution/delhi_ncr_all_stations_2016_2026.csv
   # Optional longer genuine archive — if this file exists it is preferred:
   # raw_pollution_override: data/raw/pollution/delhi_ncr_hourly_full.parquet
+  # After validating schema, may point at:
+  # raw_pollution_override: data/processed/pollution/cpcb_pollutant_ncr_hourly.parquet
+  # (from cpcb-aqi-YYYY.csv via scripts/audit_new_raw_sources.py — NOT cpcb-aqi-ncr.csv)
   raw_pollution_dir: data/raw/pollution
   raw_weather_dir: data/raw/weather
   interim_dir: data/interim
@@ -59,6 +62,10 @@ weather:
   open_meteo_previous_runs: https://previous-runs-api.open-meteo.com/v1/forecast
   open_meteo_historical_forecast: https://historical-forecast-api.open-meteo.com/v1/forecast
   # Previous Runs (~2024+) / Historical Forecast (~2021+) do NOT overlap INTERIM pollution (→2019-02-23).
+  prefer_yearly_interim: true
+  # origin = weather at t (legacy train/serve mismatch with forecast injection at t+h)
+  # target_horizon = archive weather at t+h on each direct-horizon fit (forecast proxy; still not true as-of forecast)
+  training_alignment: target_horizon
 
 aqi:
   standard: CPCB_NAQI

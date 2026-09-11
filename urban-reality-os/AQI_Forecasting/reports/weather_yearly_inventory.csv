@@ -1,0 +1,12 @@
+filename,year,file_size_mb,rows,n_columns,cities,date_start_utc,date_end_utc,expected_hourly_rows,unique_city_hour_rows,duplicate_timestamp_rate,year_complete,partial_reason,interim_rows
+weather_2016.csv,2016,7.123,43920,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2016-01-01 00:00:00+00:00,2016-12-31 23:00:00+00:00,43920,43920,0.0,True,,43920
+weather_2017.csv,2017,6.863,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2017-01-01 00:00:00+00:00,2017-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2018.csv,2018,6.859,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2018-01-01 00:00:00+00:00,2018-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2019.csv,2019,6.865,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2019-01-01 00:00:00+00:00,2019-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2020.csv,2020,6.882,43920,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2020-01-01 00:00:00+00:00,2020-12-31 23:00:00+00:00,43920,43920,0.0,True,,43920
+weather_2021.csv,2021,6.866,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2021-01-01 00:00:00+00:00,2021-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2022.csv,2022,6.862,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2022-01-01 00:00:00+00:00,2022-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2023.csv,2023,6.866,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2023-01-01 00:00:00+00:00,2023-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2024.csv,2024,6.773,43920,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2024-01-01 00:00:00+00:00,2024-12-31 23:00:00+00:00,43920,43920,0.0,True,,43920
+weather_2025.csv,2025,6.868,43800,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2025-01-01 00:00:00+00:00,2025-12-31 23:00:00+00:00,43800,43800,0.0,True,,43800
+weather_2026.csv,2026,4.788,30480,21,Delhi|Faridabad|Ghaziabad|Gurugram|Noida,2026-01-01 00:00:00+00:00,2026-09-11 23:00:00+00:00,43800,30480,0.0,False,2026 file ends mid-year / current year extract,30480

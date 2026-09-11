@@ -1,0 +1,91 @@
+{
+  "inventory": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\calendar\\ALL_YEARS_NOTIFICATION_REFERENCE_2018_2026.csv",
+    "rows": 152,
+    "columns": [
+      "date",
+      "holiday_name",
+      "scope",
+      "official_source_url",
+      "observed",
+      "source_url",
+      "source_page",
+      "source_host_status",
+      "record_status",
+      "amendment_warning",
+      "checked_on",
+      "observed_date"
+    ],
+    "date_min": "2018-01-26",
+    "date_max": "2026-12-25",
+    "scopes": {
+      "Central government administrative offices in Delhi/New Delhi; not all NCR offices": 135,
+      "University of Delhi notification adopting DoPT calendar; do not generalise to all NCR offices": 17
+    },
+    "record_status": {
+      "ANNUAL_NOTIFICATION_REFERENCE_NOT_FINAL_CALENDAR": 152
+    },
+    "source_host_status": {
+      "OFFICIAL_HOST": 135,
+      "PRIVATE_MIRROR_OF_GOVERNMENT_DOCUMENT": 17
+    },
+    "duplicate_date_name": 0,
+    "scope_warning": "Central government offices in Delhi/New Delhi \u2014 NOT all NCR offices",
+    "raw_immutable": true
+  },
+  "pdf_validation": {
+    "pdf_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\calendar\\Holidays to be observed in Central Government Offices during the year 2026.pdf",
+    "pdf_found": true,
+    "pdf_bytes": 181324,
+    "csv_2026_rows": 17,
+    "csv_2026_dates": [
+      "2026-01-26",
+      "2026-03-04",
+      "2026-03-21",
+      "2026-03-26",
+      "2026-03-31",
+      "2026-04-03",
+      "2026-05-01",
+      "2026-05-27",
+      "2026-06-26",
+      "2026-08-15",
+      "2026-08-26",
+      "2026-09-04",
+      "2026-10-02",
+      "2026-10-20",
+      "2026-11-08",
+      "2026-11-24",
+      "2026-12-25"
+    ],
+    "csv_2026_names": [
+      "Republic Day",
+      "Holi",
+      "Id-Ul-Fitr",
+      "Ram Navami",
+      "Mahavir Jayanti",
+      "Good Friday",
+      "Budha Purnima",
+      "Id-Ul-Zuha (Bakrid)",
+      "Muharram",
+      "Independence Day",
+      "Milad-un-Nabi or Id-e-Milad (Birthday of Prophet Mohammad)",
+      "Janmashtami (Vaishnva)",
+      "Mahatma Gandhi's Birthday",
+      "Dussehra",
+      "Diwali (Deepavali)",
+      "Guru Nanak's Birthday",
+      "Christmas Day"
+    ],
+    "text_extraction": "image_based_or_empty",
+    "validation_status": "BLOCKED_NO_OCR",
+    "note": "PDF appears scanned/image-based; pypdf extracted negligible text. Do not silently overwrite CSV. Manual/OCR validation required before claiming PDF\u2194CSV agreement.",
+    "discrepancies": [],
+    "pdf_pages": 6,
+    "extracted_chars": 0
+  },
+  "n_feature_rows": 152,
+  "outputs": {
+    "parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\calendar\\central_gov_delhi_holidays.parquet",
+    "csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\calendar\\central_gov_delhi_holidays.csv"
+  }
+}

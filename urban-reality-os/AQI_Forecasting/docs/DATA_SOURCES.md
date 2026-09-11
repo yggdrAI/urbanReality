@@ -122,20 +122,42 @@ CAAQMS historical download UI (manual, not automated here): https://app.cpcbccr.
 
 ---
 
-## 6. NASA FIRMS (active fires / stubble)
+## 5b. Yearly historical weather CSVs (2016–2026)
 
 | Field | Value |
 | --- | --- |
-| Source name | NASA FIRMS Area API |
-| Official URL | https://firms.modaps.eosdis.nasa.gov/api/area/ |
-| Variables | latitude, longitude, acq_date, acq_time, frp, brightness, confidence, satellite |
-| Temporal resolution | Overpass / detection time (aggregated hourly in features) |
-| Geographic resolution | VIIRS ~375 m; MODIS ~1 km |
-| API requirements | `NASA_FIRMS_MAP_KEY` |
-| Rate limits | Fair use; 1–5 day chunks per request |
+| Path | `data/raw/weather/weather_YYYY.csv` (immutable) |
+| Interim | `data/interim/weather/weather_ncr_YYYY.parquet` |
+| Cities / grids | Delhi, Noida, Gurugram, Ghaziabad, Faridabad |
+| Greater Noida | **No dedicated grid** — proposed nearest-grid fallback to **Noida** (documented) |
+| Timestamp | Raw `date` is **UTC**; interim adds `timestamp_utc` + `timestamp` (Asia/Kolkata) |
+| Mode | `historical_observation` (reanalysis/archive assumed — not archived forecasts) |
+| Missing | visibility and 850/925 hPa winds are 100% missing — **not imputed** |
+| Validation | `docs/WEATHER_DATA_VALIDATION_REPORT.md` |
+| Schema proposal | `docs/WEATHER_SCHEMA_PROPOSAL.md` |
+| Rebuild | `python scripts/prepare_weather_yearly.py` |
+
+---
+
+## 6. NASA FIRMS (active-fire detections)
+
+| Field | Value |
+| --- | --- |
+| Source name | NASA FIRMS VIIRS-SNPP (India annual extracts) |
+| Official URL | https://firms.modaps.eosdis.nasa.gov/ |
+| Raw (do not overwrite) | `data/raw/fires/viirs-snpp_YYYY_India.csv` (2016–2024) |
+| Interim (derived) | `data/interim/fires/firms_north_india_YYYY.parquet` |
+| Coverage manifest | `data/interim/fires/firms_coverage_manifest.csv` |
+| Variables | latitude, longitude, acq_date, acq_time, timestamp_utc, frp, bright_ti4/5, confidence, type, satellite, instrument, version |
+| Temporal resolution | Overpass / detection time (UTC); aggregated hourly in features |
+| Geographic filter (interim) | lon 72–82, lat 24.5–34 (North India source region for NCR) |
+| Confidence policy | **None** at interim ingest — all detections retained |
+| Naming | FIRMS active-fire detections (not confirmed crop-residue burning) |
 | License | NASA FIRMS terms; attribution required |
-| Status in project | PARTIALLY_AVAILABLE — stubble-season windows downloaded when keyed; not a full 2016–2019 mirror |
-| Script | `python -m src.download.download_firms --years 2017 2018` |
+| Status in project | PARTIALLY_AVAILABLE — full-year India raw → North-India interim for 2016–2024 |
+| Rebuild interim | `python scripts/prepare_firms_north_india.py` |
+
+Inventory / validation: `reports/firms_raw_inventory.csv`, `reports/firms_north_india_validation.md`.
 
 See also `docs/MULTI_FACTOR.md` for traffic / industry / construction **PROXY** assets under `data/external/` (not emission measurements).
 

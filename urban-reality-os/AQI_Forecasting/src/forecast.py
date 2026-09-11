@@ -9,10 +9,16 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 
 from src.aqi_calculator import category_from_aqi
 from src.config import load_config, location_for_station, resolve_path, station_index
 from src.data_collection import fetch_open_meteo_forecast
+from src.recursive_features import (
+    append_aqi_prediction,
+    apply_aqi_history_to_features,
+    build_aqi_history_from_row,
+)
 from src.splits import chronological_split
 from src.train import _xy, feature_columns, load_feature_table
 from src.utils import load_json, now_ist, save_json, setup_logging
@@ -51,12 +57,27 @@ def _predict_frame(bundle: dict[str, Any], frame: pd.DataFrame) -> np.ndarray:
 
 
 def conformal_width(df: pd.DataFrame, family: str, horizon: int, coverage: float) -> float:
-    """Absolute residual quantile on the validation split for a given horizon."""
-    cols = feature_columns(df)
+    """Absolute residual quantile on held-out validation from a train-only refit.
+
+    Always refits a clone on ``split.train`` and scores ``split.valid``. This avoids
+    understating interval width when disk artifacts were (historically) fit on
+    train+valid, and stays correct for train-only production bundles.
+    """
     split = chronological_split(df)
     bundle = _load_model(family, horizon)
-    va, X_va, y_va = _xy(split.valid, cols, horizon)
-    pred = _predict_frame(bundle, X_va)
+    feat = [c for c in bundle.get("features", feature_columns(df)) if c in df.columns]
+    tr, X_tr, y_tr = _xy(split.train, feat, horizon)
+    va, X_va, y_va = _xy(split.valid, feat, horizon)
+    if len(tr) == 0 or len(va) == 0:
+        return 50.0
+
+    model = clone(bundle["model"])
+    fillna = bool(bundle.get("fillna"))
+    medians = X_tr.median(numeric_only=True)
+    X_fit = X_tr.fillna(medians) if fillna else X_tr
+    X_score = X_va.fillna(medians) if fillna else X_va
+    model.fit(X_fit, y_tr)
+    pred = np.asarray(model.predict(X_score), dtype=float)
     resid = np.abs(y_va - pred)
     resid = resid[np.isfinite(resid)]
     if len(resid) == 0:
@@ -100,7 +121,7 @@ def forecast_station(
             LOGGER.warning("Weather forecast unavailable for %s: %s", location_id, exc)
 
     rows = []
-    recursive_aqi = float(origin["aqi"].iloc[0]) if pd.notna(origin["aqi"].iloc[0]) else None
+    aqi_history = build_aqi_history_from_row(origin)
     h1_bundle = _load_model(family, 1)
 
     for h in range(1, horizon_max + 1):
@@ -108,25 +129,24 @@ def forecast_station(
         method = "direct" if h in direct else "recursive"
         pred = None
 
-        # Build the feature row for this horizon: origin schema + forecast weather at target.
+        # Origin schema + forecast weather + calendar at target hour.
         X = origin.copy()
         X, wx_meta = apply_forecast_weather_to_features(X, weather_fc, target_ts)
-        if "aqi" in X.columns and recursive_aqi is not None and method == "recursive":
-            # Recursive path also uses updated AQI; applied below when falling back.
-            pass
 
         if h in direct:
             try:
                 bundle = _load_model(family, h)
+                # Direct models expect origin-time lag/roll features (as in training).
                 pred = float(_predict_frame(bundle, X)[0])
             except Exception as exc:  # noqa: BLE001
                 LOGGER.warning("Direct model h=%s failed (%s); using recursive.", h, exc)
                 method = "recursive"
         if pred is None:
-            if "aqi" in X.columns and recursive_aqi is not None:
-                X.loc[:, "aqi"] = recursive_aqi
+            # Recursive h=1 path: advance aqi + lag/roll from the growing prediction history.
+            X = apply_aqi_history_to_features(X, aqi_history)
             pred = float(_predict_frame(h1_bundle, X)[0])
-            recursive_aqi = pred
+
+        aqi_history = append_aqi_prediction(aqi_history, pred)
 
         width = widths.get(h) or widths.get(min(direct, key=lambda x: abs(x - h)), 40.0)
         lo = max(0.0, pred - width)

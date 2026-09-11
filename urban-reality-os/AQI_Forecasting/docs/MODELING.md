@@ -56,7 +56,7 @@ The training file has ~27,594 hourly steps per station (about 3.1 years). That *
 
 **Direct.** A separate model for h ∈ {1, 6, 12, 24, 48, 72}. No error accumulation at those hours. Cost: six models. Cannot see its own intermediate predictions.
 
-**Recursive.** The h=1 model is applied 72 times, feeding the prediction back into the current-AQI feature. Completes every hour. Errors compound; that is why conformal intervals widen with a nearest-horizon residual quantile.
+**Recursive.** The h=1 model fills non-direct hours. Each recursive step advances `aqi` **and** `aqi_lag_*` / `aqi_roll_*` from the growing prediction history (`src/recursive_features.py`). Calendar features update every hour even if forecast weather is missing. Errors still compound; conformal intervals use train-only residual quantiles on validation.
 
 The dashboard 72-hour curve uses **direct values where a model exists** and recursive fill-in otherwise.
 
@@ -76,13 +76,16 @@ Promotion requires better **test** h=1 MAE than the best single model. Latest ru
 
 ## Uncertainty
 
-Method: **split conformal residuals** on the validation set.
+Method: **split conformal residuals** on the validation set, from a **train-only** refit
+(`forecast.conformal_width` clones the production estimator, fits `split.train`, scores `split.valid`).
 
 For each direct horizon, `q = quantile(|y − ŷ|, 0.90)`. The reported interval is
 
 `[clip(ŷ − q, 0), clip(ŷ + q, 500)]`.
 
 This is not a calibrated Bayesian posterior. Coverage is target 90% **on data similar to the validation window** (late 2018 / early 2019 in this file). It will not automatically hold in a different climate year.
+
+**Fit protocol (train / ablation / pathway):** fit on train only; select on validation; report test once. Matches `tune.py`. Do not concat train+valid before scoring valid.
 
 Quantile LightGBM is configured as a future option (`uncertainty.quantiles`) but the default deployed interval is conformal.
 

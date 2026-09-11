@@ -11,36 +11,42 @@ flags, documented proxies, or skips the factor.
 
 ---
 
-## 1. Stubble / crop-residue burning
+## 1. FIRMS active-fire detections (stubble / crop-residue *influence* is derived)
 
 | Field | Detail |
 | --- | --- |
-| Source | NASA FIRMS Area API (VIIRS / MODIS) |
-| URL | https://firms.modaps.eosdis.nasa.gov/api/area/ |
-| Auth | `NASA_FIRMS_MAP_KEY` |
+| Source | NASA FIRMS VIIRS-SNPP India annual CSVs → North-India interim parquet |
+| Raw (untouched) | `data/raw/fires/viirs-snpp_YYYY_India.csv` |
+| Interim | `data/interim/fires/firms_north_india_YYYY.parquet` (2016–2024) |
+| Coverage manifest | `data/interim/fires/firms_coverage_manifest.csv` |
 | Status | PARTIALLY_AVAILABLE |
+| Naming | **FIRMS active-fire detections** — not labelled as confirmed crop-residue burning |
 
 Features (when detections exist):
 
-- `fire_count_{25,50,100,200}km_24h`, FRP sums
-- lookbacks 6/12/24/48/72 h within 200 km
-- `upwind_fire_count_200km_24h`, `upwind_fire_frp_weighted_24h`
-- `fire_influence_index` (distance × time × upwind × wind soft factor)
+- `fire_count_{25,50,100,200,500}km_24h`, FRP sums
+- lookbacks 6/12/24/48/72 h within 500 km (legacy 200 km lookback columns retained)
+- `upwind_fire_count_{200,500}km_24h`, weighted FRP (distance × wind × time-decay)
+- `fire_frp_dist_wind_time_weighted_500km_24h`, `fire_influence_index`
 - `hours_since_nearest_fire`, `firms_coverage_flag`
+
+**Confidence:** no threshold at interim filter or default feature load (`CONFIDENCE_THRESHOLD = None`). `confidence` and `type` are preserved.
 
 **`firms_coverage_flag` semantics (important):**
 
 | Flag | Meaning |
 | --- | --- |
-| `1` | Timestamp falls inside a known FIRMS coverage window (see `data/raw/fires/firms_coverage.json`). Zero fire counts mean **no detections** in the bbox/radius lookback for that hour. |
-| `0` | FIRMS was **not ingested** for that station-hour. Zero counts mean **unknown**, not observed-zero. |
+| `1` | Station-hour is inside a **successful** raw-file **date span** *and* the station is within ``source_radius_km`` (500 km) of that file’s **ingest bbox** (`firms_coverage_manifest.csv`). Zero fire counts mean **no detections** in the radius lookback. |
+| `0` | Uncovered time **or** station outside the ingest bbox/radius. Zero counts mean **unknown**, not observed-zero. |
 
-Coverage is **not** set merely because any fire row exists for a station. Windows are written at download time (stubble season 1 Oct–30 Nov IST per year) or inferred from `season_year`.
+Coverage is **not** set merely because any fire row exists for a station.
 
-Weighting does **not** treat every fire equally. Download:
+North-India interim bbox: lon 72–82, lat 24.5–34 (Delhi-NCR + upwind Punjab/Haryana/UP/Rajasthan/Himalaya fringe). Timestamps: `acq_date`+`acq_time` as **UTC**.
+
+Weighting does **not** treat every fire equally. Rebuild interim (does not touch raw CSVs):
 
 ```bash
-python -m src.download.download_firms --years 2017 2018
+python scripts/prepare_firms_north_india.py
 ```
 
 If FIRMS detections are missing entirely and no coverage manifest exists, counts

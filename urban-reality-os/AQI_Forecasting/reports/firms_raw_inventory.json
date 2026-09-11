@@ -1,0 +1,434 @@
+[
+  {
+    "filename": "viirs-snpp_2016_India.csv",
+    "row_count": 681943,
+    "date_start": "2016-01-01 06:52:00+00:00",
+    "date_end": "2016-12-31 21:56:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 544187,
+      "l": 118639,
+      "h": 19117
+    },
+    "duplicate_rate": 1e-06,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 204299,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2016.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2017_India.csv",
+    "row_count": 604151,
+    "date_start": "2017-01-01 05:49:00+00:00",
+    "date_end": "2017-12-31 21:15:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 477686,
+      "l": 108034,
+      "h": 18431
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 138968,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2017.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2018_India.csv",
+    "row_count": 650470,
+    "date_start": "2018-01-01 06:44:00+00:00",
+    "date_end": "2018-12-31 20:32:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 521354,
+      "l": 110986,
+      "h": 18130
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 155931,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2018.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2019_India.csv",
+    "row_count": 537746,
+    "date_start": "2019-01-01 06:01:00+00:00",
+    "date_end": "2019-12-31 21:26:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 427256,
+      "l": 94020,
+      "h": 16470
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 141829,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2019.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2020_India.csv",
+    "row_count": 489632,
+    "date_start": "2020-01-01 06:55:00+00:00",
+    "date_end": "2020-12-31 21:58:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 396109,
+      "l": 77162,
+      "h": 16361
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 156091,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2020.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2021_India.csv",
+    "row_count": 771938,
+    "date_start": "2021-01-01 07:31:00+00:00",
+    "date_end": "2021-12-31 21:21:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 621595,
+      "l": 126949,
+      "h": 23394
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 182939,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2021.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2022_India.csv",
+    "row_count": 591594,
+    "date_start": "2022-01-01 06:50:00+00:00",
+    "date_end": "2022-12-31 20:39:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 469216,
+      "l": 103928,
+      "h": 18450
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 143737,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2022.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2023_India.csv",
+    "row_count": 579733,
+    "date_start": "2023-01-01 07:45:00+00:00",
+    "date_end": "2023-12-31 21:33:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 467210,
+      "l": 98752,
+      "h": 13771
+    },
+    "duplicate_rate": 0.0,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 104011,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2023.parquet"
+  },
+  {
+    "filename": "viirs-snpp_2024_India.csv",
+    "row_count": 552312,
+    "date_start": "2024-01-01 07:02:00+00:00",
+    "date_end": "2024-12-31 20:32:00+00:00",
+    "columns": [
+      "latitude",
+      "longitude",
+      "bright_ti4",
+      "scan",
+      "track",
+      "acq_date",
+      "acq_time",
+      "satellite",
+      "instrument",
+      "confidence",
+      "version",
+      "bright_ti5",
+      "frp",
+      "daynight",
+      "type"
+    ],
+    "source_version": [
+      "2"
+    ],
+    "satellite": [
+      "N"
+    ],
+    "instrument": [
+      "VIIRS"
+    ],
+    "confidence_value_counts": {
+      "n": 435018,
+      "l": 103437,
+      "h": 13857
+    },
+    "duplicate_rate": 2e-06,
+    "missing_coordinates_rate": 0.0,
+    "missing_timestamp_rate": 0.0,
+    "notes": "NASA FIRMS VIIRS-SNPP India annual extract; timestamps interpreted as UTC",
+    "excluded_row_counts": {
+      "missing_or_invalid_coords": 0,
+      "missing_or_invalid_timestamp": 0,
+      "invalid_both_or_either": 0
+    },
+    "row_count_filtered_north_india": 125218,
+    "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2024.parquet"
+  }
+]

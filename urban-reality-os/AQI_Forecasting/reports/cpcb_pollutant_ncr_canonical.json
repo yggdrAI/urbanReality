@@ -1,0 +1,27 @@
+{
+  "status": "OK",
+  "interim_files": [
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2019.parquet",
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2020.parquet",
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2021.parquet",
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2022.parquet",
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2023.parquet",
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2024.parquet",
+    "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\pollution\\cpcb_pollutant_ncr_2025.parquet"
+  ],
+  "rows_full": 13974544,
+  "rows_after_dedup": 13483600,
+  "duplicates_removed": 490944,
+  "rows_with_pm25_or_pm10": 11933118,
+  "n_stations": 56,
+  "n_matched": 34,
+  "timestamp_min": "2019-01-01 05:30:00+05:30",
+  "timestamp_max": "2026-01-01 05:15:00+05:30",
+  "hourly_rows": 3056341,
+  "outputs": {
+    "full_15min": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_pollutant_ncr_15min_full.parquet",
+    "observed_15min": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_pollutant_ncr_15min.parquet",
+    "hourly": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_pollutant_ncr_hourly.parquet"
+  },
+  "note": "Hourly means are derived; raw 15-min preserved. No invented values."
+}

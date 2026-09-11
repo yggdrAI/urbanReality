@@ -1,0 +1,129 @@
+{
+  "datasets": [
+    {
+      "dataset": "CPCB AQI NCR (wide hourly)",
+      "file_path": "data/raw/pollution/cpcb-aqi-ncr.csv",
+      "rows": 111014,
+      "columns": 29,
+      "date_range": "2017-01-01 \u2192 2023-12-31",
+      "n_stations": 56,
+      "missingness": "hour_missing_rate_mean=0.08352324931990558",
+      "duplicate_count": "name+date=0; city_site_id+date=98797",
+      "geographic_coverage": "cities=['Delhi', 'Faridabad', 'Ghaziabad', 'Gurugram', 'Noida']",
+      "processing_status": "PROCESSED \u2192 data/processed/pollution/",
+      "role": "RAW pollution (AQI values only) \u2192 processed long series",
+      "known_limitations": "Not pollutant concentrations; Station ID is city/site group; cannot replace delhi_ncr_all_stations archive"
+    },
+    {
+      "dataset": "Road density / proximity cells",
+      "file_path": "data/raw/spatial/delhi_ncr_road_density_proximity.csv",
+      "rows": 12614,
+      "columns": 7,
+      "date_range": "static (no time dimension)",
+      "n_stations": "matched=38/38",
+      "missingness": "n/a (cell attributes)",
+      "duplicate_count": 0,
+      "geographic_coverage": "lon[76.755149,77.848984] lat[27.836772,28.919101]",
+      "processing_status": "PROCESSED \u2192 data/processed/spatial/",
+      "role": "SPATIAL feature source (static)",
+      "known_limitations": "CRS assumed WGS84; unmatched stations kept with null road features"
+    },
+    {
+      "dataset": "OpenStreetMap New Delhi extract",
+      "file_path": "data/raw/spatial/osm/NewDelhi.osm.pbf",
+      "rows": "n/a (binary PBF)",
+      "columns": "n/a",
+      "date_range": "n/a",
+      "n_stations": "n/a",
+      "missingness": "n/a",
+      "duplicate_count": "n/a",
+      "geographic_coverage": "OSM extract name NewDelhi \u2014 may not cover full NCR cell grid",
+      "processing_status": "BLOCKED",
+      "role": "RAW GIS provenance (not ML input)",
+      "known_limitations": "osmium/pyosmium not installed; do not fabricate regenerated grids"
+    },
+    {
+      "dataset": "Central Gov holiday notifications 2018\u20132026",
+      "file_path": "data/raw/calendar/ALL_YEARS_NOTIFICATION_REFERENCE_2018_2026.csv",
+      "rows": 152,
+      "columns": 12,
+      "date_range": "2018-01-26 \u2192 2026-12-25",
+      "n_stations": "n/a (calendar)",
+      "missingness": "see record_status / source_host_status counts in report JSON",
+      "duplicate_count": 0,
+      "geographic_coverage": "Central Government offices Delhi/New Delhi (NOT all NCR)",
+      "processing_status": "PROCESSED \u2192 data/processed/calendar/",
+      "role": "CALENDAR feature source (scope-limited)",
+      "known_limitations": "Central government offices in Delhi/New Delhi \u2014 NOT all NCR offices"
+    },
+    {
+      "dataset": "Holidays 2026 Central Government PDF",
+      "file_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\calendar\\Holidays to be observed in Central Government Offices during the year 2026.pdf",
+      "rows": 6,
+      "columns": "n/a",
+      "date_range": "2026 notification",
+      "n_stations": "n/a",
+      "missingness": "n/a",
+      "duplicate_count": "n/a",
+      "geographic_coverage": "Central Government offices (Delhi)",
+      "processing_status": "BLOCKED_NO_OCR",
+      "role": "REFERENCE / validation (not ML input)",
+      "known_limitations": "PDF appears scanned/image-based; pypdf extracted negligible text. Do not silently overwrite CSV. Manual/OCR validation required before claiming PDF\u2194CSV agreement."
+    },
+    {
+      "dataset": "REMAINING_SOURCES checklist",
+      "file_path": "docs/REMAINING_SOURCES.csv",
+      "rows": null,
+      "columns": null,
+      "date_range": "n/a",
+      "n_stations": "n/a",
+      "missingness": "n/a",
+      "duplicate_count": "n/a",
+      "geographic_coverage": "n/a",
+      "processing_status": "MISSING",
+      "role": "DATA readiness specification (not ML input)",
+      "known_limitations": "docs/REMAINING_SOURCES.csv was listed as added but is not in the repository. Cannot mark checklist rows AVAILABLE/MISSING from that file. See project_doc_gaps for architecture-derived gaps only."
+    }
+  ],
+  "unresolved_problems": [
+    "Primary pollutant training archive still truncated (Excel row limit) \u2014 AQI-wide CSV does not supply pm25/pm10/etc.",
+    "CPCB AQI wide Station ID is not unique per station; identity is Station Name.",
+    "CPCB AQI timestamps assumed Asia/Kolkata local civil time (not proven UTC).",
+    "OSM road-density regeneration: BLOCKED \u2014 osmium/pyosmium not installed; do not fabricate regenerated grids",
+    "Holiday PDF validation: BLOCKED_NO_OCR",
+    "Central-gov Delhi holidays must not be treated as all-NCR closures.",
+    "docs/REMAINING_SOURCES.csv missing from repository \u2014 checklist cannot be row-audited.",
+    "No expensive model retrain performed; ablation skill claims deferred until data audits + intentional experiment."
+  ],
+  "still_missing": [
+    "docs/REMAINING_SOURCES.csv (file absent)",
+    "Official CPCB multi-year pollutant archive (pm25/pm10/...) 2016\u20132026 [PARTIALLY_AVAILABLE]",
+    "docs/REMAINING_SOURCES.csv checklist [MISSING]",
+    "Observed historical traffic volumes (Delhi NCR) [MISSING]",
+    "Satellite AOD / dust products [MISSING]",
+    "OSM regeneration tooling (osmium) to reproduce road-density CSV [UNVERIFIED/BLOCKED]",
+    "2026 holiday PDF OCR validation [UNVERIFIED/BLOCKED]",
+    "Full NCR state/UT holiday calendars (not only Central Gov Delhi) [MISSING]"
+  ],
+  "ingest_outputs": {
+    "cpcb": {
+      "full": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_aqi_ncr_hourly_full.parquet",
+      "observed": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_aqi_ncr_hourly.parquet",
+      "station_match": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_aqi_station_match.csv"
+    },
+    "spatial": {
+      "crosswalk_csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\spatial\\station_road_density_crosswalk.csv",
+      "crosswalk_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\spatial\\station_road_density_crosswalk.parquet",
+      "cells_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\spatial\\road_density_cells.parquet"
+    },
+    "calendar": {
+      "parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\calendar\\central_gov_delhi_holidays.parquet",
+      "csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\calendar\\central_gov_delhi_holidays.csv"
+    },
+    "matched_stations_road": 38,
+    "unmatched_stations_road": 0,
+    "cpcb_matched_stations": 33,
+    "cpcb_unmatched_stations": 21
+  },
+  "no_retrain": true
+}

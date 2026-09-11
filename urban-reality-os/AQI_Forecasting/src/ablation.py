@@ -46,7 +46,6 @@ def run_ablation(horizons: list[int] | None = None, family_note: str = "hist_gra
     df = load_feature_table()
     all_cols = feature_columns(df)
     split = chronological_split(df)
-    train_valid = pd.concat([split.train, split.valid], ignore_index=True)
 
     rows: list[dict[str, Any]] = []
     best_by_h1_valid: dict[str, float] = {}
@@ -60,11 +59,12 @@ def run_ablation(horizons: list[int] | None = None, family_note: str = "hist_gra
             continue
         LOGGER.info("Ablation %s with %s features", set_name, len(cols))
         for horizon in horizons:
-            tv, X_tv, y_tv = _xy(train_valid, cols, horizon)
+            # Fit train-only; valid selects; test is one-shot report (tune.py protocol).
+            tr, X_tr, y_tr = _xy(split.train, cols, horizon)
             va, X_va, y_va = _xy(split.valid, cols, horizon)
             te, X_te, y_te = _xy(split.test, cols, horizon)
             model = _estimator()
-            model.fit(X_tv, y_tv)
+            model.fit(X_tr, y_tr)
             pred_va = np.asarray(model.predict(X_va), dtype=float)
             pred_te = np.asarray(model.predict(X_te), dtype=float)
             m_va = regression_metrics(y_va, pred_va)
@@ -81,12 +81,19 @@ def run_ablation(horizons: list[int] | None = None, family_note: str = "hist_gra
                 "test_rmse": m_te["rmse"],
                 "test_r2": m_te["r2"],
                 "test_smape": m_te["smape"],
+                "fit_on": "train",
             }
             rows.append(row)
             if horizon == 1:
                 best_by_h1_valid[set_name] = float(m_va["mae"])
                 joblib.dump(
-                    {"model": model, "features": cols, "ablation_set": set_name, "horizon": 1},
+                    {
+                        "model": model,
+                        "features": cols,
+                        "ablation_set": set_name,
+                        "horizon": 1,
+                        "fit_on": "train",
+                    },
                     artifacts / f"{set_name}_h1.joblib",
                 )
                 # Group importance from this model (native importances)
@@ -129,12 +136,15 @@ def run_ablation(horizons: list[int] | None = None, family_note: str = "hist_gra
     winner = str(summary.iloc[0]["ablation_set"]) if not summary.empty else None
     selection = {
         "selection_rule": "lowest mean validation MAE across configured horizons",
+        "fit_on": "train",
+        "select_on": "valid",
         "winner_ablation_set": winner,
         "ranking": summary.to_dict(orient="records"),
         "h1_valid_mae": best_by_h1_valid,
         "note": (
-            "More features are not assumed better. Winner is from validation only; "
-            "test metrics in ablation_comparison.csv are reported for transparency."
+            "Models fit on train only (tune.py protocol). Winner is from validation only; "
+            "test metrics in ablation_comparison.csv are reported for transparency. "
+            "More features are not assumed better."
         ),
     }
     save_json(selection, reports / "ablation_selection.json")

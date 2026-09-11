@@ -169,7 +169,14 @@ def apply_forecast_weather_to_features(
         "weather_forecast_applied": False,
         "weather_forecast_timestamp": None,
         "weather_columns_updated": [],
+        "calendar_updated": False,
     }
+    # Calendar is a deterministic function of the target hour — always refresh it,
+    # even when Open-Meteo has no matching forecast row.
+    if update_calendar:
+        _update_calendar_from_timestamp(out, pd.Timestamp(target_ts))
+        meta["calendar_updated"] = True
+
     match = match_forecast_row(weather_fc if weather_fc is not None else pd.DataFrame(), target_ts)
     if match is None:
         LOGGER.debug("No forecast weather match for %s; keeping origin weather features.", target_ts)
@@ -188,8 +195,6 @@ def apply_forecast_weather_to_features(
     if not updated:
         return out, meta
 
-    if update_calendar:
-        _update_calendar_from_timestamp(out, pd.Timestamp(match["timestamp"]) if "timestamp" in match.index else target_ts)
     _recompute_weather_dependent(out)
 
     meta["weather_input_mode"] = WEATHER_MODE_CURRENT_FORECAST

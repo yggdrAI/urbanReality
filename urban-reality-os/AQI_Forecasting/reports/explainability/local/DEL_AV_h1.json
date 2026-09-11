@@ -4,7 +4,7 @@
   "origin_timestamp": "2019-02-20 10:00:00+05:30",
   "target_timestamp": "2019-02-20 11:00:00+05:30",
   "predicted_aqi": 200.0,
-  "model_path": "C:\\Users\\Bhavya jain\\AppData\\Local\\Temp\\pytest-of-Bhavya jain\\pytest-12\\test_explain_local_smoke0\\m.joblib",
+  "model_path": "C:\\Users\\Bhavya jain\\AppData\\Local\\Temp\\pytest-of-Bhavya jain\\pytest-28\\test_explain_local_smoke0\\m.joblib",
   "method": "native_importance_x_deviation",
   "shap_error": "shap disabled in test",
   "weather_input_mode": "unavailable",

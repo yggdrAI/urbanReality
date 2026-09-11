@@ -1,0 +1,221 @@
+{
+  "bbox": {
+    "west": 72.0,
+    "south": 24.5,
+    "east": 82.0,
+    "north": 34.0
+  },
+  "confidence_threshold": null,
+  "confidence_policy": "No detections dropped by confidence at interim filter.",
+  "naming": "FIRMS active-fire detections (not confirmed crop-residue burning).",
+  "timezone": "acq_date+acq_time parsed as UTC",
+  "years": {
+    "2016": {
+      "source_file": "viirs-snpp_2016_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 681943,
+      "row_count_valid": 681943,
+      "row_count_filtered": 204299,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2016-01-01 06:52:00+00:00",
+      "date_end_utc": "2016-12-31 21:56:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 177260,
+        "l": 20601,
+        "h": 6438
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2016.parquet"
+    },
+    "2017": {
+      "source_file": "viirs-snpp_2017_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 604151,
+      "row_count_valid": 604151,
+      "row_count_filtered": 138968,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2017-01-01 05:49:00+00:00",
+      "date_end_utc": "2017-12-31 21:15:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 118047,
+        "l": 16983,
+        "h": 3938
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2017.parquet"
+    },
+    "2018": {
+      "source_file": "viirs-snpp_2018_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 650470,
+      "row_count_valid": 650470,
+      "row_count_filtered": 155931,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2018-01-01 06:44:00+00:00",
+      "date_end_utc": "2018-12-31 20:32:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 133449,
+        "l": 17764,
+        "h": 4718
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2018.parquet"
+    },
+    "2019": {
+      "source_file": "viirs-snpp_2019_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 537746,
+      "row_count_valid": 537746,
+      "row_count_filtered": 141829,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2019-01-01 06:01:00+00:00",
+      "date_end_utc": "2019-12-31 21:26:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 116935,
+        "l": 19996,
+        "h": 4898
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2019.parquet"
+    },
+    "2020": {
+      "source_file": "viirs-snpp_2020_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 489632,
+      "row_count_valid": 489632,
+      "row_count_filtered": 156091,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2020-01-01 06:55:00+00:00",
+      "date_end_utc": "2020-12-31 21:58:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 128642,
+        "l": 20812,
+        "h": 6637
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2020.parquet"
+    },
+    "2021": {
+      "source_file": "viirs-snpp_2021_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 771938,
+      "row_count_valid": 771938,
+      "row_count_filtered": 182939,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2021-01-01 07:31:00+00:00",
+      "date_end_utc": "2021-12-31 21:21:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 156627,
+        "l": 19271,
+        "h": 7041
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2021.parquet"
+    },
+    "2022": {
+      "source_file": "viirs-snpp_2022_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 591594,
+      "row_count_valid": 591594,
+      "row_count_filtered": 143737,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2022-01-01 06:50:00+00:00",
+      "date_end_utc": "2022-12-31 20:39:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 118116,
+        "l": 20483,
+        "h": 5138
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2022.parquet"
+    },
+    "2023": {
+      "source_file": "viirs-snpp_2023_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 579733,
+      "row_count_valid": 579733,
+      "row_count_filtered": 104011,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2023-01-01 07:45:00+00:00",
+      "date_end_utc": "2023-12-31 21:33:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 84041,
+        "l": 17062,
+        "h": 2908
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2023.parquet"
+    },
+    "2024": {
+      "source_file": "viirs-snpp_2024_India.csv",
+      "download_status": "ok",
+      "row_count_raw": 552312,
+      "row_count_valid": 552312,
+      "row_count_filtered": 125218,
+      "excluded": {
+        "missing_or_invalid_coords": 0,
+        "missing_or_invalid_timestamp": 0,
+        "invalid_both_or_either": 0
+      },
+      "date_start_utc": "2024-01-01 07:02:00+00:00",
+      "date_end_utc": "2024-12-31 20:32:00+00:00",
+      "confidence_value_counts_filtered": {
+        "n": 99132,
+        "l": 22157,
+        "h": 3929
+      },
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_north_india_2024.parquet"
+    }
+  },
+  "raw_files_untouched": true,
+  "years_covered": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "expected_years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "coverage_complete_2016_2024": true,
+  "manifest_csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\fires\\firms_coverage_manifest.csv",
+  "inventory_json": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\reports\\firms_raw_inventory.json",
+  "total_filtered_rows": 1353023
+}

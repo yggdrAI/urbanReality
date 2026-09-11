@@ -1,0 +1,619 @@
+{
+  "files": [
+    {
+      "path": "data\\raw\\spatial\\delhi_ncr_road_density_proximity.csv",
+      "name": "delhi_ncr_road_density_proximity.csv",
+      "size_mb": 0.581,
+      "suffix": ".csv"
+    },
+    {
+      "path": "data\\raw\\spatial\\northern-zone-260910-free.gpkg.zip",
+      "name": "northern-zone-260910-free.gpkg.zip",
+      "size_mb": 502.667,
+      "suffix": ".zip"
+    },
+    {
+      "path": "data\\raw\\spatial\\osm\\central-zone-260910.osm.pbf",
+      "name": "central-zone-260910.osm.pbf",
+      "size_mb": 351.152,
+      "suffix": ".pbf"
+    },
+    {
+      "path": "data\\raw\\spatial\\osm\\NewDelhi.osm.pbf",
+      "name": "NewDelhi.osm.pbf",
+      "size_mb": 37.113,
+      "suffix": ".pbf"
+    },
+    {
+      "path": "data\\raw\\spatial\\osm\\northern-zone-260910.osm.pbf",
+      "name": "northern-zone-260910.osm.pbf",
+      "size_mb": 223.205,
+      "suffix": ".pbf"
+    },
+    {
+      "path": "data\\raw\\spatial\\osm\\planet_12.881,52.302_13.896,52.731.osm.geopackage.zip",
+      "name": "planet_12.881,52.302_13.896,52.731.osm.geopackage.zip",
+      "size_mb": 313.868,
+      "suffix": ".zip"
+    }
+  ],
+  "gpkg": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\northern-zone-260910-free.gpkg.zip",
+    "exists": true,
+    "role": "RAW_GIS_ARCHIVE",
+    "ml_input": false,
+    "raw_immutable": true,
+    "zip_members": [
+      "README",
+      "northern-zone.gpkg"
+    ],
+    "zip_n_members": 2,
+    "gpkg_members": [
+      "northern-zone.gpkg"
+    ],
+    "extracted_gpkg": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\spatial\\northern-zone.gpkg",
+    "extracted_size_mb": 977.805,
+    "layers": [
+      {
+        "layer": "gis_osm_places_free",
+        "geometry_type": "Point",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 70453,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "population",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "int32",
+          "object"
+        ],
+        "total_bounds": [
+          69.5765018,
+          23.0581639,
+          79.4834835,
+          35.4930862
+        ]
+      },
+      {
+        "layer": "gis_osm_traffic_free",
+        "geometry_type": "Point",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 16674,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name",
+          "calming"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.8301677,
+          22.3306158,
+          78.9845318,
+          35.2183049
+        ]
+      },
+      {
+        "layer": "gis_osm_pofw_free",
+        "geometry_type": "Point",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 3508,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          70.9125617,
+          23.4931512,
+          78.6786902,
+          35.0320472
+        ]
+      },
+      {
+        "layer": "gis_osm_pois_free",
+        "geometry_type": "Point",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 63932,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.6613173,
+          23.1027698,
+          79.4590205,
+          35.6455138
+        ]
+      },
+      {
+        "layer": "gis_osm_transport_free",
+        "geometry_type": "Point",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 5723,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.8320926,
+          23.5295324,
+          79.2139546,
+          35.4842851
+        ]
+      },
+      {
+        "layer": "gis_osm_natural_free",
+        "geometry_type": "Point",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 15611,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          70.6631533,
+          23.545819,
+          79.4537242,
+          35.7754687
+        ]
+      },
+      {
+        "layer": "gis_osm_roads_free",
+        "geometry_type": "LineString",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 1892418,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name",
+          "ref",
+          "oneway",
+          "maxspeed",
+          "layer",
+          "bridge",
+          "tunnel"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object",
+          "object",
+          "object",
+          "int32",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.149602,
+          23.0244425,
+          79.5407261,
+          35.5686243
+        ]
+      },
+      {
+        "layer": "gis_osm_waterways_free",
+        "geometry_type": "LineString",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 25874,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "width",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "int32",
+          "object"
+        ],
+        "total_bounds": [
+          70.0684794,
+          22.2129244,
+          79.6459972,
+          35.977443
+        ]
+      },
+      {
+        "layer": "gis_osm_railways_free",
+        "geometry_type": "LineString",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 13514,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name",
+          "layer",
+          "bridge",
+          "tunnel"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.7784115,
+          23.617099,
+          77.9647562,
+          34.258425
+        ]
+      },
+      {
+        "layer": "gis_osm_pois_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 26306,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.4883561,
+          23.1884175,
+          79.4589448,
+          35.4141104
+        ]
+      },
+      {
+        "layer": "gis_osm_landuse_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 126483,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          68.9151113,
+          23.1026285,
+          79.4750386,
+          35.4756876
+        ]
+      },
+      {
+        "layer": "gis_osm_buildings_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 879758,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name",
+          "type"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.4883561,
+          23.1137644,
+          79.4672004,
+          35.4756352
+        ]
+      },
+      {
+        "layer": "gis_osm_transport_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 1473,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.5227604,
+          23.3510117,
+          79.4356182,
+          35.4749435
+        ]
+      },
+      {
+        "layer": "gis_osm_places_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 1139,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "population",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "int32",
+          "object"
+        ],
+        "total_bounds": [
+          70.7813227,
+          23.3117916,
+          94.7240991,
+          35.7030668
+        ]
+      },
+      {
+        "layer": "gis_osm_water_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 31459,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.7584463,
+          22.855474,
+          79.9360996,
+          35.8721408
+        ]
+      },
+      {
+        "layer": "gis_osm_traffic_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 2864,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name",
+          "calming"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.631694,
+          23.4806208,
+          78.8490012,
+          34.7768236
+        ]
+      },
+      {
+        "layer": "gis_osm_adminareas_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 3293,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          69.4844368,
+          23.0519668,
+          79.8333548,
+          35.6729307
+        ]
+      },
+      {
+        "layer": "gis_osm_protected_areas_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 219,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object"
+        ],
+        "total_bounds": [
+          69.9023959,
+          23.9947218,
+          79.460728,
+          35.522088
+        ]
+      },
+      {
+        "layer": "gis_osm_pofw_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 2199,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          70.3529724,
+          23.6636611,
+          78.8483879,
+          34.924057
+        ]
+      },
+      {
+        "layer": "gis_osm_natural_a_free",
+        "geometry_type": "MultiPolygon",
+        "crs": "GEOGCS[\"WGS 84 (CRS84)\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AXIS[\"Longitude\",EAST],AXIS[\"Latitude\",NORTH],AUTHORITY[\"OGC\",\"CRS84\"]]",
+        "features": 3776,
+        "fields": [
+          "osm_id",
+          "code",
+          "fclass",
+          "name"
+        ],
+        "dtypes": [
+          "object",
+          "int32",
+          "object",
+          "object"
+        ],
+        "total_bounds": [
+          74.0195596,
+          27.421926,
+          79.459096,
+          35.8721408
+        ]
+      }
+    ],
+    "status": "INSPECTED",
+    "road_like_layers": [
+      "gis_osm_transport_free",
+      "gis_osm_roads_free",
+      "gis_osm_railways_free",
+      "gis_osm_transport_a_free"
+    ],
+    "primary_road_layer": "gis_osm_roads_free",
+    "crs": "WGS 84 / CRS84 (lon/lat degrees)",
+    "usage_note": "Geofabrik northern-zone free extract. Primary roads layer: gis_osm_roads_free (~1.89M LineStrings). Coverage bbox spans northern India \u2014 far larger than Delhi NCR. Do not feed whole GPKG into ML. Prefer existing delhi_ncr_road_density_proximity.csv for static station features unless regenerating density from this roads layer."
+  },
+  "osm": {
+    "osmium_available": false,
+    "pbfs": [
+      {
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\osm\\central-zone-260910.osm.pbf",
+        "name": "central-zone-260910.osm.pbf",
+        "size_mb": 351.152,
+        "role": "RAW_OSM_PBF",
+        "ml_input": false,
+        "regeneration_status": "BLOCKED_NO_OSMIUM"
+      },
+      {
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\osm\\NewDelhi.osm.pbf",
+        "name": "NewDelhi.osm.pbf",
+        "size_mb": 37.113,
+        "role": "RAW_OSM_PBF",
+        "ml_input": false,
+        "regeneration_status": "BLOCKED_NO_OSMIUM"
+      },
+      {
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\osm\\northern-zone-260910.osm.pbf",
+        "name": "northern-zone-260910.osm.pbf",
+        "size_mb": 223.205,
+        "role": "RAW_OSM_PBF",
+        "ml_input": false,
+        "regeneration_status": "BLOCKED_NO_OSMIUM"
+      }
+    ],
+    "notes": [
+      "NewDelhi.osm.pbf \u2014 city extract (smaller)",
+      "central-zone-260910.osm.pbf \u2014 Geofabrik-style central zone (large)",
+      "northern-zone-260910.osm.pbf \u2014 northern zone extract",
+      "Not interchangeable; coverage/date differ. Do not double-count into ML features.",
+      "Existing derived CSV delhi_ncr_road_density_proximity.csv remains the usable static road feature source until OSM regen runs."
+    ]
+  },
+  "road_density_csv": {
+    "path": "data/raw/spatial/delhi_ncr_road_density_proximity.csv",
+    "role": "DERIVED_STATIC_ROAD_FEATURES",
+    "integrated": true,
+    "note": "Already crosswalked via src/ingest/spatial_roads.py"
+  }
+}

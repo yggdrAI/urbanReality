@@ -86,6 +86,10 @@ ABLATION_SETS = {
             "stubble_",
             "traffic_",
             "road_density",
+            "road_length_km",
+            "n_road_segments",
+            "dist_to_nearest_road_m",
+            "road_spatial_",
             "industry_",
             "industrial_",
             "construction_",
@@ -93,6 +97,11 @@ ABLATION_SETS = {
             "dry_spell",
             "days_since_rain",
             "holiday_",
+            "is_central_gov_delhi_holiday",
+            "central_gov_delhi_holiday",
+            "days_to_central_gov_delhi_holiday",
+            "days_after_central_gov_delhi_holiday",
+            "applies_all_ncr_holiday",
             "is_diwali",
             "is_holi",
             "is_winter",
@@ -116,10 +125,16 @@ ABLATION_SETS = {
 
 def assemble_multifactor_features(df: pd.DataFrame, include_fires: bool = True) -> pd.DataFrame:
     """Apply all factor modules. Missing sources degrade to zeros / proxies with flags."""
+    # Lazy imports avoid circular import: ingest.spatial_roads → factors.geometry → factors.__init__ → assemble
+    from src.ingest.calendar_holidays import add_official_holiday_features
+    from src.ingest.spatial_roads import add_road_spatial_features
+
     out = add_extended_temporal_features(df)
+    out = add_official_holiday_features(out)
     out = add_dispersion_features(out)
     out = add_regional_transport_features(out)
     out = add_traffic_proxy_features(out)
+    out = add_road_spatial_features(out)
     out = add_industry_proxy_features(out)
     out = add_construction_proxy_features(out)
     out = add_dust_features(out)

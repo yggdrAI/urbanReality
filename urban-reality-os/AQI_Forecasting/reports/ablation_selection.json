@@ -1,29 +1,31 @@
 {
   "selection_rule": "lowest mean validation MAE across configured horizons",
-  "winner_ablation_set": "C_plus_regional",
+  "fit_on": "train",
+  "select_on": "valid",
+  "winner_ablation_set": "D_full_external",
   "ranking": [
     {
-      "ablation_set": "C_plus_regional",
-      "mean_valid_mae": 8.102004466309666
-    },
-    {
       "ablation_set": "D_full_external",
-      "mean_valid_mae": 8.10433698185482
+      "mean_valid_mae": 8.288506824573863
     },
     {
       "ablation_set": "A_pollution_only",
-      "mean_valid_mae": 8.108065158825204
+      "mean_valid_mae": 8.289713177385279
+    },
+    {
+      "ablation_set": "C_plus_regional",
+      "mean_valid_mae": 8.29173668459152
     },
     {
       "ablation_set": "B_plus_weather",
-      "mean_valid_mae": 8.12284882119316
+      "mean_valid_mae": 8.295971719574586
     }
   ],
   "h1_valid_mae": {
-    "A_pollution_only": 8.15771356099796,
-    "B_plus_weather": 8.164064235247235,
-    "C_plus_regional": 8.141357418768687,
-    "D_full_external": 8.154603929406791
+    "A_pollution_only": 8.271708139233526,
+    "B_plus_weather": 8.2959236706537,
+    "C_plus_regional": 8.27585332660415,
+    "D_full_external": 8.284896068915348
   },
-  "note": "More features are not assumed better. Winner is from validation only; test metrics in ablation_comparison.csv are reported for transparency."
+  "note": "Models fit on train only (tune.py protocol). Winner is from validation only; test metrics in ablation_comparison.csv are reported for transparency. More features are not assumed better."
 }

@@ -1,0 +1,55 @@
+{
+  "osm": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\osm\\NewDelhi.osm.pbf",
+    "exists": true,
+    "size_mb": 37.113,
+    "role": "RAW_GIS_PROVENANCE",
+    "not_ml_input": true,
+    "raw_immutable": true
+  },
+  "method": {
+    "existing_derived_csv": "data/raw/spatial/delhi_ncr_road_density_proximity.csv",
+    "existing_inventory": {
+      "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\spatial\\delhi_ncr_road_density_proximity.csv",
+      "rows": 12614,
+      "columns": [
+        "cell_id",
+        "center_lon",
+        "center_lat",
+        "road_length_km",
+        "road_density_km_per_km2",
+        "n_road_segments",
+        "dist_to_nearest_road_m"
+      ],
+      "lon_min": 76.755149,
+      "lon_max": 77.848984,
+      "lat_min": 27.836772,
+      "lat_max": 28.919101,
+      "road_density_min": 0.0,
+      "road_density_max": 50.8307,
+      "duplicate_cell_id": 0,
+      "crs_assumption": "WGS84 lon/lat degrees (EPSG:4326) \u2014 not explicitly declared in file",
+      "raw_immutable": true
+    },
+    "osm_source": "data/raw/spatial/osm/NewDelhi.osm.pbf",
+    "intended_pipeline": [
+      "1. Read NewDelhi.osm.pbf with pyosmium/osmium (ways with highway=*)",
+      "2. Filter highway types: motorway,trunk,primary,secondary,tertiary,residential,unclassified,service (exclude footway/path/steps unless project decides otherwise)",
+      "3. Project to a metric CRS (e.g. EPSG:32643 UTM 43N) for length",
+      "4. Build regular lon/lat grid covering NCR bbox matching existing cell centers",
+      "5. road_length_km = sum of clipped segment lengths per cell / 1000",
+      "6. road_density_km_per_km2 = road_length_km / cell_area_km2",
+      "7. n_road_segments = count of segments intersecting cell",
+      "8. dist_to_nearest_road_m = distance from cell center to nearest road geometry"
+    ],
+    "assumptions": [
+      "Existing CSV CRS is WGS84 lon/lat (not declared in file)",
+      "Grid definition must be reverse-engineered from unique center_lon/center_lat spacing",
+      "OSM extract coverage (NewDelhi.osm.pbf) may be smaller than full NCR cell extent \u2014 compare bboxes before claiming equivalence"
+    ],
+    "regeneration_status": "BLOCKED",
+    "blocker": "osmium/pyosmium not installed; do not fabricate regenerated grids",
+    "comparison_to_existing_csv": "NOT_RUN \u2014 no regenerated grid without OSM tooling",
+    "do_not_overwrite_existing_csv": true
+  }
+}

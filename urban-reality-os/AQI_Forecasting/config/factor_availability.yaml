@@ -20,15 +20,17 @@ factors:
 
   stubble_burning:
     status: PARTIALLY_AVAILABLE
-    source: NASA FIRMS VIIRS/MODIS Area API
-    url: https://firms.modaps.eosdis.nasa.gov/api/area/
+    source: NASA FIRMS VIIRS-SNPP active-fire detections (India annual extracts → North-India interim)
+    url: https://firms.modaps.eosdis.nasa.gov/
     requires_env: NASA_FIRMS_MAP_KEY
     notes: >
-      Coverage windows are recorded in data/raw/fires/firms_coverage.json.
-      firms_coverage_flag=1 only inside those windows (station-hour timestamp).
-      Zero fire counts with flag=1 mean no detections in the lookback/radius;
-      flag=0 means FIRMS was not ingested for that time (not observed-zero).
-      Current on-disk detections are primarily Oct–Nov 2018 stubble season.
+      Named FIRMS active-fire detections — not confirmed crop-residue burning.
+      Interim filtered files: data/interim/fires/firms_north_india_YYYY.parquet (2016–2024).
+      Coverage: data/interim/fires/firms_coverage_manifest.csv (successful raw-file date spans).
+      firms_coverage_flag=1 only inside those windows. Zero fires + flag=1 = observed-zero;
+      flag=0 = uncovered/failed period. No confidence threshold at interim ingest.
+      Source region up to 500 km from NCR stations; rings 25/50/100/200/500 km retained.
+      Raw India CSVs under data/raw/fires/ are never overwritten by the pipeline.
 
   traffic:
     status: PROXY
@@ -36,6 +38,16 @@ factors:
     notes: >
       Rush-hour, weekday/weekend, and location road-density ranks. Not
       observed vehicle counts. Labelled *_proxy in feature names.
+      Additionally, static OSM-derived road_density_km_per_km2 / road_length_km /
+      n_road_segments / dist_to_nearest_road_m via station↔cell crosswalk
+      (data/raw/spatial/delhi_ncr_road_density_proximity.csv). Still not traffic volume.
+
+  road_spatial_osm_derived:
+    status: AVAILABLE
+    source: data/raw/spatial/delhi_ncr_road_density_proximity.csv (+ NewDelhi.osm.pbf provenance)
+    notes: >
+      Static cell attributes joined by nearest WGS84 cell to locations.yaml coordinates.
+      OSM PBF regeneration blocked without osmium. Unmatched stations retained with nulls.
 
   industry:
     status: PROXY
@@ -77,6 +89,19 @@ factors:
     notes: Includes crop-burning season and selected Indian holiday proxies
 
   holidays:
-    status: PROXY
-    source: Fixed calendar dates for Diwali-window / Holi (year-specific table)
-    notes: Not a full government holiday calendar API
+    status: PARTIALLY_AVAILABLE
+    source: >
+      ALL_YEARS_NOTIFICATION_REFERENCE_2018_2026.csv (Central Gov Delhi/New Delhi)
+      + existing Diwali/Holi PROXY table
+    notes: >
+      Official notification calendar is scope-limited — NOT all-NCR closures.
+      2026 PDF validation blocked (image-based / no OCR). Features labelled
+      is_central_gov_delhi_holiday / days_to_* with applies_all_ncr_holiday=0.
+
+  cpcb_aqi_wide_archive:
+    status: PARTIALLY_AVAILABLE
+    source: data/raw/pollution/cpcb-aqi-ncr.csv
+    notes: >
+      Hourly CPCB AQI (not pollutant concentrations), ~2017–2023, many stations.
+      Cannot replace delhi_ncr_all_stations pollutant training archive.
+      Processed under data/processed/pollution/. Station ID column is city/site group.

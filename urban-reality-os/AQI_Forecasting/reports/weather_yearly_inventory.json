@@ -1,0 +1,2782 @@
+{
+  "n_files": 11,
+  "years": [
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "timezone": "UTC raw \u2192 timestamp_utc; Asia/Kolkata for CAAQMS joins",
+  "column_map": {
+    "temperature_2m": "temperature",
+    "relative_humidity_2m": "humidity",
+    "dew_point_2m": "dew_point",
+    "precipitation": "precipitation",
+    "surface_pressure": "surface_pressure",
+    "cloud_cover": "cloud_cover",
+    "visibility": "visibility",
+    "wind_speed_10m": "wind_speed",
+    "wind_direction_10m": "wind_direction",
+    "wind_gusts_10m": "wind_gusts",
+    "boundary_layer_height": "pbl_height",
+    "is_day": "is_day",
+    "sunshine_duration": "sunshine_duration",
+    "wind_speed_925hPa": "wind_speed_925hPa",
+    "wind_direction_925hPa": "wind_direction_925hPa",
+    "wind_speed_850hPa": "wind_speed_850hPa",
+    "wind_direction_850hPa": "wind_direction_850hPa"
+  },
+  "no_impute": [
+    "visibility",
+    "pbl_height",
+    "wind_speed_925hPa",
+    "wind_direction_925hPa",
+    "wind_speed_850hPa",
+    "wind_direction_850hPa"
+  ],
+  "valid_ranges": {
+    "temperature": [
+      -20.0,
+      55.0
+    ],
+    "humidity": [
+      0.0,
+      100.0
+    ],
+    "dew_point": [
+      -30.0,
+      45.0
+    ],
+    "precipitation": [
+      0.0,
+      200.0
+    ],
+    "surface_pressure": [
+      900.0,
+      1050.0
+    ],
+    "cloud_cover": [
+      0.0,
+      100.0
+    ],
+    "visibility": [
+      0.0,
+      100000.0
+    ],
+    "wind_speed": [
+      0.0,
+      50.0
+    ],
+    "wind_direction": [
+      0.0,
+      360.0
+    ],
+    "wind_gusts": [
+      0.0,
+      80.0
+    ],
+    "pbl_height": [
+      0.0,
+      5000.0
+    ],
+    "wind_speed_925hPa": [
+      0.0,
+      80.0
+    ],
+    "wind_direction_925hPa": [
+      0.0,
+      360.0
+    ],
+    "wind_speed_850hPa": [
+      0.0,
+      80.0
+    ],
+    "wind_direction_850hPa": [
+      0.0,
+      360.0
+    ]
+  },
+  "weather_grids": [
+    "delhi",
+    "noida",
+    "gurugram",
+    "ghaziabad",
+    "faridabad"
+  ],
+  "greater_noida_fallback": "noida",
+  "greater_noida_note": "Greater Noida (location_id=greater_noida) has no dedicated weather grid in data/raw/weather/*.csv. Proposed join: nearest-grid fallback to Noida weather (location_id=noida), labelled weather_grid_fallback=noida. Prefer adding a separate Greater Noida point later.",
+  "weather_kind": "historical_observation (reanalysis/archive assumed)",
+  "schema_diffs": [
+    {
+      "year": 2016,
+      "diff_vs_first": "reference",
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ]
+    },
+    {
+      "year": 2017,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2018,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2019,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2020,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2021,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2022,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2023,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2024,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2025,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    },
+    {
+      "year": 2026,
+      "added": [],
+      "removed": [],
+      "same_as_2016": true
+    }
+  ],
+  "files": [
+    {
+      "filename": "weather_2016.csv",
+      "year": 2016,
+      "file_size_mb": 7.123,
+      "rows": 43920,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2016-01-01 00:00:00+00:00",
+      "date_end_utc": "2016-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43920,
+      "unique_city_hour_rows": 43920,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 4.3435,
+          "max": 43.5935,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 7.9019823,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -2.3065,
+          "max": 28.3675,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 21.1,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 968.39246,
+          "max": 999.832,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 27.595825,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 1.3638979,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.4399999,
+          "max": 56.88,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4770.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2016.parquet",
+      "interim_rows": 43920,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2017.csv",
+      "year": 2017,
+      "file_size_mb": 6.863,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2017-01-01 00:00:00+00:00",
+      "date_end_utc": "2017-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 2.95,
+          "max": 44.1,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 8.99465,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -5.1,
+          "max": 28.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 18.9,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 968.2794,
+          "max": 1001.446,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 36.871452,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 0.8425087,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.08,
+          "max": 66.6,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4510.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2017.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2018.csv",
+      "year": 2018,
+      "file_size_mb": 6.859,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2018-01-01 00:00:00+00:00",
+      "date_end_utc": "2018-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 3.05,
+          "max": 43.25,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 6.678756,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -3.9,
+          "max": 28.35,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 17.8,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 964.1253,
+          "max": 1001.3625,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 40.32161,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 1.0809096,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.08,
+          "max": 79.92,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4595.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2018.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2019.csv",
+      "year": 2019,
+      "file_size_mb": 6.865,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2019-01-01 00:00:00+00:00",
+      "date_end_utc": "2019-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 1.15,
+          "max": 44.2,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 7.886594,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -0.65,
+          "max": 28.5,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 17.9,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 967.32056,
+          "max": 1000.6883,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 33.004364,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 1.101687,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.4399999,
+          "max": 62.639996,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4635.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2019.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2020.csv",
+      "year": 2020,
+      "file_size_mb": 6.882,
+      "rows": 43920,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2020-01-01 00:00:00+00:00",
+      "date_end_utc": "2020-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43920,
+      "unique_city_hour_rows": 43920,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 1.85,
+          "max": 44.15,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 7.81379,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -3.1,
+          "max": 29.1,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 26.6,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 965.33624,
+          "max": 1000.72577,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 37.038036,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 1.0230169,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.4399999,
+          "max": 75.24,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 5040.0,
+          "out_of_range_rate": 2.2768670309653916e-05,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2020.parquet",
+      "interim_rows": 43920,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2021.csv",
+      "year": 2021,
+      "file_size_mb": 6.866,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2021-01-01 00:00:00+00:00",
+      "date_end_utc": "2021-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 3.05,
+          "max": 43.25,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 5.8215923,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -6.8,
+          "max": 27.95,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 20.3,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 966.7997,
+          "max": 1001.8852,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 39.523014,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 0.725207,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.08,
+          "max": 72.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4880.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2021.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2022.csv",
+      "year": 2022,
+      "file_size_mb": 6.862,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2022-01-01 00:00:00+00:00",
+      "date_end_utc": "2022-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 3.15,
+          "max": 46.35,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 6.5951953,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -5.15,
+          "max": 27.4,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 16.2,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 967.5714,
+          "max": 1000.7202,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 34.30594,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 1.2453395,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.08,
+          "max": 71.64,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 5030.0,
+          "out_of_range_rate": 2.2831050228310503e-05,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2022.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2023.csv",
+      "year": 2023,
+      "file_size_mb": 6.866,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2023-01-01 00:00:00+00:00",
+      "date_end_utc": "2023-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 1.95,
+          "max": 44.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 8.433244,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -3.9,
+          "max": 28.4,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 20.9,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 969.5053,
+          "max": 1003.2957,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 36.102455,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 0.8951557,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 1.08,
+          "max": 65.520004,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4655.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2023.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2024.csv",
+      "year": 2024,
+      "file_size_mb": 6.773,
+      "rows": 43920,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2024-01-01 00:00:00+00:00",
+      "date_end_utc": "2024-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43920,
+      "unique_city_hour_rows": 43920,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.4972677595628415,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 3.1,
+          "max": 47.35,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 4.281128,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -7.4,
+          "max": 28.55,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 69.6,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 965.4559,
+          "max": 1000.5533,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 36.322556,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 0.75383914,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 0.71999997,
+          "max": 62.279995,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 2340.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2024.parquet",
+      "interim_rows": 43920,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2025.csv",
+      "year": 2025,
+      "file_size_mb": 6.868,
+      "rows": 43800,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2025-01-01 00:00:00+00:00",
+      "date_end_utc": "2025-12-31 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 43800,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 5.65,
+          "max": 44.35,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 4.429447,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -9.35,
+          "max": 27.8,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 25.7,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 967.0738,
+          "max": 999.56433,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 31.604736,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 0.75383914,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 0.71999997,
+          "max": 75.6,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 5420.0,
+          "out_of_range_rate": 0.0005707762557077625,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": true,
+      "partial_reason": null,
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2025.parquet",
+      "interim_rows": 43800,
+      "duplicates_removed": 0
+    },
+    {
+      "filename": "weather_2026.csv",
+      "year": 2026,
+      "file_size_mb": 4.788,
+      "rows": 30480,
+      "columns": [
+        "city",
+        "latitude",
+        "longitude",
+        "date",
+        "temperature_2m",
+        "relative_humidity_2m",
+        "dew_point_2m",
+        "precipitation",
+        "surface_pressure",
+        "cloud_cover",
+        "visibility",
+        "wind_speed_10m",
+        "wind_direction_10m",
+        "wind_gusts_10m",
+        "boundary_layer_height",
+        "is_day",
+        "sunshine_duration",
+        "wind_speed_925hPa",
+        "wind_direction_925hPa",
+        "wind_speed_850hPa",
+        "wind_direction_850hPa"
+      ],
+      "n_columns": 21,
+      "missing_expected_columns": [],
+      "extra_columns": [],
+      "cities": [
+        "Delhi",
+        "Faridabad",
+        "Ghaziabad",
+        "Gurugram",
+        "Noida"
+      ],
+      "coordinates_by_city": {
+        "Delhi": {
+          "latitude": 28.57644844055176,
+          "longitude": 77.18678283691406
+        },
+        "Faridabad": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.31818389892578
+        },
+        "Ghaziabad": {
+          "latitude": 28.646747589111328,
+          "longitude": 77.48004150390625
+        },
+        "Gurugram": {
+          "latitude": 28.43585205078125,
+          "longitude": 77.01136016845703
+        },
+        "Noida": {
+          "latitude": 28.506149291992188,
+          "longitude": 77.40614318847656
+        }
+      },
+      "date_start_utc": "2026-01-01 00:00:00+00:00",
+      "date_end_utc": "2026-09-11 23:00:00+00:00",
+      "timezone_raw": "UTC (date column offset +00:00)",
+      "conversion_method": "pd.to_datetime(..., utc=True) \u2192 timestamp_utc; .tz_convert(Asia/Kolkata) \u2192 timestamp",
+      "expected_hourly_rows": 43800,
+      "unique_city_hour_rows": 30480,
+      "duplicate_timestamp_rate": 0.0,
+      "missingness": {
+        "city": 0.0,
+        "latitude": 0.0,
+        "longitude": 0.0,
+        "date": 0.0,
+        "temperature_2m": 0.0,
+        "relative_humidity_2m": 0.0,
+        "dew_point_2m": 0.0,
+        "precipitation": 0.0,
+        "surface_pressure": 0.0,
+        "cloud_cover": 0.0,
+        "visibility": 1.0,
+        "wind_speed_10m": 0.0,
+        "wind_direction_10m": 0.0,
+        "wind_gusts_10m": 0.0,
+        "boundary_layer_height": 0.0,
+        "is_day": 0.0,
+        "sunshine_duration": 0.0,
+        "wind_speed_925hPa": 1.0,
+        "wind_direction_925hPa": 1.0,
+        "wind_speed_850hPa": 1.0,
+        "wind_direction_850hPa": 1.0
+      },
+      "range_summary": {
+        "temperature": {
+          "min": 2.1,
+          "max": 44.4,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -20.0,
+            55.0
+          ]
+        },
+        "humidity": {
+          "min": 8.876308,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "dew_point": {
+          "min": -0.6,
+          "max": 28.85,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            -30.0,
+            45.0
+          ]
+        },
+        "precipitation": {
+          "min": 0.0,
+          "max": 53.5,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            200.0
+          ]
+        },
+        "surface_pressure": {
+          "min": 969.7114,
+          "max": 1001.6609,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            900.0,
+            1050.0
+          ]
+        },
+        "cloud_cover": {
+          "min": 0.0,
+          "max": 100.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            100.0
+          ]
+        },
+        "visibility": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            100000.0
+          ]
+        },
+        "wind_speed": {
+          "min": 0.0,
+          "max": 31.76375,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            50.0
+          ]
+        },
+        "wind_direction": {
+          "min": 0.95482427,
+          "max": 360.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_gusts": {
+          "min": 0.71999997,
+          "max": 72.36,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "pbl_height": {
+          "min": 10.0,
+          "max": 4500.0,
+          "out_of_range_rate": 0.0,
+          "valid_range": [
+            0.0,
+            5000.0
+          ]
+        },
+        "wind_speed_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_925hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        },
+        "wind_speed_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            80.0
+          ]
+        },
+        "wind_direction_850hPa": {
+          "min": null,
+          "max": null,
+          "out_of_range_rate": NaN,
+          "valid_range": [
+            0.0,
+            360.0
+          ]
+        }
+      },
+      "year_complete": false,
+      "partial_reason": "2026 file ends mid-year / current year extract",
+      "weather_kind": "historical_observation (reanalysis/archive assumed; not archived forecast)",
+      "interim_parquet": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\interim\\weather\\weather_ncr_2026.parquet",
+      "interim_rows": 30480,
+      "duplicates_removed": 0
+    }
+  ],
+  "raw_untouched": true
+}
