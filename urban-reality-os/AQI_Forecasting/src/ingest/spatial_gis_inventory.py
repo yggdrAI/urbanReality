@@ -132,8 +132,7 @@ def inspect_gpkg_zip() -> dict[str, Any]:
 
 def inspect_osm_pbfs() -> dict[str, Any]:
     osm_dir = spatial_raw_dir() / "osm"
-    files = sorted(osm_dir.glob("*.osm.pbf")) if osm_dir.exists() else []
-    # also check misplaced at spatial root
+    files = sorted(osm_dir.glob("*")) if osm_dir.exists() else []
     files += sorted(spatial_raw_dir().glob("*.osm.pbf"))
     try:
         import osmium  # noqa: F401
@@ -143,7 +142,28 @@ def inspect_osm_pbfs() -> dict[str, Any]:
         osmium_ok = False
 
     rows = []
+    excluded = []
     for p in files:
+        if not p.is_file():
+            continue
+        # Berlin extract must never enter Delhi/NCR feature pipelines
+        if "12.881" in p.name and "52.302" in p.name:
+            excluded.append(
+                {
+                    "path": str(p),
+                    "name": p.name,
+                    "size_mb": round(p.stat().st_size / 1e6, 3),
+                    "relevant_to_delhi_ncr": False,
+                    "used_in_pipeline": False,
+                    "reason": "Filename bbox is Berlin (Germany), not Delhi/NCR",
+                }
+            )
+            continue
+        if not (p.name.endswith(".osm.pbf") or p.name.endswith(".geopackage.zip") or p.suffix.lower() == ".zip"):
+            if "osm" not in p.suffix.lower() and "pbf" not in p.name:
+                continue
+        if p.suffix.lower() not in {".pbf", ".zip"} and ".osm" not in p.name:
+            continue
         rows.append(
             {
                 "path": str(p),
@@ -157,10 +177,12 @@ def inspect_osm_pbfs() -> dict[str, Any]:
     return {
         "osmium_available": osmium_ok,
         "pbfs": rows,
+        "excluded_non_ncr": excluded,
         "notes": [
             "NewDelhi.osm.pbf — city extract (smaller)",
             "central-zone-260910.osm.pbf — Geofabrik-style central zone (large)",
             "northern-zone-260910.osm.pbf — northern zone extract",
+            "planet_12.881,… geopackage.zip — EXCLUDED (Berlin bbox)",
             "Not interchangeable; coverage/date differ. Do not double-count into ML features.",
             "Existing derived CSV delhi_ncr_road_density_proximity.csv remains the usable static road feature source until OSM regen runs.",
         ],

@@ -1,0 +1,21 @@
+{
+  "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\weather\\weather_ncr_hourly.parquet",
+  "rows_before_dedup": 468840,
+  "rows": 468840,
+  "duplicates_removed": 0,
+  "timestamp_min": "2016-01-01 05:00:00+05:30",
+  "timestamp_max": "2026-09-12 04:00:00+05:30",
+  "location_ids": [
+    "delhi",
+    "faridabad",
+    "ghaziabad",
+    "gurugram",
+    "noida"
+  ],
+  "primary": true,
+  "secondary_not_merged": [
+    "data/raw/weather/open_meteo_ncr.parquet (shorter span)",
+    "data/raw/weather/era5_*_2024_nov.nc (Nov 2024 sample only)"
+  ],
+  "timezone": "Asia/Kolkata"
+}

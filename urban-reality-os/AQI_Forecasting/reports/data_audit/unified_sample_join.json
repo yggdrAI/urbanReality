@@ -1,0 +1,53 @@
+{
+  "sample_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\unified\\unified_sample_week.parquet",
+  "window": [
+    "2022-11-01",
+    "2022-11-07"
+  ],
+  "rows_pollution": 5569,
+  "rows_after_join": 5569,
+  "row_loss": 0,
+  "unmatched_weather_rows": 0,
+  "weather_match_rate": 1.0,
+  "road_matched_rows": 5569,
+  "fire": "add_fire_features applied",
+  "fire_cols": [
+    "fire_count_25km_24h",
+    "fire_frp_sum_25km_24h",
+    "fire_count_50km_24h",
+    "fire_frp_sum_50km_24h",
+    "fire_count_100km_24h",
+    "fire_frp_sum_100km_24h",
+    "fire_count_200km_24h",
+    "fire_frp_sum_200km_24h",
+    "fire_count_500km_24h",
+    "fire_frp_sum_500km_24h",
+    "fire_count_500km_6h",
+    "fire_frp_sum_500km_6h",
+    "fire_count_200km_6h",
+    "fire_frp_sum_200km_6h",
+    "fire_count_500km_12h",
+    "fire_frp_sum_500km_12h",
+    "fire_count_200km_12h",
+    "fire_frp_sum_200km_12h",
+    "fire_count_500km_48h",
+    "fire_frp_sum_500km_48h",
+    "fire_count_200km_48h",
+    "fire_frp_sum_200km_48h",
+    "fire_count_500km_72h",
+    "fire_frp_sum_500km_72h",
+    "fire_count_200km_72h",
+    "fire_frp_sum_200km_72h",
+    "fire_frp_dist_wind_time_weighted_500km_24h",
+    "fire_influence_index",
+    "firms_coverage_flag"
+  ],
+  "missingness": {
+    "pm25": 0.008798707128748428,
+    "pm10": 0.041838750224456815,
+    "temperature": 0.0,
+    "humidity": 0.0,
+    "wind_speed": 0.0,
+    "road_density_km_per_km2": 0.0
+  }
+}

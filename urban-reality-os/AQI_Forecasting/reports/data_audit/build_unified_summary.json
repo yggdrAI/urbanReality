@@ -1,0 +1,246 @@
+{
+  "summary": {
+    "ok": true,
+    "primary_pollution": "data/processed/pollution/cpcb_pollutant_ncr_hourly.parquet",
+    "aqi_reference": "data/processed/pollution/cpcb_aqi_ncr_reference.parquet",
+    "primary_weather": "data/processed/weather/weather_ncr_hourly.parquet",
+    "unified": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\unified\\unified_station_hourly.parquet",
+    "unified_rows": 1887913,
+    "sample_weather_match_rate": 1.0,
+    "berlin_excluded": true
+  },
+  "result": {
+    "pollution": {
+      "primary": {
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_pollutant_ncr_hourly.parquet",
+        "rows": 3056055,
+        "rows_before_station_hour_collapse": 3056341,
+        "rows_after_collapse": 3056055,
+        "n_stations": 56,
+        "n_yaml_matched_stations": 34,
+        "n_unmatched_stations": 22,
+        "timestamp_min": "2019-01-01 05:00:00+05:30",
+        "timestamp_max": "2026-01-01 05:00:00+05:30",
+        "timezone": "Asia/Kolkata",
+        "aggregation": "mean_of_available_15min then mean across colliding station_name_raw\u2192station_id",
+        "units": "\u00b5g/m\u00b3 for PM/NO2/SO2/O3/NH3; CO mg/m\u00b3 (from CPCB headers)",
+        "source_files": "data/raw/pollution/cpcb-aqi-2019.csv \u2026 cpcb-aqi-2025.csv (NCR filter)",
+        "not_from": "cpcb-aqi-ncr.csv (AQI-wide \u2014 separate reference)",
+        "duplicate_collapse_rule": "groupby station_id+timestamp; mean pollutants; last provenance"
+      },
+      "validation_summary": [
+        {
+          "check": "required_column_timestamp",
+          "status": "PASS",
+          "detail": "present"
+        },
+        {
+          "check": "required_column_station_id",
+          "status": "PASS",
+          "detail": "present"
+        },
+        {
+          "check": "required_column_pm25",
+          "status": "PASS",
+          "detail": "present"
+        },
+        {
+          "check": "required_column_pm10",
+          "status": "PASS",
+          "detail": "present"
+        },
+        {
+          "check": "duplicate_station_timestamp",
+          "status": "PASS",
+          "detail": "0"
+        },
+        {
+          "check": "timestamp_tz_aware",
+          "status": "PASS",
+          "detail": "Asia/Kolkata"
+        },
+        {
+          "check": "date_range",
+          "status": "PASS",
+          "detail": "2019-01-01 05:00:00+05:30 \u2192 2026-01-01 05:00:00+05:30"
+        },
+        {
+          "check": "matched_coords_in_ncr_bbox",
+          "status": "PASS",
+          "detail": "outside=0"
+        },
+        {
+          "check": "pollutant_pm25",
+          "status": "PASS",
+          "detail": "missing_pct=0.0170; out_of_range=0; min=0.01; max=1000.0"
+        },
+        {
+          "check": "pollutant_pm10",
+          "status": "PASS",
+          "detail": "missing_pct=0.0573; out_of_range=0; min=0.01; max=1000.0"
+        },
+        {
+          "check": "pollutant_no2",
+          "status": "PASS",
+          "detail": "missing_pct=0.0337; out_of_range=0; min=0.01; max=499.8"
+        },
+        {
+          "check": "pollutant_so2",
+          "status": "PASS",
+          "detail": "missing_pct=0.1881; out_of_range=0; min=0.01; max=200.0"
+        },
+        {
+          "check": "pollutant_co",
+          "status": "PASS",
+          "detail": "missing_pct=0.0424; out_of_range=0; min=0.0; max=49.92"
+        },
+        {
+          "check": "pollutant_o3",
+          "status": "PASS",
+          "detail": "missing_pct=0.0353; out_of_range=0; min=0.01; max=497.9"
+        },
+        {
+          "check": "pollutant_nh3",
+          "status": "PASS",
+          "detail": "missing_pct=0.2304; out_of_range=0; min=0.01; max=499.9"
+        },
+        {
+          "check": "no_silent_drop_policy",
+          "status": "PASS",
+          "detail": "out_of_range flagged with *_out_of_range columns; rows retained"
+        }
+      ],
+      "aqi_reference": {
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_aqi_ncr_reference.parquet",
+        "rows": 2391249,
+        "role": "AQI reference/validation only \u2014 not pollutant training input",
+        "source_raw": "data/raw/pollution/cpcb-aqi-ncr.csv"
+      },
+      "truncated_master_csv": {
+        "path": "data/raw/pollution/delhi_ncr_all_stations_2016_2026.csv",
+        "role": "RAW_REFERENCE_SMOKE_TEST_ONLY",
+        "actual_coverage": "2016-01-01 \u2192 2019-02-23 (Excel truncation)",
+        "not_primary": true
+      }
+    },
+    "weather": {
+      "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\weather\\weather_ncr_hourly.parquet",
+      "rows_before_dedup": 468840,
+      "rows": 468840,
+      "duplicates_removed": 0,
+      "timestamp_min": "2016-01-01 05:00:00+05:30",
+      "timestamp_max": "2026-09-12 04:00:00+05:30",
+      "location_ids": [
+        "delhi",
+        "faridabad",
+        "ghaziabad",
+        "gurugram",
+        "noida"
+      ],
+      "primary": true,
+      "secondary_not_merged": [
+        "data/raw/weather/open_meteo_ncr.parquet (shorter span)",
+        "data/raw/weather/era5_*_2024_nov.nc (Nov 2024 sample only)"
+      ],
+      "timezone": "Asia/Kolkata"
+    },
+    "spatial_matched": 38,
+    "spatial_exclusion": {
+      "excluded_from_delhi_ncr_processing": [],
+      "model_ready_spatial": "data/raw/spatial/delhi_ncr_road_density_proximity.csv",
+      "crosswalk": "data/processed/spatial/station_road_density_crosswalk.parquet",
+      "osm_pbf_role": "provenance only \u2014 never ML input",
+      "berlin_pattern": "planet_12\\.881.*52\\.302.*52\\.731"
+    },
+    "sample": {
+      "sample_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\unified\\unified_sample_week.parquet",
+      "window": [
+        "2022-11-01",
+        "2022-11-07"
+      ],
+      "rows_pollution": 5569,
+      "rows_after_join": 5569,
+      "row_loss": 0,
+      "unmatched_weather_rows": 0,
+      "weather_match_rate": 1.0,
+      "road_matched_rows": 5569,
+      "fire": "add_fire_features applied",
+      "fire_cols": [
+        "fire_count_25km_24h",
+        "fire_frp_sum_25km_24h",
+        "fire_count_50km_24h",
+        "fire_frp_sum_50km_24h",
+        "fire_count_100km_24h",
+        "fire_frp_sum_100km_24h",
+        "fire_count_200km_24h",
+        "fire_frp_sum_200km_24h",
+        "fire_count_500km_24h",
+        "fire_frp_sum_500km_24h",
+        "fire_count_500km_6h",
+        "fire_frp_sum_500km_6h",
+        "fire_count_200km_6h",
+        "fire_frp_sum_200km_6h",
+        "fire_count_500km_12h",
+        "fire_frp_sum_500km_12h",
+        "fire_count_200km_12h",
+        "fire_frp_sum_200km_12h",
+        "fire_count_500km_48h",
+        "fire_frp_sum_500km_48h",
+        "fire_count_200km_48h",
+        "fire_frp_sum_200km_48h",
+        "fire_count_500km_72h",
+        "fire_frp_sum_500km_72h",
+        "fire_count_200km_72h",
+        "fire_frp_sum_200km_72h",
+        "fire_frp_dist_wind_time_weighted_500km_24h",
+        "fire_influence_index",
+        "firms_coverage_flag"
+      ],
+      "missingness": {
+        "pm25": 0.008798707128748428,
+        "pm10": 0.041838750224456815,
+        "temperature": 0.0,
+        "humidity": 0.0,
+        "wind_speed": 0.0,
+        "road_density_km_per_km2": 0.0
+      }
+    },
+    "unified": {
+      "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\unified\\unified_station_hourly.parquet",
+      "rows": 1887913,
+      "rows_pollution_input": 1887913,
+      "rows_before_yaml_filter": 3056055,
+      "n_stations": 34,
+      "timestamp_min": "2019-01-01 05:00:00+05:30",
+      "timestamp_max": "2026-01-01 05:00:00+05:30",
+      "yaml_matched_only": true,
+      "include_fires_in_unified": false,
+      "weather_match_rate": 1.0,
+      "unmatched_weather_rows": 0,
+      "road_match_rate": 1.0,
+      "missingness": {
+        "pm25": 0.01349744400298107,
+        "pm10": 0.041116301439737955,
+        "no2": 0.026584911486917034,
+        "so2": 0.11913790518948701,
+        "co": 0.04402268536738716,
+        "o3": 0.03429819064755632,
+        "nh3": 0.14610366049706738,
+        "temperature": 0.0,
+        "humidity": 0.0,
+        "wind_speed": 0.0,
+        "precipitation": 0.0,
+        "road_density_km_per_km2": 0.0
+      },
+      "join_keys": [
+        "station_id+timestamp (pollution)",
+        "weather_location_id+timestamp",
+        "station_id\u2192road crosswalk"
+      ],
+      "excluded_spatial": [
+        "data/raw/spatial/osm/planet_12.881,52.302_13.896,52.731.osm.geopackage.zip"
+      ],
+      "fires": "deferred to feature_engineering.add_fire_features unless include_fires=True"
+    }
+  }
+}

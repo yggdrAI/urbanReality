@@ -1,0 +1,8 @@
+data,category,blocks_modeling,substitute
+Config primary → CPCB NCR hourly processed,REQUIRED,Blocks production long-span claims,Interim CSV for dev only
+CPCB pollutants 2016-2018 NCR,STRONGLY RECOMMENDED,No,Interim extract partial
+FIRMS 2025-2026,NOT NEEDED,No,N/A until train span extends
+DEM elevation,NOT NEEDED,No,N/A
+Land cover,OPTIONAL,No,proxies
+Population/built-up,OPTIONAL,No,proxies
+Observed traffic,OPTIONAL,No,road_density + rush proxy

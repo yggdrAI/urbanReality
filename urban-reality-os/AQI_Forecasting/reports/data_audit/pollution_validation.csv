@@ -1,0 +1,17 @@
+check,status,detail
+required_column_timestamp,PASS,present
+required_column_station_id,PASS,present
+required_column_pm25,PASS,present
+required_column_pm10,PASS,present
+duplicate_station_timestamp,PASS,0
+timestamp_tz_aware,PASS,Asia/Kolkata
+date_range,PASS,2019-01-01 05:00:00+05:30 .. 2026-01-01 05:00:00+05:30
+matched_coords_in_ncr_bbox,PASS,outside=0
+pollutant_pm25,PASS,missing_pct=0.0170; out_of_range=0; min=0.01; max=1000.0
+pollutant_pm10,PASS,missing_pct=0.0573; out_of_range=0; min=0.01; max=1000.0
+pollutant_no2,PASS,missing_pct=0.0337; out_of_range=0; min=0.01; max=499.8
+pollutant_so2,PASS,missing_pct=0.1881; out_of_range=0; min=0.01; max=200.0
+pollutant_co,PASS,missing_pct=0.0424; out_of_range=0; min=0.0; max=49.92
+pollutant_o3,PASS,missing_pct=0.0353; out_of_range=0; min=0.01; max=497.9
+pollutant_nh3,PASS,missing_pct=0.2304; out_of_range=0; min=0.01; max=499.9
+no_silent_drop_policy,PASS,out_of_range flagged with *_out_of_range columns; rows retained

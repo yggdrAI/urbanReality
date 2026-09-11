@@ -1,0 +1,10 @@
+{
+  "n_raw_files": 44,
+  "verdict": "MOSTLY READY / YES AFTER FIXES",
+  "firms_2025_2026_required": false,
+  "dem_required": false,
+  "lulc_required": false,
+  "population_required": false,
+  "traffic_required": false,
+  "proceed_unified_training_dataset": "YES, AFTER FIXES"
+}

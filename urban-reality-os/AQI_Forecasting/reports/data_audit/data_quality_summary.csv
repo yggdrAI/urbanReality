@@ -1,0 +1,7 @@
+issue,severity,evidence
+Master pollution truncated vs filename,CRITICAL,max_ts=2019-02-23 18:00:00
+Berlin OSM zip under spatial/osm,CRITICAL,"planet_12.881,52.302_13.896,52.731.osm.geopackage.zip"
+CPCB AQI-wide vs pollutant yearly incompatible,HIGH,schema families differ
+ERA5 only Nov 2024,MEDIUM,"[{'file': 'era5_2024_nov.nc', 'size_human': '5.5MB', 'readable': True, 'variables': ['t2m', 'd2m', 'u10', 'v10', 'sp'], 'coords': ['number', 'valid_time', 'latitude', 'longitude', 'expver'], 'dims': {'valid_time': 720, 'latitude': 27, 'longitude': 31}, 'time_min': '2024-11-01 00:00:00', 'time_max': '2024-11-30 23:00:00', 'lat_min': 26.0, 'lat_max': 32.5, 'lon_min': 73.0, 'lon_max': 80.5}, {'file': 'era5_pbl_2024_nov.nc', 'size_human': '1.3MB', 'readable': True, 'variables': ['blh'], 'coords': ['number', 'valid_time', 'latitude', 'longitude', 'expver'], 'dims': {'valid_time': 720, 'latitude': 27, 'longitude': 31}, 'time_min': '2024-11-01 00:00:00', 'time_max': '2024-11-30 23:00:00', 'lat_min': 26.0, 'lat_max': 32.5, 'lon_min': 73.0, 'lon_max': 80.5}, {'file': 'era5_precip_2024_nov.nc', 'size_human': '192.2KB', 'readable': True, 'variables': ['tp'], 'coords': ['number', 'valid_time', 'latitude', 'longitude', 'expver'], 'dims': {'valid_time': 720, 'latitude': 27, 'longitude': 31}, 'time_min': '2024-11-01 00:00:00', 'time_max': '2024-11-30 23:00:00', 'lat_min': 26.0, 'lat_max': 32.5, 'lon_min': 73.0, 'lon_max': 80.5}]"
+Holiday PDF OCR blocked,MEDIUM,prior calendar audit
+REMAINING_SOURCES.csv missing,LOW,docs/

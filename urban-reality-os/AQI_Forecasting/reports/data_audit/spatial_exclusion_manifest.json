@@ -1,0 +1,7 @@
+{
+  "excluded_from_delhi_ncr_processing": [],
+  "model_ready_spatial": "data/raw/spatial/delhi_ncr_road_density_proximity.csv",
+  "crosswalk": "data/processed/spatial/station_road_density_crosswalk.parquet",
+  "osm_pbf_role": "provenance only \u2014 never ML input",
+  "berlin_pattern": "planet_12\\.881.*52\\.302.*52\\.731"
+}

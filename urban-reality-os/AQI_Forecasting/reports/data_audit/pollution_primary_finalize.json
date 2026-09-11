@@ -1,0 +1,113 @@
+{
+  "primary": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_pollutant_ncr_hourly.parquet",
+    "rows": 3056055,
+    "rows_before_station_hour_collapse": 3056055,
+    "rows_after_collapse": 3056055,
+    "n_stations": 56,
+    "n_yaml_matched_stations": 34,
+    "n_unmatched_stations": 22,
+    "timestamp_min": "2019-01-01 05:00:00+05:30",
+    "timestamp_max": "2026-01-01 05:00:00+05:30",
+    "timezone": "Asia/Kolkata",
+    "aggregation": "mean_of_available_15min then mean across colliding station_name_raw\u2192station_id",
+    "units": "\u00b5g/m\u00b3 for PM/NO2/SO2/O3/NH3; CO mg/m\u00b3 (from CPCB headers)",
+    "source_files": "data/raw/pollution/cpcb-aqi-2019.csv \u2026 cpcb-aqi-2025.csv (NCR filter)",
+    "not_from": "cpcb-aqi-ncr.csv (AQI-wide \u2014 separate reference)",
+    "duplicate_collapse_rule": "groupby station_id+timestamp; mean pollutants; last provenance"
+  },
+  "validation_summary": [
+    {
+      "check": "required_column_timestamp",
+      "status": "PASS",
+      "detail": "present"
+    },
+    {
+      "check": "required_column_station_id",
+      "status": "PASS",
+      "detail": "present"
+    },
+    {
+      "check": "required_column_pm25",
+      "status": "PASS",
+      "detail": "present"
+    },
+    {
+      "check": "required_column_pm10",
+      "status": "PASS",
+      "detail": "present"
+    },
+    {
+      "check": "duplicate_station_timestamp",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "check": "timestamp_tz_aware",
+      "status": "PASS",
+      "detail": "Asia/Kolkata"
+    },
+    {
+      "check": "date_range",
+      "status": "PASS",
+      "detail": "2019-01-01 05:00:00+05:30 .. 2026-01-01 05:00:00+05:30"
+    },
+    {
+      "check": "matched_coords_in_ncr_bbox",
+      "status": "PASS",
+      "detail": "outside=0"
+    },
+    {
+      "check": "pollutant_pm25",
+      "status": "PASS",
+      "detail": "missing_pct=0.0170; out_of_range=0; min=0.01; max=1000.0"
+    },
+    {
+      "check": "pollutant_pm10",
+      "status": "PASS",
+      "detail": "missing_pct=0.0573; out_of_range=0; min=0.01; max=1000.0"
+    },
+    {
+      "check": "pollutant_no2",
+      "status": "PASS",
+      "detail": "missing_pct=0.0337; out_of_range=0; min=0.01; max=499.8"
+    },
+    {
+      "check": "pollutant_so2",
+      "status": "PASS",
+      "detail": "missing_pct=0.1881; out_of_range=0; min=0.01; max=200.0"
+    },
+    {
+      "check": "pollutant_co",
+      "status": "PASS",
+      "detail": "missing_pct=0.0424; out_of_range=0; min=0.0; max=49.92"
+    },
+    {
+      "check": "pollutant_o3",
+      "status": "PASS",
+      "detail": "missing_pct=0.0353; out_of_range=0; min=0.01; max=497.9"
+    },
+    {
+      "check": "pollutant_nh3",
+      "status": "PASS",
+      "detail": "missing_pct=0.2304; out_of_range=0; min=0.01; max=499.9"
+    },
+    {
+      "check": "no_silent_drop_policy",
+      "status": "PASS",
+      "detail": "out_of_range flagged with *_out_of_range columns; rows retained"
+    }
+  ],
+  "aqi_reference": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\pollution\\cpcb_aqi_ncr_reference.parquet",
+    "rows": 2391249,
+    "role": "AQI reference/validation only \u2014 not pollutant training input",
+    "source_raw": "data/raw/pollution/cpcb-aqi-ncr.csv"
+  },
+  "truncated_master_csv": {
+    "path": "data/raw/pollution/delhi_ncr_all_stations_2016_2026.csv",
+    "role": "RAW_REFERENCE_SMOKE_TEST_ONLY",
+    "actual_coverage": "2016-01-01 \u2192 2019-02-23 (Excel truncation)",
+    "not_primary": true
+  }
+}

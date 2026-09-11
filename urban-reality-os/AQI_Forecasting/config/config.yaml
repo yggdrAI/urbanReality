@@ -5,16 +5,18 @@ project:
   random_seed: 42
 
 paths:
-  raw_pollution: data/raw/pollution/delhi_ncr_all_stations_2016_2026.csv
-  # Optional longer genuine archive — if this file exists it is preferred:
-  # raw_pollution_override: data/raw/pollution/delhi_ncr_hourly_full.parquet
-  # After validating schema, may point at:
+  # PRIMARY pollution archive: CPCB NCR hourly pollutants (2019–2025 from cpcb-aqi-YYYY.csv).
+  # NOT the Excel-truncated delhi_ncr_all_stations file; NOT cpcb-aqi-ncr.csv (AQI reference).
+  raw_pollution: data/processed/pollution/cpcb_pollutant_ncr_hourly.parquet
+  # Smoke-test / comparison only (truncated ~2016–2019-02-23):
+  raw_pollution_smoke_test: data/raw/pollution/delhi_ncr_all_stations_2016_2026.csv
+  # Optional override still supported:
   # raw_pollution_override: data/processed/pollution/cpcb_pollutant_ncr_hourly.parquet
-  # (from cpcb-aqi-YYYY.csv via scripts/audit_new_raw_sources.py — NOT cpcb-aqi-ncr.csv)
   raw_pollution_dir: data/raw/pollution
   raw_weather_dir: data/raw/weather
   interim_dir: data/interim
   processed_dir: data/processed
+  unified_dir: data/processed/unified
   external_dir: data/external
   models_dir: models
   reports_dir: reports
@@ -24,15 +26,15 @@ paths:
 data:
   timestamp_col: timestamp
   station_id_col: station_id
-  # The bundled historical file is truncated at Excel's 1,048,576-row limit
-  # and ends on 2019-02-23 despite the filename. See docs/DATA_SOURCES.md.
+  # Bundled CSV remains available via paths.raw_pollution_smoke_test only.
   expected_excel_truncation_rows: 1048575
-  role: DEVELOPMENT_INTERIM
+  role: CPCB_NCR_HOURLY_PRIMARY
   role_note: >
-    Keep this extract runnable for development. Do NOT claim final 72-hour
-    operational performance until a longer validated Delhi-NCR archive is
-    supplied via paths.raw_pollution_override (or by updating raw_pollution)
-    and models are retrained.
+    Primary training pollution is data/processed/pollution/cpcb_pollutant_ncr_hourly.parquet
+    (NCR filter of cpcb-aqi-2019…2025.csv, hourly mean of 15-min). The file
+    delhi_ncr_all_stations_2016_2026.csv is truncated to 2019-02-23 and is NOT the
+    primary archive. cpcb-aqi-ncr.csv is AQI reference only — never merged as concentrations.
+    Retrain models before claiming operational skill on this archive.
 pollutants:
   - pm25
   - pm10

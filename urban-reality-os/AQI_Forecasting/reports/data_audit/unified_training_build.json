@@ -1,0 +1,37 @@
+{
+  "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\unified\\unified_station_hourly.parquet",
+  "rows": 1887913,
+  "rows_pollution_input": 1887913,
+  "rows_before_yaml_filter": 3056055,
+  "n_stations": 34,
+  "timestamp_min": "2019-01-01 05:00:00+05:30",
+  "timestamp_max": "2026-01-01 05:00:00+05:30",
+  "yaml_matched_only": true,
+  "include_fires_in_unified": false,
+  "weather_match_rate": 1.0,
+  "unmatched_weather_rows": 0,
+  "road_match_rate": 1.0,
+  "missingness": {
+    "pm25": 0.01349744400298107,
+    "pm10": 0.041116301439737955,
+    "no2": 0.026584911486917034,
+    "so2": 0.11913790518948701,
+    "co": 0.04402268536738716,
+    "o3": 0.03429819064755632,
+    "nh3": 0.14610366049706738,
+    "temperature": 0.0,
+    "humidity": 0.0,
+    "wind_speed": 0.0,
+    "precipitation": 0.0,
+    "road_density_km_per_km2": 0.0
+  },
+  "join_keys": [
+    "station_id+timestamp (pollution)",
+    "weather_location_id+timestamp",
+    "station_id\u2192road crosswalk"
+  ],
+  "excluded_spatial": [
+    "data/raw/spatial/osm/planet_12.881,52.302_13.896,52.731.osm.geopackage.zip"
+  ],
+  "fires": "deferred to feature_engineering.add_fire_features unless include_fires=True"
+}
