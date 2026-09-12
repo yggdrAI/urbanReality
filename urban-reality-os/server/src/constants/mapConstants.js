@@ -50,6 +50,10 @@ export const STYLE_URLS = {
   terrain: HAS_MAPTILER_KEY
     ? `https://api.maptiler.com/maps/topo-v2/style.json?key=${MAPTILER_KEY}`
     : `${BASE_URL}ultra-light-style.json`,
+  // Dark vector “Night City” — illuminated roads, not night-lights satellite
+  night: HAS_MAPTILER_KEY
+    ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_KEY}`
+    : `${BASE_URL}ultra-light-style.json`,
 };
 
 export const TERRAIN_SOURCE_ID = 'urbanRealityTerrain';

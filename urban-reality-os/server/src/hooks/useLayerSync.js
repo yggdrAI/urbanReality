@@ -15,10 +15,12 @@ import EnvironmentLayerEngine from '../engines/EnvironmentLayerEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
 import { OPENWEATHER_KEY, TERRAIN_SOURCE_URL } from '../constants/mapConstants';
 import FrameController from '../core/FrameController';
+import { onStyleSettled, polishPreset } from '../engines/MapVisualPresets';
 
 export default function useLayerSync() {
   const styleRef = useRef(null);
   const isInitialLoad = useRef(true);
+  const polishedOnceRef = useRef(false);
   const aqiRefreshTaskRef = useRef(null);
   const aqiDigestRef = useRef('');
   const lastStateRef = useRef({
@@ -28,6 +30,9 @@ export default function useLayerSync() {
     year: null,
     mapStyle: null,
     loading: null,
+    visualPreset: null,
+    displayQuality: null,
+    aqiMode: null,
   });
 
   // ── Layer Toggle Sync + Style Switching (direct subscription)
@@ -42,6 +47,9 @@ export default function useLayerSync() {
         year: state.year,
         mapStyle: state.mapStyle,
         loading: state.loading,
+        visualPreset: state.visualPreset,
+        displayQuality: state.displayQuality,
+        aqiMode: state.aqiMode,
       };
 
       if (!map || state.loading) {
@@ -52,6 +60,12 @@ export default function useLayerSync() {
       if (isInitialLoad.current) {
         styleRef.current = state.mapStyle;
         isInitialLoad.current = false;
+      }
+
+      // First ready frame: apply Reality polish (fog / label density / NCR terrain)
+      if (!polishedOnceRef.current && map.isStyleLoaded?.()) {
+        polishedOnceRef.current = true;
+        requestAnimationFrame(() => onStyleSettled(state.mapStyle || 'default'));
       }
 
       const hasLayerUpdate =
@@ -104,9 +118,32 @@ export default function useLayerSync() {
             }
 
             eventBus.emitDeferred(EVENTS.MAP_STYLE_RECOVERED, state.mapStyle);
+            // Cinematic polish after sources remount — visibility/opacity only
+            requestAnimationFrame(() => onStyleSettled(state.mapStyle));
           });
         }
         styleRef.current = state.mapStyle;
+      } else if (
+        state.visualPreset !== prev.visualPreset
+        && state.mapStyle === prev.mapStyle
+        && prev.visualPreset != null
+      ) {
+        // Night / Environment atmosphere without tearing basemap
+        requestAnimationFrame(() => polishPreset(state.visualPreset || 'reality', state.displayQuality));
+      }
+
+      // AQI mode → Environment atmosphere (keep satellite/terrain if user chose them)
+      if (state.aqiMode !== prev.aqiMode && prev.aqiMode != null) {
+        if (state.aqiMode) {
+          const style = state.mapStyle || 'default';
+          if (style === 'default' && state.visualPreset !== 'night') {
+            useMapStore.getState().setVisualPreset?.('environment');
+            requestAnimationFrame(() => polishPreset('environment', state.displayQuality));
+          }
+        } else if (state.visualPreset === 'environment') {
+          useMapStore.getState().setVisualPreset?.('reality');
+          requestAnimationFrame(() => polishPreset('reality', state.displayQuality));
+        }
       }
 
       lastStateRef.current = nextState;

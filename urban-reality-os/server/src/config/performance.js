@@ -86,13 +86,14 @@ export const PERFORMANCE_CONFIG = {
       floodParticles: true,
     },
     high: {
-      terrainExaggeration: 1.4,
+      // NCR-friendly depth — avoid Himalaya exaggeration on plains
+      terrainExaggeration: 1.2,
       maxTileCacheSize: 50,
       facilityAnimations: true,
       floodParticles: true,
     },
     ultra: {
-      terrainExaggeration: 2.0,
+      terrainExaggeration: 1.3,
       maxTileCacheSize: 100,
       facilityAnimations: true,
       floodParticles: true,

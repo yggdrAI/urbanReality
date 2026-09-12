@@ -326,6 +326,16 @@ class MapEngine {
         if (this._map.getLayer('realistic-sky')) this._map.removeLayer('realistic-sky');
       } catch (_) {}
       resetSkyBackground();
+    } else if (styleName === 'night') {
+      try { this._map.setMaxZoom(22); } catch (_) {}
+      setVisibility('space-background', 'none');
+      setVisibility('stars', 'none');
+      this._spaceRenderer.disable();
+      this._skyRenderer.disable();
+      this._applyCanvasAtmosphereBackground('night');
+      try {
+        if (this._map.getLayer('realistic-sky')) this._map.removeLayer('realistic-sky');
+      } catch (_) {}
     } else if (styleName === 'terrain') {
       // Terrain safety clamp: avoids unstable high-zoom DEM/custom-render states.
       try {
@@ -396,6 +406,9 @@ class MapEngine {
     if (styleName === 'satellite') {
       return 'transparent';
     }
+    if (styleName === 'night') {
+      return 'radial-gradient(circle at 70% -10%, rgba(100,130,220,0.12) 0%, rgba(8,12,28,0) 50%), linear-gradient(180deg, #050814 0%, #0a1228 45%, #121c38 100%)';
+    }
     if (styleName !== 'terrain') return 'transparent';
 
     if (hour < 5.5 || hour > 19.5) {
@@ -407,47 +420,86 @@ class MapEngine {
     return 'radial-gradient(circle at 82% 25%, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 28%), linear-gradient(180deg, #4f88c0 0%, #77add8 35%, #9ac6e4 62%, #cbe2f1 100%)';
   }
 
-  _ensureSatelliteRasterLayer() {
+  /**
+   * Own satellite raster overlay (unique IDs — never mutate MapTiler hybrid's `satellite` source).
+   * Used as fallback when basemap is not the hybrid style. On hybrid, layer stays hidden.
+   * @param {{ forceVisible?: boolean }} [opts]
+   */
+  _ensureSatelliteRasterLayer(opts = {}) {
     if (!this._map) return;
+    const SOURCE_ID = 'urbanRealitySatellite';
+    const LAYER_ID = 'urban-reality-satellite-raster';
+    const onHybrid = this._currentStyle === 'satellite';
+    // Hybrid already ships imagery — only show our overlay on non-hybrid styles when forced
+    const wantVisible = opts.forceVisible === true
+      ? true
+      : (opts.forceVisible === false ? false : onHybrid ? false : false);
+
     try {
-      const satelliteSource = this._map.getSource('satellite');
-      if (!satelliteSource) {
-        this._map.addSource('satellite', {
+      if (!this._map.getSource(SOURCE_ID)) {
+        this._map.addSource(SOURCE_ID, {
           type: 'raster',
           tiles: SATELLITE_TILE_URLS,
           tileSize: 256,
           maxzoom: 19,
+          attribution: 'Satellite',
         });
-      } else if (typeof satelliteSource.setTiles === 'function') {
-        satelliteSource.setTiles(SATELLITE_TILE_URLS);
       }
-      if (!this._map.getLayer('satellite-raster-layer')) {
+
+      if (!this._map.getLayer(LAYER_ID)) {
+        // Place above fills/lines but below labels so place names can remain
         const firstSymbolLayerId = this._map
           .getStyle?.()
           ?.layers
           ?.find((layer) => layer.type === 'symbol')
           ?.id;
         this._map.addLayer({
-          id: 'satellite-raster-layer',
+          id: LAYER_ID,
           type: 'raster',
-          source: 'satellite',
+          source: SOURCE_ID,
           paint: {
-            'raster-opacity': 1,
-            'raster-fade-duration': 0,
+            'raster-opacity': 0.92,
+            'raster-fade-duration': 400,
           },
           layout: {
-            visibility: this._currentStyle === 'satellite' ? 'visible' : 'none',
+            visibility: wantVisible ? 'visible' : 'none',
           },
         }, firstSymbolLayerId);
       } else {
         this._map.setLayoutProperty(
-          'satellite-raster-layer',
+          LAYER_ID,
           'visibility',
-          this._currentStyle === 'satellite' ? 'visible' : 'none'
+          wantVisible ? 'visible' : 'none',
         );
       }
+
+      // Remove legacy overlay that mutated / collided with hybrid source id `satellite`
+      try {
+        if (this._map.getLayer('satellite-raster-layer')) {
+          this._map.removeLayer('satellite-raster-layer');
+        }
+      } catch (_) { /* ignore */ }
     } catch (err) {
       log.warn('satellite raster source setup failed:', err);
+    }
+  }
+
+  /**
+   * Toggle Urban Reality satellite overlay visibility (not MapTiler hybrid internals).
+   */
+  setSatelliteOverlayVisible(visible, opacity = 0.92) {
+    if (!this._map) return;
+    const LAYER_ID = 'urban-reality-satellite-raster';
+    try {
+      this._ensureSatelliteRasterLayer({ forceVisible: !!visible });
+      if (!this._map.getLayer(LAYER_ID)) return;
+      this._map.setLayoutProperty(LAYER_ID, 'visibility', visible ? 'visible' : 'none');
+      if (visible) {
+        this._map.setPaintProperty(LAYER_ID, 'raster-opacity', opacity);
+        this._map.setPaintProperty(LAYER_ID, 'raster-fade-duration', 400);
+      }
+    } catch (err) {
+      log.warn('setSatelliteOverlayVisible failed:', err);
     }
   }
 
@@ -543,7 +595,7 @@ class MapEngine {
 
       this._currentStyle = styleName;
 
-      if (styleName === 'terrain') {
+      if (styleName === 'terrain' || styleName === 'satellite') {
         this.addTerrain();
       } else {
         this.removeTerrain();
@@ -553,6 +605,9 @@ class MapEngine {
       this._applySceneLighting();
       this._applyFog();
       this._updateAtmosphereMode(styleName);
+      if (styleName === 'night') {
+        try { this.setTime(22); } catch (_) {}
+      }
       if (reason !== 'styleError' && onRecovery) onRecovery(this._map, styleName);
       if (this._layerEngine?.syncAllToggles) {
         try {

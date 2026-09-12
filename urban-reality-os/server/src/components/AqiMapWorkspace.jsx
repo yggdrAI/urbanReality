@@ -52,7 +52,16 @@ function flyToStation(row) {
   const lng = Number(row.longitude);
   const lat = Number(row.latitude);
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
-  map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom?.() || 10, 11.4), essential: true, duration: 1600 });
+  const quality = useMapStore.getState()?.displayQuality || 'standard';
+  const cinematic = quality === 'cinematic';
+  map.flyTo({
+    center: [lng, lat],
+    zoom: Math.max(map.getZoom?.() || 10, cinematic ? 14 : 12.2),
+    pitch: cinematic ? 55 : Math.max(map.getPitch?.() || 0, 42),
+    bearing: (map.getBearing?.() || 0) + (cinematic ? 12 : 0),
+    essential: true,
+    duration: cinematic ? 1200 : 900,
+  });
 }
 
 /**
@@ -180,9 +189,10 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
         source: SOURCE_ID,
         paint: {
           'circle-radius': [
-            'case',
-            ['==', ['get', 'selected'], 1], 12,
-            8,
+            'interpolate', ['linear'], ['zoom'],
+            8, ['case', ['==', ['get', 'selected'], 1], 7, 4],
+            11, ['case', ['==', ['get', 'selected'], 1], 10, 7],
+            14, ['case', ['==', ['get', 'selected'], 1], 13, 9],
           ],
           'circle-color': [
             'case',
@@ -209,6 +219,10 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
             '#0f172a',
           ],
           'circle-opacity': 0.96,
+          'circle-blur': [
+            'interpolate', ['linear'], ['zoom'],
+            8, 0.35, 11, 0.08, 13, 0,
+          ],
         },
       });
     }
@@ -217,6 +231,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
         id: LABEL_LAYER,
         type: 'symbol',
         source: SOURCE_ID,
+        minzoom: 11.5,
         filter: ['==', ['get', 'hasAqi'], 1],
         layout: {
           'text-field': ['to-string', ['round', ['get', 'aqi']]],
@@ -235,6 +250,10 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
           'text-color': '#f8fafc',
           'text-halo-color': 'rgba(2,6,23,0.92)',
           'text-halo-width': 1.6,
+          'text-opacity': [
+            'interpolate', ['linear'], ['zoom'],
+            11.5, 0, 12.2, 1,
+          ],
         },
       });
     }

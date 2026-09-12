@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useMapStore from '../../store/useMapStore';
 import { useEnvironmentLayerActions, useEnvironmentLayerStore } from '../../store/EnvironmentLayerStore';
+import { applyVisualPreset } from '../../engines/MapVisualPresets';
 
 const CLICK_DEBOUNCE_MS = 120;
 const ENV_RADIAL_ITEMS = Object.freeze([
@@ -607,6 +608,49 @@ const PREVIEWS = {
       <circle cx="95" cy="28" r="4" fill="#f97316" opacity="0.9"/>
     </svg>
   `),
+  reality: svgDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+      <defs>
+        <linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#7eb6e8"/>
+          <stop offset="0.55" stop-color="#c5dcea"/>
+          <stop offset="1" stop-color="#e8eef4"/>
+        </linearGradient>
+      </defs>
+      <rect width="160" height="90" fill="url(#rsky)"/>
+      <g fill="#94a3b8" opacity="0.55">
+        <rect x="18" y="42" width="14" height="38"/>
+        <rect x="36" y="30" width="18" height="50"/>
+        <rect x="58" y="48" width="12" height="32"/>
+        <rect x="78" y="24" width="22" height="56"/>
+        <rect x="106" y="40" width="16" height="40"/>
+        <rect x="128" y="34" width="14" height="46"/>
+      </g>
+      <g stroke="#64748b" stroke-width="1.5" opacity="0.4">
+        <path d="M0 72 H160"/><path d="M0 78 H160"/>
+      </g>
+    </svg>
+  `),
+  night: svgDataUrl(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
+      <rect width="160" height="90" fill="#050a18"/>
+      <g fill="#1e293b">
+        <rect x="20" y="40" width="12" height="40"/>
+        <rect x="40" y="28" width="16" height="52"/>
+        <rect x="70" y="22" width="20" height="58"/>
+        <rect x="100" y="36" width="14" height="44"/>
+        <rect x="124" y="30" width="18" height="50"/>
+      </g>
+      <g fill="#fbbf24" opacity="0.85">
+        <rect x="43" y="34" width="3" height="3"/><rect x="52" y="42" width="3" height="3"/>
+        <rect x="76" y="30" width="3" height="3"/><rect x="84" y="48" width="3" height="3"/>
+        <rect x="104" y="44" width="3" height="3"/><rect x="130" y="38" width="3" height="3"/>
+      </g>
+      <circle cx="128" cy="18" r="8" fill="#e2e8f0" opacity="0.35"/>
+      <circle cx="48" cy="58" r="4" fill="#22c55e" opacity="0.9"/>
+      <circle cx="96" cy="50" r="5" fill="#ef4444" opacity="0.9"/>
+    </svg>
+  `),
   airQuality: svgDataUrl(`
     <svg xmlns="http://www.w3.org/2000/svg" width="160" height="90" viewBox="0 0 160 90">
       <rect width="160" height="90" fill="#081022"/>
@@ -682,6 +726,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const [isPinnedOpen, setIsPinnedOpen] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
+  const visualPreset = useMapStore((s) => s.visualPreset) || 'reality';
   const environmentMetric = useMapStore((s) => s.environmentMetric);
   const environmentLayer = useEnvironmentLayerStore();
   const {
@@ -701,17 +746,19 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   ensureLayerControlStyles();
 
   const derivedActive = useMemo(() => {
-    if (mapStyle === 'terrain') return 'terrain';
-    if (mapStyle === 'satellite') return 'satellite';
-    if (layers.airQuality) return 'airQuality';
+    if (visualPreset === 'night' || mapStyle === 'night') return 'night';
+    if (mapStyle === 'terrain' || visualPreset === 'terrain') return 'terrain';
+    if (mapStyle === 'satellite' || visualPreset === 'satellite') return 'satellite';
+    if (visualPreset === 'environment' || layers.airQuality) return 'airQuality';
     if (layers.co2Emissions) return 'co2';
     if (layers.windAdvection) return 'wind';
     if (layers.drainage) return 'drainage';
     if (layers.traffic) return 'traffic';
     if (layers.hospitals || layers.policeStations || layers.fireStations || layers.schools) return 'facilities';
     if (layers.nasaEvents) return 'nasa';
+    if (visualPreset === 'reality' && mapStyle === 'default') return 'reality';
     return null;
-  }, [mapStyle, layers]);
+  }, [mapStyle, layers, visualPreset]);
 
   // Requested state management shape — locally track selection for snappy UI,
   // but keep it in sync with the canonical store props.
@@ -721,8 +768,10 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   }, [derivedActive]);
 
   const items = useMemo(() => ([
+    { id: 'reality', label: 'Reality', previewSrc: PREVIEWS.reality },
     { id: 'satellite', label: 'Satellite', previewSrc: PREVIEWS.satellite },
     { id: 'terrain', label: 'Terrain', previewSrc: PREVIEWS.terrain },
+    { id: 'night', label: 'Night', previewSrc: PREVIEWS.night },
     { id: 'airQuality', label: 'Environment', previewSrc: PREVIEWS.airQuality },
     { id: 'drainage', label: 'Drainage', previewSrc: PREVIEWS.drainage },
     { id: 'traffic', label: 'Traffic', previewSrc: PREVIEWS.traffic },
@@ -738,12 +787,27 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     if (now - lastClickRef.current < CLICK_DEBOUNCE_MS) return;
     lastClickRef.current = now;
 
+    if (id === 'reality') {
+      applyVisualPreset('reality');
+      return;
+    }
+    if (id === 'night') {
+      // Toggle night atmosphere without destroying basemap
+      if (visualPreset === 'night') {
+        applyVisualPreset(mapStyle === 'satellite' ? 'satellite' : mapStyle === 'terrain' ? 'terrain' : 'reality');
+      } else {
+        applyVisualPreset('night');
+      }
+      return;
+    }
     if (id === 'terrain') {
-      setMapStyle((mapStyle === 'terrain') ? 'default' : 'terrain');
+      if (mapStyle === 'terrain') applyVisualPreset('reality');
+      else applyVisualPreset('terrain');
       return;
     }
     if (id === 'satellite') {
-      setMapStyle((mapStyle === 'satellite') ? 'default' : 'satellite');
+      if (mapStyle === 'satellite' || visualPreset === 'satellite') applyVisualPreset('reality');
+      else applyVisualPreset('satellite');
       return;
     }
     if (id === 'traffic') {
@@ -751,7 +815,10 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
       return;
     }
     if (id === 'airQuality') {
-      setLayers((prev) => ({ ...prev, airQuality: !prev.airQuality, aqi: !prev.airQuality }));
+      const next = !layers.airQuality;
+      setLayers((prev) => ({ ...prev, airQuality: next, aqi: next }));
+      if (next) applyVisualPreset('environment');
+      else if (visualPreset === 'environment') applyVisualPreset('reality');
       return;
     }
     if (id === 'co2') {
@@ -782,7 +849,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
       return;
     }
     // Transit is optional and not yet wired in this build.
-  }, [layers.fireStations, layers.hospitals, layers.policeStations, layers.schools, mapStyle, setLayers, setMapStyle]);
+  }, [layers.airQuality, layers.fireStations, layers.hospitals, layers.policeStations, layers.schools, mapStyle, setLayers, visualPreset]);
 
   const handleSelect = useCallback((id) => {
     setActiveLayer(id);
@@ -790,10 +857,12 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   }, [applyLayer]);
 
   const isItemActive = useCallback((id) => {
-    if (id === 'terrain') return mapStyle === 'terrain';
-    if (id === 'satellite') return mapStyle === 'satellite';
+    if (id === 'reality') return visualPreset === 'reality' && mapStyle === 'default';
+    if (id === 'night') return visualPreset === 'night' || mapStyle === 'night';
+    if (id === 'terrain') return mapStyle === 'terrain' || visualPreset === 'terrain';
+    if (id === 'satellite') return mapStyle === 'satellite' || visualPreset === 'satellite';
     if (id === 'airQuality') {
-      return !!layers.airQuality || !!layers.co2Emissions || !!layers.windAdvection || !!environmentLayer?.activeSubLayer;
+      return visualPreset === 'environment' || !!layers.airQuality || !!layers.co2Emissions || !!layers.windAdvection || !!environmentLayer?.activeSubLayer;
     }
     if (id === 'co2') return !!layers.co2Emissions;
     if (id === 'wind') return !!layers.windAdvection;
@@ -802,7 +871,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     if (id === 'facilities') return !!(layers.hospitals || layers.policeStations || layers.fireStations || layers.schools);
     if (id === 'nasa') return !!layers.nasaEvents;
     return activeLayer === id;
-  }, [activeLayer, environmentLayer?.activeSubLayer, layers.airQuality, layers.co2Emissions, layers.windAdvection, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle]);
+  }, [activeLayer, environmentLayer?.activeSubLayer, layers.airQuality, layers.co2Emissions, layers.windAdvection, layers.drainage, layers.fireStations, layers.hospitals, layers.nasaEvents, layers.policeStations, layers.schools, layers.traffic, mapStyle, visualPreset]);
 
   const clearEnvironmentMenuTimer = useCallback(() => {
     if (environmentMenuTimerRef.current) {

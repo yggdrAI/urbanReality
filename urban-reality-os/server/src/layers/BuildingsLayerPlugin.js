@@ -28,10 +28,17 @@ const MAX_BUILDINGS_PER_UPDATE = 200;
 const MAX_BUILDINGS_LOW = 80;
 const MAX_BUILDINGS_MEDIUM = 140;
 
-/** @type {number} Minimum zoom to process buildings */
+/** @type {number} Minimum zoom to process buildings (baseline / Reality) */
 const MIN_ZOOM = 14;
 const HIGH_DETAIL_ZOOM = 16;
 const LOD_SYNC_MS = 250;
+
+function buildingMinZoom() {
+  const q = useMapStore.getState()?.displayQuality;
+  if (q === 'performance') return 15;
+  if (q === 'cinematic') return 13;
+  return MIN_ZOOM;
+}
 
 export default class BuildingsLayerPlugin extends BaseLayerPlugin {
   constructor() {
@@ -162,7 +169,8 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
 
     // 🔥 Zoom guard — skip when buildings aren't visible
     const currentZoom = map.getZoom();
-    const effectiveMinZoom = FrameController.isLowFPS() ? MIN_ZOOM + 1 : MIN_ZOOM;
+    const minZ = buildingMinZoom();
+    const effectiveMinZoom = FrameController.isLowFPS() ? minZ + 1 : minZ;
     if (currentZoom < effectiveMinZoom) return;
 
     // 🔥 Throttle gate — max one update per UPDATE_THROTTLE_MS
@@ -323,16 +331,22 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
     if (!map || !map.getLayer('3d-buildings')) return;
     const zoom = map.getZoom();
     const pitch = map.getPitch();
-    // Show buildings at slightly lower pitch threshold so they appear
-    // as soon as the camera tilts — matches Google Earth behaviour.
-    // However, at zoom >= 16, hide the fill-extrusion to let RealisticBuildingRenderer take over.
-    const shouldShowFillExtrusion = zoom >= MIN_ZOOM && pitch >= 20 && zoom < 16;
+    const minZ = buildingMinZoom();
+    const quality = useMapStore.getState()?.displayQuality || 'standard';
+    // Show buildings as soon as the camera tilts — Google Earth–like.
+    // At zoom >= 16, hide fill-extrusion so RealisticBuildingRenderer can take over.
+    // Performance quality: require steeper pitch to cut draw cost.
+    const pitchGate = quality === 'performance' ? 28 : 20;
+    const shouldShowFillExtrusion = zoom >= minZ && pitch >= pitchGate && zoom < 16;
     try {
       map.setLayoutProperty('3d-buildings', 'visibility', shouldShowFillExtrusion ? 'visible' : 'none');
 
       // ── Hyper-realism LOD: scale AO radius + intensity with zoom ──────────
       let aoRadius, aoIntensity;
-      if (zoom >= 17) {
+      if (quality === 'performance') {
+        aoRadius = 8;
+        aoIntensity = 0.55;
+      } else if (zoom >= 17) {
         // Street-level: deep contact shadows, wide soft penumbra
         aoRadius = 24;
         aoIntensity = 0.95;
@@ -340,8 +354,8 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
         aoRadius = 18;
         aoIntensity = 0.90;
       } else {
-        aoRadius = 12;
-        aoIntensity = 0.80;
+        aoRadius = quality === 'cinematic' ? 14 : 12;
+        aoIntensity = quality === 'cinematic' ? 0.88 : 0.80;
       }
 
       map.setPaintProperty('3d-buildings', 'fill-extrusion-vertical-gradient', true);

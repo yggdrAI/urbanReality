@@ -22,7 +22,9 @@ function formatAqi(value) {
  * Environmental Command Center — AQI-first navigation for Urban Reality OS.
  */
 const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAction, onRequestLogin }) {
-  const setMapStyle = useMapStore((s) => s.setMapStyle);
+  const mapStyle = useMapStore((s) => s.mapStyle) || 'default';
+  const visualPreset = useMapStore((s) => s.visualPreset) || 'reality';
+  const displayQuality = useMapStore((s) => s.displayQuality) || 'standard';
   const aqiMode = useMapStore((s) => s.aqiMode);
   const timeline = useMapStore((s) => s.aqiTimelineSummary);
   const systemStatus = useMapStore((s) => s.aqiSystemStatus);
@@ -358,15 +360,44 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
                 <NavItem label="Settings" onClick={() => handleAction('settings')} />
                 <div style={{ marginTop: 8 }}>
                   <label style={{ display: 'grid', gap: 4, fontSize: 11, color: '#94a3b8', marginBottom: 8 }}>
-                    <span>Base map</span>
+                    <span>Map mode</span>
                     <select
-                      onChange={(e) => setMapStyle(e.target.value)}
-                      defaultValue="default"
+                      value={
+                        visualPreset === 'night' || mapStyle === 'night' ? 'night'
+                          : visualPreset === 'environment' ? 'environment'
+                            : mapStyle === 'satellite' || visualPreset === 'satellite' ? 'satellite'
+                              : mapStyle === 'terrain' ? 'terrain'
+                                : 'reality'
+                      }
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        import('../engines/MapVisualPresets').then(({ applyVisualPreset }) => {
+                          applyVisualPreset(v);
+                        });
+                      }}
                       style={selectStyle}
                     >
-                      <option value="default">Street</option>
+                      <option value="reality">Reality</option>
                       <option value="satellite">Satellite</option>
                       <option value="terrain">Terrain</option>
+                      <option value="environment">Environment</option>
+                      <option value="night">Night</option>
+                    </select>
+                  </label>
+                  <label style={{ display: 'grid', gap: 4, fontSize: 11, color: '#94a3b8', marginBottom: 8 }}>
+                    <span>Display</span>
+                    <select
+                      value={displayQuality}
+                      onChange={(e) => {
+                        import('../engines/MapVisualPresets').then(({ applyDisplayQuality }) => {
+                          applyDisplayQuality(e.target.value);
+                        });
+                      }}
+                      style={selectStyle}
+                    >
+                      <option value="standard">Standard</option>
+                      <option value="cinematic">Cinematic</option>
+                      <option value="performance">Performance</option>
                     </select>
                   </label>
                   <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, color: '#cbd5e1' }}>

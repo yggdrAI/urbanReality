@@ -39,6 +39,10 @@ export const createMapSlice = (set) => ({
   qualityLevel: 'high',
   safeMode: true,
   perfMode: 'balanced',
+  /** @type {'reality'|'satellite'|'terrain'|'environment'|'night'} */
+  visualPreset: 'reality',
+  /** @type {'cinematic'|'standard'|'performance'} */
+  displayQuality: 'standard',
   // Shared “green intervention” state (used by Heat + Flood + Green modules)
   // Stored as stable string keys: "lngKey,latKey" (rounded to 1e-3 deg)
   greenZones: [],
@@ -60,6 +64,8 @@ export const createMapSlice = (set) => ({
   setQualityLevel: (level) => set({ qualityLevel: level }),
   setSafeMode: (enabled) => set({ safeMode: !!enabled }),
   setPerfMode: (mode) => set({ perfMode: mode }),
+  setVisualPreset: (preset) => set({ visualPreset: preset }),
+  setDisplayQuality: (quality) => set({ displayQuality: quality }),
 
   addGreenZone: (lng, lat) => set((state) => {
     const key = `${Math.round(lng * 1000)},${Math.round(lat * 1000)}`;
