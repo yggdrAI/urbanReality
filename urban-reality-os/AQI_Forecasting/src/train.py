@@ -151,7 +151,8 @@ def _xy(df: pd.DataFrame, cols: list[str], horizon: int):
     alignment = training_weather_alignment()
     if alignment == ALIGNMENT_TARGET_HORIZON:
         work = align_frame_weather_to_horizon(work, int(horizon))
-    X = work[cols].apply(pd.to_numeric, errors="coerce")
+    # float32 matrix — full float64 apply() OOMs on ~1.5M×400 tables
+    X = work.loc[:, cols].apply(pd.to_numeric, errors="coerce").astype("float32")
     y = work[target].astype(float).to_numpy()
     return work, X, y
 
@@ -166,6 +167,16 @@ def train_models(fast: bool = False) -> dict[str, Any]:
 
     cols = feature_columns(df)
     split = chronological_split(df)
+    # Laptop / SIH RAM guard: keep most recent chronological train/valid rows
+    # (still strictly before test; no future leakage).
+    max_train = int(cfg["models"].get("max_train_rows", 450_000))
+    max_valid = int(cfg["models"].get("max_valid_rows", 120_000))
+    if len(split.train) > max_train:
+        split.train = split.train.sort_values("timestamp").iloc[-max_train:].copy()
+        LOGGER.info("Train subsampled chronologically to last %s rows", f"{len(split.train):,}")
+    if len(split.valid) > max_valid:
+        split.valid = split.valid.sort_values("timestamp").iloc[-max_valid:].copy()
+        LOGGER.info("Valid subsampled chronologically to last %s rows", f"{len(split.valid):,}")
     LOGGER.info(
         "Split sizes train/valid/test = %s / %s / %s | cutoffs %s, %s",
         f"{len(split.train):,}",

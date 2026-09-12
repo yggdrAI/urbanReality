@@ -41,6 +41,45 @@ def _norm_name(s: str) -> str:
     return s
 
 
+# Explicit CPCB Station Name → locations.yaml ID aliases.
+# Only verified known CAAQMS naming variants (same physical monitors).
+# Keys are `_norm_name` of the CPCB `station_name_raw` string.
+STATION_NAME_ALIASES: dict[str, str] = {
+    # CPCB: "Jawaharlal Nehru Stadium, Delhi - DPCC" ↔ yaml DEL_JLN "JLN Stadium"
+    "jawaharlal nehru stadium": "DEL_JLN",
+    # CPCB: "Pusa, Delhi - IMD" ↔ yaml DEL_PUS "Pusa Campus"
+    "pusa": "DEL_PUS",
+    # CPCB: "R K Puram, Delhi - DPCC" ↔ yaml DEL_RKP "RK Puram"
+    "r k puram": "DEL_RKP",
+    # CPCB: "Rohini, Delhi - DPCC" ↔ yaml DEL_ROH "Rohini Sector 16"
+    "rohini": "DEL_ROH",
+}
+
+# Human-readable provenance for audits / rematch reports.
+STATION_ALIAS_EVIDENCE: dict[str, dict[str, str]] = {
+    "DEL_JLN": {
+        "source_name": "Jawaharlal Nehru Stadium, Delhi - DPCC",
+        "yaml_name": "JLN Stadium, Delhi",
+        "reason": "Same CPCB CAAQMS site; JLN is the standard abbreviation for Jawaharlal Nehru Stadium",
+    },
+    "DEL_PUS": {
+        "source_name": "Pusa, Delhi - IMD",
+        "yaml_name": "Pusa Campus, Delhi",
+        "reason": "Same Pusa / IARI campus IMD monitor; yaml adds Campus qualifier",
+    },
+    "DEL_RKP": {
+        "source_name": "R K Puram, Delhi - DPCC",
+        "yaml_name": "RK Puram, Delhi",
+        "reason": "Same DPCC RK Puram monitor; spacing/punctuation variant of station name",
+    },
+    "DEL_ROH": {
+        "source_name": "Rohini, Delhi - DPCC",
+        "yaml_name": "Rohini Sector 16, Delhi",
+        "reason": "Same DPCC Rohini CAAQMS (Sector 16); CPCB short name omits sector",
+    },
+}
+
+
 def build_station_name_crosswalk() -> pd.DataFrame:
     """Map CPCB Station Name → project station_id using locations.yaml coordinates/names."""
     meta = station_index()
@@ -64,6 +103,21 @@ def match_station_name(name: str, crosswalk: pd.DataFrame) -> dict[str, Any]:
     norm = _norm_name(name)
     if not norm:
         return {"station_id": None, "match_status": "unmatched", "match_score": 0.0}
+
+    # Explicit verified aliases (deterministic; preferred over fuzzy)
+    alias_sid = STATION_NAME_ALIASES.get(norm)
+    if alias_sid is not None:
+        hit = crosswalk[crosswalk["station_id"] == alias_sid]
+        if len(hit) == 1:
+            r = hit.iloc[0]
+            return {
+                "station_id": r["station_id"],
+                "match_status": "matched_alias",
+                "match_score": 1.0,
+                "latitude": r["latitude"],
+                "longitude": r["longitude"],
+                "location_id": r["location_id"],
+            }
 
     # Exact normalized match
     exact = crosswalk[crosswalk["name_norm"] == norm]

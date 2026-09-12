@@ -129,7 +129,8 @@ features:
   secondary_lags: [1, 6, 12, 24]
   primary_windows: [3, 6, 12, 24, 48, 72]
   secondary_windows: [3, 24]
-  rolling_stats_primary: [mean, std, min, max, median]
+  rolling_stats_primary: [mean, std, min, max]
+  # median dropped for SIH RAM (same windows; train-time still uses mean/std/min/max)
   rolling_stats_secondary: [mean, std]
   # Rolling windows are computed on data available at time t (including t).
   # Targets use future shifts only. See docs/FEATURES.md.
@@ -147,10 +148,11 @@ models:
     - seasonal_naive
     - moving_average
     - hist_gradient_boosting
+    - lightgbm
+  # SIH: RF/XGBoost deferred (slow on ~2M rows); architecture unchanged, re-enable anytime.
+  optional:
     - random_forest
     - xgboost
-    - lightgbm
-  optional:
     - catboost
     - lstm
   # LSTM is implemented but off by default: lag/rolling tree models are a better
@@ -172,6 +174,10 @@ models:
   # Direct models are trained for these horizons; recursive uses the 1h model.
   direct_horizons: [1, 6, 12, 24, 48, 72]
   recursive: true
+  # Chronological tail subsample for laptop RAM (full test still evaluated in evaluate.py)
+  max_train_rows: 450000
+  max_valid_rows: 120000
+  max_test_eval_rows: 150000
 
 tuning:
   engine: optuna
@@ -191,9 +197,10 @@ explainability:
 
 factors:
   include_fires: true
-  # Attempt FIRMS download during pipeline when key is present.
-  download_firms_on_pipeline: true
+  # Do not download during SIH training — use existing interim FIRMS 2016–2024.
+  download_firms_on_pipeline: false
   firms_years: [2018]
+  # ERA5 Nov-2024 PBL is optional (joined in FE); primary weather remains yearly interim.
 
 ablation:
   enabled: true

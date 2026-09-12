@@ -138,6 +138,16 @@ def assemble_multifactor_features(df: pd.DataFrame, include_fires: bool = True) 
     out = add_industry_proxy_features(out)
     out = add_construction_proxy_features(out)
     out = add_dust_features(out)
+    # Optional ERA5 Nov-2024 PBL (does not replace primary weather; out-of-window = NaN)
+    try:
+        from src.factors.era5_optional import add_era5_optional_features, write_era5_coverage_note
+
+        out = add_era5_optional_features(out)
+        write_era5_coverage_note()
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("ERA5 optional features skipped: %s", exc)
+        out["era5_pbl_height"] = pd.NA
+        out["era5_coverage_flag"] = 0.0
     if include_fires:
         fires = load_firms_detections()
         out = add_fire_features(out, fires=fires)

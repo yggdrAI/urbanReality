@@ -1,0 +1,13 @@
+{
+  "source": "data/raw/weather/era5_pbl_2024_nov.nc",
+  "variables_used": [
+    "blh \u2192 era5_pbl_height / pbl_height when covered"
+  ],
+  "variables_skipped": [
+    "tp (precip) \u2014 redundant with primary weather precipitation",
+    "t2m/d2m/u10/v10/sp \u2014 redundant with primary weather"
+  ],
+  "coverage": "2024-11-01 .. 2024-11-30 hourly",
+  "leakage": "same-time or past ERA5 only; no future shift; out-of-window = NaN + flag 0",
+  "role": "optional secondary feature experiment \u2014 not sole weather source"
+}

@@ -63,9 +63,19 @@ def conformal_width(df: pd.DataFrame, family: str, horizon: int, coverage: float
     understating interval width when disk artifacts were (historically) fit on
     train+valid, and stays correct for train-only production bundles.
     """
-    split = chronological_split(df)
+    cfg = load_config()
+    work = df
+    max_rows = int(cfg["models"].get("max_train_rows", 450_000)) + int(
+        cfg["models"].get("max_valid_rows", 120_000)
+    )
+    # Use pre-test chronological rows only, then tail-subsample for RAM/speed.
+    split_full = chronological_split(work)
+    calib = pd.concat([split_full.train, split_full.valid], ignore_index=True)
+    if len(calib) > max_rows:
+        calib = calib.sort_values("timestamp").iloc[-max_rows:].copy()
+    split = chronological_split(calib)
     bundle = _load_model(family, horizon)
-    feat = [c for c in bundle.get("features", feature_columns(df)) if c in df.columns]
+    feat = [c for c in bundle.get("features", feature_columns(df)) if c in calib.columns]
     tr, X_tr, y_tr = _xy(split.train, feat, horizon)
     va, X_va, y_va = _xy(split.valid, feat, horizon)
     if len(tr) == 0 or len(va) == 0:

@@ -65,7 +65,7 @@ def add_traffic_proxy_features(df: pd.DataFrame) -> pd.DataFrame:
         out["traffic_x_humidity_proxy"] = out["traffic_intensity_proxy"] * (out["humidity"] / 100.0)
     if "pbl_height" in out.columns:
         pbl = out["pbl_height"].replace(0, np.nan)
-        out["traffic_x_pbl_proxy"] = out["traffic_intensity_proxy"] / (1.0 + pbl.fillna(pbl.median()) / 500.0)
+        out["traffic_x_pbl_proxy"] = out["traffic_intensity_proxy"] / (1.0 + pbl.fillna(500.0) / 500.0)
 
     out["traffic_data_status"] = "PROXY"
     LOGGER.info("Added traffic PROXY features (not observed vehicle counts).")

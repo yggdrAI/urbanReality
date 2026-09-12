@@ -32,6 +32,10 @@ def evaluate_test() -> pd.DataFrame:
     cols = feature_columns(df)
     split = chronological_split(df)
     test = split.test
+    max_test = int(cfg["models"].get("max_test_eval_rows", 150_000))
+    if len(test) > max_test:
+        test = test.sort_values("timestamp").iloc[-max_test:].copy()
+        LOGGER.info("Test eval subsampled chronologically to last %s rows", f"{len(test):,}")
     trained_dir = resolve_path(cfg["paths"]["models_dir"]) / "trained"
     rows: list[dict] = []
     horizons = list(cfg["models"]["direct_horizons"])
@@ -44,15 +48,22 @@ def evaluate_test() -> pd.DataFrame:
             m.update({"model": name, "horizon": horizon, "split": "test"})
             rows.append(m)
         for path in sorted(trained_dir.glob(f"*_h{horizon}.joblib")):
+            family = path.stem.rsplit("_h", 1)[0]
+            enabled = set(cfg["models"].get("enabled") or [])
+            if enabled and family not in enabled:
+                continue
             bundle = joblib.load(path)
             model = bundle["model"]
             feat = [c for c in bundle["features"] if c in X_te.columns]
+            if len(feat) < max(1, int(0.9 * len(bundle.get("features") or feat))):
+                LOGGER.warning("Skipping %s — feature schema mismatch with current model_table", path.name)
+                continue
             X_use = X_te[feat]
             if bundle.get("fillna"):
                 X_use = X_use.fillna(pd.Series(bundle.get("medians", {})))
             pred = np.asarray(model.predict(X_use), dtype=float)
             m = regression_metrics(y_te, pred)
-            m.update({"model": path.stem.rsplit("_h", 1)[0], "horizon": horizon, "split": "test"})
+            m.update({"model": family, "horizon": horizon, "split": "test"})
             rows.append(m)
 
     result = pd.DataFrame(rows)

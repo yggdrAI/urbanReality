@@ -17,14 +17,21 @@ def add_dispersion_features(df: pd.DataFrame) -> pd.DataFrame:
     pbl = out["pbl_height"] if "pbl_height" in out.columns else pd.Series(np.nan, index=out.index)
     pressure = out["pressure"] if "pressure" in out.columns else pd.Series(np.nan, index=out.index)
 
-    # Stagnation: low wind + shallow PBL when available
-    low_wind = (wind.fillna(wind.median() if wind.notna().any() else 2.0) < 2.0).astype(float)
+    # Stagnation: low wind + shallow PBL when available.
+    # Use fixed physical defaults (not full-series medians) so FE does not leak
+    # future distribution into early rows; train.py still fills residual NaNs
+    # with train-only medians.
+    _WIND_DEFAULT = 2.0
+    _PBL_DEFAULT = 500.0
+    low_wind = (wind.fillna(_WIND_DEFAULT) < 2.0).astype(float)
     if pbl.notna().any():
         shallow = (pbl < 300).astype(float)
         out["dispersion_stagnation_index"] = 0.6 * low_wind + 0.4 * shallow
         out["dispersion_strong_index"] = ((wind > 4.0) & (pbl > 800)).astype(float)
         out["pbl_available_flag"] = pbl.notna().astype(float)
-        out["pollution_x_pbl"] = out["aqi"] / (1.0 + pbl.fillna(pbl.median()) / 200.0) if "aqi" in out.columns else np.nan
+        out["pollution_x_pbl"] = (
+            out["aqi"] / (1.0 + pbl.fillna(_PBL_DEFAULT) / 200.0) if "aqi" in out.columns else np.nan
+        )
     else:
         out["dispersion_stagnation_index"] = low_wind
         out["dispersion_strong_index"] = (wind > 4.0).astype(float)
@@ -45,7 +52,15 @@ def add_dispersion_features(df: pd.DataFrame) -> pd.DataFrame:
         out["stability_cooling_proxy"] = (-out["temp_delta_3h"].clip(upper=0)).fillna(0)
 
     if pressure.notna().any():
-        out["pressure_anomaly"] = pressure - pressure.groupby(out["station_id"]).transform("mean")
+        # Causal expanding mean through t-1 (no full-series mean leakage)
+        expanding = (
+            pressure.groupby(out["station_id"])
+            .expanding(min_periods=1)
+            .mean()
+            .reset_index(level=0, drop=True)
+        )
+        prior = expanding.groupby(out["station_id"]).shift(1)
+        out["pressure_anomaly"] = pressure - prior
 
     out["dispersion_poor_flag"] = (out["dispersion_stagnation_index"] >= 0.7).astype(float)
     out["dispersion_data_status"] = "PARTIALLY_AVAILABLE" if pbl.notna().any() else "PROXY"

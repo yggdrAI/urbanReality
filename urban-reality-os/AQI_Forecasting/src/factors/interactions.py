@@ -58,7 +58,7 @@ def add_interaction_features(df: pd.DataFrame) -> pd.DataFrame:
     if "pm25" in out.columns and "wind_speed" in out.columns:
         out["pm25_x_wind_speed"] = out["pm25"] / (1.0 + out["wind_speed"].clip(lower=0))
     if "aqi" in out.columns and "pbl_height" in out.columns:
-        out["aqi_x_pbl"] = out["aqi"] / (1.0 + out["pbl_height"].fillna(out["pbl_height"].median()) / 300.0)
+        out["aqi_x_pbl"] = out["aqi"] / (1.0 + out["pbl_height"].fillna(500.0) / 300.0)
     if "fire_influence_index" in out.columns and "wind_speed" in out.columns:
         out["fire_x_wind_speed"] = out["fire_influence_index"] * out["wind_speed"].clip(lower=0)
     if "upwind_fire_frp_weighted_24h" in out.columns:

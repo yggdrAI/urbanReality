@@ -10,21 +10,28 @@
     "factor": "weather",
     "status": "AVAILABLE",
     "source": "Open-Meteo archive / forecast (ERA5-based)",
-    "notes": "City-centroid meteorology, not station micrometeorology",
+    "notes": "City-centroid meteorology. Training uses historical_observation (archive). Inference injects current_forecast. Historical forecast / previous-runs APIs exist but do not overlap the INTERIM 2016\u20132019 pollution span \u2014 see reports/forecast_aware_weather_status.json and docs/WEATHER_MODES.md.\n",
     "url": null
   },
   {
     "factor": "stubble_burning",
     "status": "PARTIALLY_AVAILABLE",
-    "source": "NASA FIRMS VIIRS/MODIS Area API",
-    "notes": "Full 2016\u20132019 hourly archive is not mirrored in-repo (API is 1\u20135 day chunks). Pipeline downloads stubble-season windows when a key is set. When detections are missing for a timestamp, fire counts are 0 with firms_coverage_flag=0 and seasonal calendar proxies remain.\n",
-    "url": "https://firms.modaps.eosdis.nasa.gov/api/area/"
+    "source": "NASA FIRMS VIIRS-SNPP active-fire detections (India annual extracts \u2192 North-India interim)",
+    "notes": "Named FIRMS active-fire detections \u2014 not confirmed crop-residue burning. Interim filtered files: data/interim/fires/firms_north_india_YYYY.parquet (2016\u20132024). Coverage: data/interim/fires/firms_coverage_manifest.csv (successful raw-file date spans). firms_coverage_flag=1 only inside those windows. Zero fires + flag=1 = observed-zero; flag=0 = uncovered/failed period. No confidence threshold at interim ingest. Source region up to 500 km from NCR stations; rings 25/50/100/200/500 km retained. Raw India CSVs under data/raw/fires/ are never overwritten by the pipeline.\n",
+    "url": "https://firms.modaps.eosdis.nasa.gov/"
   },
   {
     "factor": "traffic",
     "status": "PROXY",
     "source": "Temporal and spatial proxies (no historical Delhi traffic volume API used)",
-    "notes": "Rush-hour, weekday/weekend, and location road-density ranks. Not observed vehicle counts. Labelled *_proxy in feature names.\n",
+    "notes": "Rush-hour, weekday/weekend, and location road-density ranks. Not observed vehicle counts. Labelled *_proxy in feature names. Additionally, static OSM-derived road_density_km_per_km2 / road_length_km / n_road_segments / dist_to_nearest_road_m via station\u2194cell crosswalk (data/raw/spatial/delhi_ncr_road_density_proximity.csv). Still not traffic volume.\n",
+    "url": null
+  },
+  {
+    "factor": "road_spatial_osm_derived",
+    "status": "AVAILABLE",
+    "source": "data/raw/spatial/delhi_ncr_road_density_proximity.csv (+ NewDelhi.osm.pbf provenance)",
+    "notes": "Static cell attributes joined by nearest WGS84 cell to locations.yaml coordinates. OSM PBF regeneration blocked without osmium. Unmatched stations retained with nulls.\n",
     "url": null
   },
   {
@@ -78,9 +85,16 @@
   },
   {
     "factor": "holidays",
-    "status": "PROXY",
-    "source": "Fixed calendar dates for Diwali-window / Holi (year-specific table)",
-    "notes": "Not a full government holiday calendar API",
+    "status": "PARTIALLY_AVAILABLE",
+    "source": "ALL_YEARS_NOTIFICATION_REFERENCE_2018_2026.csv (Central Gov Delhi/New Delhi) + existing Diwali/Holi PROXY table\n",
+    "notes": "Official notification calendar is scope-limited \u2014 NOT all-NCR closures. 2026 PDF validation blocked (image-based / no OCR). Features labelled is_central_gov_delhi_holiday / days_to_* with applies_all_ncr_holiday=0.\n",
+    "url": null
+  },
+  {
+    "factor": "cpcb_aqi_wide_archive",
+    "status": "PARTIALLY_AVAILABLE",
+    "source": "data/raw/pollution/cpcb-aqi-ncr.csv",
+    "notes": "Hourly CPCB AQI (not pollutant concentrations), ~2017\u20132023, many stations. Cannot replace delhi_ncr_all_stations pollutant training archive. Processed under data/processed/pollution/. Station ID column is city/site group.",
     "url": null
   }
 ]

@@ -1,0 +1,24 @@
+{
+  "elapsed_sec": 1079.12517786026,
+  "rows": 2272284,
+  "stations": 38,
+  "date_min": "2019-01-01 05:00:00+05:30",
+  "date_max": "2026-01-01 05:00:00+05:30",
+  "n_feature_cols": 387,
+  "targets": [
+    "target_aqi_h1",
+    "target_aqi_h6",
+    "target_aqi_h12",
+    "target_aqi_h24",
+    "target_aqi_h48",
+    "target_aqi_h72"
+  ],
+  "n_fire_cols": 35,
+  "era_related": [
+    "pbl_height",
+    "era5_pbl_height",
+    "era5_coverage_flag"
+  ],
+  "dups": 0,
+  "has_four": true
+}

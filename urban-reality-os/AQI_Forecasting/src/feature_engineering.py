@@ -68,16 +68,17 @@ def add_lag_rolling(
     stats: list[str],
     group_col: str = "station_id",
 ) -> tuple[pd.DataFrame, list[dict]]:
-    out = df.copy()
+    # Avoid df.copy() + repeated inserts (OOM on ~2M×300 frames). Build new cols then concat once.
     catalog: list[dict] = []
+    new_cols: dict[str, pd.Series] = {}
     for var in variables:
-        if var not in out.columns:
+        if var not in df.columns:
             LOGGER.warning("Skipping missing variable %s", var)
             continue
-        grouped = out.groupby(group_col, sort=False)[var]
+        grouped = df.groupby(group_col, sort=False)[var]
         for lag in lags:
             col = f"{var}_lag_{lag}h"
-            out[col] = grouped.shift(lag)
+            new_cols[col] = grouped.shift(lag)
             catalog.append(
                 {
                     "name": col,
@@ -93,7 +94,7 @@ def add_lag_rolling(
             for stat in stats:
                 col = f"{var}_roll_{window}h_{stat}"
                 rolled = getattr(roller, stat)()
-                out[col] = rolled.reset_index(level=0, drop=True)
+                new_cols[col] = rolled.reset_index(level=0, drop=True)
                 catalog.append(
                     {
                         "name": col,
@@ -105,6 +106,15 @@ def add_lag_rolling(
                         "available_at_origin": True,
                     }
                 )
+    if new_cols:
+        block = pd.DataFrame(new_cols, index=df.index)
+        # float32 cuts peak RAM roughly in half for lag/roll blocks
+        for c in block.columns:
+            if pd.api.types.is_float_dtype(block[c]):
+                block[c] = block[c].astype("float32")
+        out = pd.concat([df, block], axis=1)
+    else:
+        out = df
     return out, catalog
 
 
@@ -138,6 +148,10 @@ def build_feature_table(df: pd.DataFrame | None = None, station_ids: list[str] |
     include_fires = bool(cfg.get("factors", {}).get("include_fires", True))
     work = assemble_multifactor_features(work, include_fires=include_fires)
     write_availability_report(resolve_path(cfg["paths"]["reports_dir"]) / "factor_availability.json")
+    # Peak-RAM control on ~2M-row tables (no feature redesign)
+    for c in work.select_dtypes(include=["float64"]).columns:
+        work[c] = work[c].astype("float32")
+    work = work.copy()  # defragment once after multifactor inserts
 
     feat_cfg = cfg["features"]
     catalog: list[dict] = []
@@ -148,6 +162,8 @@ def build_feature_table(df: pd.DataFrame | None = None, station_ids: list[str] |
         feat_cfg["primary_windows"],
         feat_cfg["rolling_stats_primary"],
     )
+    for c in work.select_dtypes(include=["float64"]).columns:
+        work[c] = work[c].astype("float32")
     work, cat_s = add_lag_rolling(
         work,
         feat_cfg["secondary_vars"],
@@ -157,6 +173,8 @@ def build_feature_table(df: pd.DataFrame | None = None, station_ids: list[str] |
     )
     catalog.extend(cat_p)
     catalog.extend(cat_s)
+    for c in work.select_dtypes(include=["float64"]).columns:
+        work[c] = work[c].astype("float32")
 
     # Short lags for key regional / fire signals (leakage-safe).
     transport_vars = [

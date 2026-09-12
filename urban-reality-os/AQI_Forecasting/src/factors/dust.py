@@ -48,7 +48,8 @@ def add_dust_features(df: pd.DataFrame) -> pd.DataFrame:
     wind = out["wind_speed"] if "wind_speed" in out.columns else pd.Series(1.0, index=out.index)
     hum = out["humidity"] if "humidity" in out.columns else pd.Series(50.0, index=out.index)
     # Dust risk high when dry + windy + low humidity (proxy, not a measured dust storm flag)
-    dry = out["dry_spell_days"].fillna(out["dry_spell_days"].median() if out["dry_spell_days"].notna().any() else 3)
+    # Fixed default (not full-series median) — avoid FE-time distribution leakage
+    dry = out["dry_spell_days"].fillna(3.0)
     out["dust_risk_proxy"] = (
         (dry.clip(0, 30) / 10.0)
         * (wind.clip(lower=0) / 3.0)

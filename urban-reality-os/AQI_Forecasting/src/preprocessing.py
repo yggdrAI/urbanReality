@@ -242,10 +242,25 @@ def build_processed_dataset() -> pd.DataFrame:
     flagged["timestamp"] = ensure_ist(flagged["timestamp"]).dt.floor("h")
 
     meta = station_index()
-    flagged["location_id"] = flagged["station_id"].map(lambda s: meta.get(s, {}).get("location_id"))
-    flagged["station_name"] = flagged["station_name"].fillna(
-        flagged["station_id"].map(lambda s: meta.get(s, {}).get("station_name"))
+    # Train only on locations.yaml stations (coords + weather grid). Keep UNMATCHED_*
+    # in the primary pollution parquet but exclude them from hourly_station / model_table.
+    before_n = flagged["station_id"].nunique()
+    flagged = flagged[flagged["station_id"].isin(meta.keys())].copy()
+    LOGGER.info(
+        "Filtered to yaml stations for training table: %s → %s stations (%s rows)",
+        before_n,
+        flagged["station_id"].nunique(),
+        f"{len(flagged):,}",
     )
+    if flagged.empty:
+        raise RuntimeError("No yaml-matched stations in pollution archive after filter.")
+    flagged["location_id"] = flagged["station_id"].map(lambda s: meta.get(s, {}).get("location_id"))
+    if "station_name" not in flagged.columns:
+        flagged["station_name"] = flagged["station_id"].map(lambda s: meta.get(s, {}).get("station_name"))
+    else:
+        flagged["station_name"] = flagged["station_name"].fillna(
+            flagged["station_id"].map(lambda s: meta.get(s, {}).get("station_name"))
+        )
 
     aligned = align_hourly(flagged, freq=cfg["preprocessing"]["freq"])
     pollutant_cols = [c for c in cfg["pollutants"] if c in aligned.columns]

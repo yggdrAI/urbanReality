@@ -282,7 +282,12 @@ def add_aqi_columns(df: pd.DataFrame, cap: bool = True, prefix: str = "") -> pd.
         return out
     sub_df = pd.DataFrame(sub_cols)
     out[f"{prefix}aqi"] = sub_df.max(axis=1, skipna=True)
-    out[f"{prefix}dominant_pollutant"] = sub_df.idxmax(axis=1, skipna=True)
+    # pandas raises on all-NA rows with idxmax(skipna=True); keep dominant as NA there
+    dominant = pd.Series(pd.NA, index=sub_df.index, dtype="object")
+    valid_dom = sub_df.notna().any(axis=1)
+    if valid_dom.any():
+        dominant.loc[valid_dom] = sub_df.loc[valid_dom].idxmax(axis=1, skipna=True)
+    out[f"{prefix}dominant_pollutant"] = dominant
     present = sub_df.notna().sum(axis=1)
     has_pm = pd.Series(False, index=out.index)
     if "pm25" in sub_df.columns:

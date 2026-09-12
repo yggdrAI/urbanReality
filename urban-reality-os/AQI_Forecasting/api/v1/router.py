@@ -51,6 +51,12 @@ def forecast_location(location: str) -> list[ForecastResponse]:
     return handlers.forecast_location(location)
 
 
+@router.get("/station-card")
+def station_card(station: str = Query(..., description="Station id, e.g. DEL_AV")):
+    """UI-oriented card: current AQI + 1/6/12/24h forecasts (+ uncertainty if present)."""
+    return handlers.station_card(station=station)
+
+
 @router.get("/pollutants")
 def pollutants(location: str | None = None, station: str | None = None):
     return handlers.pollutants(location=location, station=station)

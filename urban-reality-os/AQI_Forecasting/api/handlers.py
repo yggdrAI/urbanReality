@@ -182,8 +182,8 @@ def _cpcb_to_current(
 
 
 def current(
-    location: str | None = Query(default=None),
-    station: str | None = Query(default=None),
+    location: str | None = None,
+    station: str | None = None,
 ) -> list[CurrentAQI]:
     filters = load_locations().get("live_city_filters", {})
     city_names = [filters.get(location, location)] if location else None
@@ -280,6 +280,11 @@ def forecast_all(location: str | None = None, station: str | None = None) -> lis
     responses = []
     for sid, grp in fc.groupby("station"):
         grp = grp.sort_values("forecast_hour")
+        records = grp.where(pd.notnull(grp), None).to_dict(orient="records")
+        for rec in records:
+            for k, v in list(rec.items()):
+                if isinstance(v, float) and pd.isna(v):
+                    rec[k] = None
         responses.append(
             ForecastResponse(
                 location=str(grp["location"].iloc[0]) if "location" in grp.columns else None,
@@ -288,7 +293,7 @@ def forecast_all(location: str | None = None, station: str | None = None) -> lis
                 if "forecast_generated_at" in grp.columns
                 else None,
                 horizon_hours=int(grp["forecast_hour"].max()),
-                forecasts=[ForecastRow(**row) for row in grp.to_dict(orient="records")],
+                forecasts=[ForecastRow(**row) for row in records],
                 freshness=freshness,
             )
         )
@@ -304,6 +309,51 @@ def predict(req: PredictRequest) -> ForecastResponse:
     if not items:
         raise HTTPException(status_code=404, detail="No forecast for that station.")
     return items[0]
+
+
+def station_card(station: str) -> dict[str, Any]:
+    """Compact payload for Urban Reality UI: current + 1/6/12/24h (+ optional bounds)."""
+    key_hours = (1, 6, 12, 24)
+    try:
+        cur_list = current(station=station)
+        cur = cur_list[0] if cur_list else None
+    except HTTPException:
+        cur = None
+    try:
+        fc_list = forecast_all(station=station)
+        fc = fc_list[0] if fc_list else None
+    except HTTPException:
+        fc = None
+    if cur is None and fc is None:
+        raise HTTPException(status_code=404, detail=f"No current/forecast data for {station}")
+
+    forecasts: dict[str, Any] = {}
+    if fc is not None:
+        by_h = {int(row.forecast_hour): row for row in fc.forecasts}
+        for h in key_hours:
+            row = by_h.get(h)
+            if row is None:
+                continue
+            forecasts[f"h{h}"] = {
+                "predicted_aqi": row.predicted_aqi,
+                "lower_bound": row.lower_bound,
+                "upper_bound": row.upper_bound,
+                "aqi_category": row.aqi_category,
+                "timestamp": row.timestamp,
+            }
+
+    return {
+        "station": station,
+        "location": (cur.location if cur else None) or (fc.location if fc else None),
+        "current_aqi": cur.aqi if cur else None,
+        "aqi_category": cur.aqi_category if cur else None,
+        "current_timestamp": cur.timestamp if cur else None,
+        "forecasts": forecasts,
+        "horizon_hours": fc.horizon_hours if fc else None,
+        "forecast_generated_at": fc.forecast_generated_at if fc else None,
+        "production_model": (_registry() or {}).get("production_model"),
+        "note": "Key horizons only; full series via GET /api/v1/forecast?station=...",
+    }
 
 
 def model_info() -> ModelInfo:

@@ -4,9 +4,60 @@
     "rows": 3056055,
     "rows_before_station_hour_collapse": 3056055,
     "rows_after_collapse": 3056055,
+    "rematch": {
+      "status": "OK",
+      "n_names": 56,
+      "alias_mappings": [
+        {
+          "configured_id": "DEL_JLN",
+          "actual_source_name": "Jawaharlal Nehru Stadium, Delhi - DPCC",
+          "yaml_name": "JLN Stadium, Delhi",
+          "latitude": 28.5828,
+          "longitude": 77.2342,
+          "reason": "Same CPCB CAAQMS site; JLN is the standard abbreviation for Jawaharlal Nehru Stadium",
+          "match_status": "matched_alias"
+        },
+        {
+          "configured_id": "DEL_PUS",
+          "actual_source_name": "Pusa, Delhi - IMD",
+          "yaml_name": "Pusa Campus, Delhi",
+          "latitude": 28.6391,
+          "longitude": 77.1462,
+          "reason": "Same Pusa / IARI campus IMD monitor; yaml adds Campus qualifier",
+          "match_status": "matched_alias"
+        },
+        {
+          "configured_id": "DEL_RKP",
+          "actual_source_name": "R K Puram, Delhi - DPCC",
+          "yaml_name": "RK Puram, Delhi",
+          "latitude": 28.5632,
+          "longitude": 77.1869,
+          "reason": "Same DPCC RK Puram monitor; spacing/punctuation variant of station name",
+          "match_status": "matched_alias"
+        },
+        {
+          "configured_id": "DEL_ROH",
+          "actual_source_name": "Rohini, Delhi - DPCC",
+          "yaml_name": "Rohini Sector 16, Delhi",
+          "latitude": 28.7325,
+          "longitude": 77.1199,
+          "reason": "Same DPCC Rohini CAAQMS (Sector 16); CPCB short name omits sector",
+          "match_status": "matched_alias"
+        }
+      ],
+      "yaml_ids_gained": [
+        "DEL_JLN",
+        "DEL_PUS",
+        "DEL_RKP",
+        "DEL_ROH"
+      ],
+      "n_station_ids_before": 56,
+      "n_station_ids_after": 56,
+      "n_yaml_matched_after_remap": 38
+    },
     "n_stations": 56,
-    "n_yaml_matched_stations": 34,
-    "n_unmatched_stations": 22,
+    "n_yaml_matched_stations": 38,
+    "n_unmatched_stations": 18,
     "timestamp_min": "2019-01-01 05:00:00+05:30",
     "timestamp_max": "2026-01-01 05:00:00+05:30",
     "timezone": "Asia/Kolkata",

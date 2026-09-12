@@ -74,41 +74,57 @@ def match_forecast_row(weather_fc: pd.DataFrame, target_ts: pd.Timestamp) -> pd.
 def _update_calendar_from_timestamp(frame: pd.DataFrame, ts: pd.Timestamp) -> None:
     """Update deterministic calendar columns to the forecast target hour when present."""
     if "hour" in frame.columns:
-        frame.loc[:, "hour"] = int(ts.hour)
+        _set_numeric_col(frame, "hour", int(ts.hour))
     if "dayofweek" in frame.columns:
-        frame.loc[:, "dayofweek"] = int(ts.dayofweek)
+        _set_numeric_col(frame, "dayofweek", int(ts.dayofweek))
     if "month" in frame.columns:
-        frame.loc[:, "month"] = int(ts.month)
+        _set_numeric_col(frame, "month", int(ts.month))
     if "dayofyear" in frame.columns:
-        frame.loc[:, "dayofyear"] = int(ts.dayofyear)
+        _set_numeric_col(frame, "dayofyear", int(ts.dayofyear))
     if "is_weekend" in frame.columns:
-        frame.loc[:, "is_weekend"] = int(ts.dayofweek >= 5)
+        _set_numeric_col(frame, "is_weekend", int(ts.dayofweek >= 5))
     if "hour_sin" in frame.columns:
-        frame.loc[:, "hour_sin"] = np.sin(2 * np.pi * ts.hour / 24.0)
+        _set_numeric_col(frame, "hour_sin", np.sin(2 * np.pi * ts.hour / 24.0))
     if "hour_cos" in frame.columns:
-        frame.loc[:, "hour_cos"] = np.cos(2 * np.pi * ts.hour / 24.0)
+        _set_numeric_col(frame, "hour_cos", np.cos(2 * np.pi * ts.hour / 24.0))
     if "doy_sin" in frame.columns:
-        frame.loc[:, "doy_sin"] = np.sin(2 * np.pi * ts.dayofyear / 365.25)
+        _set_numeric_col(frame, "doy_sin", np.sin(2 * np.pi * ts.dayofyear / 365.25))
     if "doy_cos" in frame.columns:
-        frame.loc[:, "doy_cos"] = np.cos(2 * np.pi * ts.dayofyear / 365.25)
+        _set_numeric_col(frame, "doy_cos", np.cos(2 * np.pi * ts.dayofyear / 365.25))
     if "month_sin" in frame.columns:
-        frame.loc[:, "month_sin"] = np.sin(2 * np.pi * ts.month / 12.0)
+        _set_numeric_col(frame, "month_sin", np.sin(2 * np.pi * ts.month / 12.0))
     if "month_cos" in frame.columns:
-        frame.loc[:, "month_cos"] = np.cos(2 * np.pi * ts.month / 12.0)
+        _set_numeric_col(frame, "month_cos", np.cos(2 * np.pi * ts.month / 12.0))
     if "season" in frame.columns:
         frame.loc[:, "season"] = season_from_month(int(ts.month))
     if "is_winter" in frame.columns:
-        frame.loc[:, "is_winter"] = int(ts.month in (12, 1, 2))
+        _set_numeric_col(frame, "is_winter", int(ts.month in (12, 1, 2)))
     if "is_summer" in frame.columns:
-        frame.loc[:, "is_summer"] = int(ts.month in (4, 5, 6))
+        _set_numeric_col(frame, "is_summer", int(ts.month in (4, 5, 6)))
     if "is_monsoon" in frame.columns:
-        frame.loc[:, "is_monsoon"] = int(ts.month in (6, 7, 8, 9))
+        _set_numeric_col(frame, "is_monsoon", int(ts.month in (6, 7, 8, 9)))
     if "is_post_monsoon" in frame.columns:
-        frame.loc[:, "is_post_monsoon"] = int(ts.month in (10, 11))
+        _set_numeric_col(frame, "is_post_monsoon", int(ts.month in (10, 11)))
     if "is_stubble_season" in frame.columns:
-        frame.loc[:, "is_stubble_season"] = int(ts.month in (10, 11))
+        _set_numeric_col(frame, "is_stubble_season", int(ts.month in (10, 11)))
     if "stubble_season_proxy" in frame.columns:
-        frame.loc[:, "stubble_season_proxy"] = int(ts.month in (10, 11))
+        _set_numeric_col(frame, "stubble_season_proxy", int(ts.month in (10, 11)))
+
+
+def _set_numeric_col(frame: pd.DataFrame, col: str, values) -> None:
+    """Assign numeric values respecting existing float32/float64 dtypes (pandas 2.x)."""
+    if col not in frame.columns:
+        return
+    arr = np.asarray(values, dtype=float)
+    if arr.ndim == 0:
+        arr = np.full(len(frame), float(arr), dtype=float)
+    dtype = frame[col].dtype
+    if pd.api.types.is_float_dtype(dtype):
+        arr = arr.astype(dtype, copy=False)
+    elif pd.api.types.is_integer_dtype(dtype):
+        # Keep ints as float-compatible when column was stored float32 from FE
+        pass
+    frame[col] = arr
 
 
 def _recompute_weather_dependent(frame: pd.DataFrame) -> None:
@@ -116,38 +132,54 @@ def _recompute_weather_dependent(frame: pd.DataFrame) -> None:
     if "wind_direction" in frame.columns:
         rad = np.deg2rad(pd.to_numeric(frame["wind_direction"], errors="coerce").astype(float))
         if "wind_sin" in frame.columns:
-            frame.loc[:, "wind_sin"] = np.sin(rad)
+            _set_numeric_col(frame, "wind_sin", np.sin(rad))
         if "wind_cos" in frame.columns:
-            frame.loc[:, "wind_cos"] = np.cos(rad)
+            _set_numeric_col(frame, "wind_cos", np.cos(rad))
     if "pm25" in frame.columns and "humidity" in frame.columns and "pm25_x_humidity" in frame.columns:
-        frame.loc[:, "pm25_x_humidity"] = frame["pm25"] * (frame["humidity"] / 100.0)
+        _set_numeric_col(frame, "pm25_x_humidity", frame["pm25"] * (frame["humidity"] / 100.0))
     if "pm25" in frame.columns and "wind_speed" in frame.columns and "pm25_x_wind_speed" in frame.columns:
-        frame.loc[:, "pm25_x_wind_speed"] = frame["pm25"] / (1.0 + frame["wind_speed"].clip(lower=0))
+        _set_numeric_col(
+            frame, "pm25_x_wind_speed", frame["pm25"] / (1.0 + frame["wind_speed"].clip(lower=0))
+        )
     if (
         "fire_influence_index" in frame.columns
         and "wind_speed" in frame.columns
         and "fire_x_wind_speed" in frame.columns
     ):
-        frame.loc[:, "fire_x_wind_speed"] = frame["fire_influence_index"] * frame["wind_speed"].clip(lower=0)
+        _set_numeric_col(
+            frame,
+            "fire_x_wind_speed",
+            frame["fire_influence_index"] * frame["wind_speed"].clip(lower=0),
+        )
     if (
         "traffic_intensity_proxy" in frame.columns
         and "wind_speed" in frame.columns
         and "traffic_intensity_x_wind" in frame.columns
     ):
-        frame.loc[:, "traffic_intensity_x_wind"] = frame["traffic_intensity_proxy"] / (
-            1.0 + frame["wind_speed"].clip(lower=0) / 3.0
+        _set_numeric_col(
+            frame,
+            "traffic_intensity_x_wind",
+            frame["traffic_intensity_proxy"] / (1.0 + frame["wind_speed"].clip(lower=0) / 3.0),
         )
     if "upwind_aqi" in frame.columns and "wind_speed" in frame.columns and "regional_x_wind" in frame.columns:
-        frame.loc[:, "regional_x_wind"] = frame["upwind_aqi"] * frame["wind_speed"].clip(lower=0) / 3.0
+        _set_numeric_col(
+            frame, "regional_x_wind", frame["upwind_aqi"] * frame["wind_speed"].clip(lower=0) / 3.0
+        )
     if (
         "construction_density_proxy" in frame.columns
         and "wind_speed" in frame.columns
         and "construction_x_wind" in frame.columns
     ):
-        frame.loc[:, "construction_x_wind"] = frame["construction_density_proxy"] * frame["wind_speed"].clip(lower=0)
+        _set_numeric_col(
+            frame,
+            "construction_x_wind",
+            frame["construction_density_proxy"] * frame["wind_speed"].clip(lower=0),
+        )
     if "dust_risk_proxy" in frame.columns and "precipitation" in frame.columns and "rainfall_x_dust" in frame.columns:
-        frame.loc[:, "rainfall_x_dust"] = frame["dust_risk_proxy"] * (
-            1.0 / (1.0 + frame["precipitation"].fillna(0))
+        _set_numeric_col(
+            frame,
+            "rainfall_x_dust",
+            frame["dust_risk_proxy"] * (1.0 / (1.0 + frame["precipitation"].fillna(0))),
         )
 
 

@@ -33,11 +33,80 @@ NCR_LON = (76.5, 78.0)
 NCR_LAT = (27.5, 29.2)
 
 
+def rematch_station_ids(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Re-apply name→yaml matching (aliases + exact/fuzzy) using station_name_raw.
+
+    Used after adding verified aliases so UNMATCHED_* rows can promote to yaml IDs
+    without re-reading India-wide raw CSVs.
+    """
+    from src.ingest.cpcb_aqi_wide import (
+        STATION_ALIAS_EVIDENCE,
+        _norm_name,
+        build_station_name_crosswalk,
+        match_station_name,
+    )
+
+    out = df.copy()
+    if "station_name_raw" not in out.columns:
+        return out, {"status": "SKIPPED_NO_station_name_raw"}
+
+    crosswalk = build_station_name_crosswalk()
+    before_ids = set(out["station_id"].astype(str).unique())
+    name_to_sid: dict[str, str] = {}
+    match_rows: list[dict[str, Any]] = []
+    for n in out["station_name_raw"].astype(str).drop_duplicates():
+        m = match_station_name(n, crosswalk)
+        m["station_name_raw"] = n
+        match_rows.append(m)
+        if m.get("station_id"):
+            name_to_sid[n] = str(m["station_id"])
+        else:
+            slug = _norm_name(n).replace(" ", "_").upper()[:40]
+            name_to_sid[n] = f"UNMATCHED_{slug}"
+
+    out["station_id"] = out["station_name_raw"].astype(str).map(name_to_sid)
+    after_ids = set(out["station_id"].astype(str).unique())
+    alias_ids = sorted(
+        {
+            str(r["station_id"])
+            for r in match_rows
+            if r.get("match_status") == "matched_alias" and r.get("station_id")
+        }
+    )
+    alias_hits = []
+    meta = station_index()
+    for sid in alias_ids:
+        ev = STATION_ALIAS_EVIDENCE.get(sid, {})
+        alias_hits.append(
+            {
+                "configured_id": sid,
+                "actual_source_name": ev.get("source_name"),
+                "yaml_name": ev.get("yaml_name"),
+                "latitude": (meta.get(sid) or {}).get("latitude"),
+                "longitude": (meta.get(sid) or {}).get("longitude"),
+                "reason": ev.get("reason"),
+                "match_status": "matched_alias",
+            }
+        )
+    return out, {
+        "status": "OK",
+        "n_names": int(len(name_to_sid)),
+        "alias_mappings": alias_hits,
+        "yaml_ids_gained": sorted((after_ids & set(meta.keys())) - (before_ids & set(meta.keys()))),
+        "n_station_ids_before": len(before_ids),
+        "n_station_ids_after": len(after_ids),
+        "n_yaml_matched_after_remap": int(sum(1 for s in after_ids if s in meta)),
+    }
+
+
 def enrich_hourly_for_loader(path: Path | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Add location_id / lat / lon from locations.yaml; flag unmatched stations."""
     path = path or resolve_path(HOURLY_REL)
     df = pd.read_parquet(path)
     df["timestamp"] = ensure_ist(df["timestamp"]).dt.floor("h")
+    rematch_meta: dict[str, Any] = {}
+    if "station_name_raw" in df.columns:
+        df, rematch_meta = rematch_station_ids(df)
     meta = station_index()
     df["location_id"] = df["station_id"].map(lambda s: (meta.get(s) or {}).get("location_id"))
     df["latitude"] = df["station_id"].map(lambda s: (meta.get(s) or {}).get("latitude"))
@@ -63,7 +132,11 @@ def enrich_hourly_for_loader(path: Path | None = None) -> tuple[pd.DataFrame, di
             continue
         s = pd.to_numeric(df[col], errors="coerce")
         df[f"{col}_out_of_range"] = ((s < lo) | (s > hi)) & s.notna()
-    meta_extra = {"rows_before_station_hour_collapse": before, "rows_after_collapse": int(len(df))}
+    meta_extra = {
+        "rows_before_station_hour_collapse": before,
+        "rows_after_collapse": int(len(df)),
+        "rematch": rematch_meta,
+    }
     return df, {
         "path": str(path),
         "rows": int(len(df)),
