@@ -63,6 +63,8 @@ test('buildStationForecastView never uses h1 as current AQI', () => {
     aqi_category: 'Severe',
     current_timestamp: '2026-01-01 05:00:00+05:30',
     current_source: 'processed historical file (not live)',
+    current_status: 'stale',
+    current_age_minutes: 99999,
     forecasts: {
       h1: { predicted_aqi: 448.82, timestamp: '2026-01-01T06:00:00+05:30', aqi_category: 'Severe' },
     },
@@ -88,7 +90,7 @@ test('buildStationForecastView never uses h1 as current AQI', () => {
   const view = buildStationForecastView(card, series);
   assert.equal(view.currentAqi, 466.6);
   assert.notEqual(view.currentAqi, view.keyForecasts.h1.predicted_aqi);
-  assert.equal(view.currentLabel, 'Latest AQI');
+  assert.equal(view.currentLabel, 'Latest available AQI');
   assert.equal(view.isLive, false);
   assert.equal(view.seriesLength, 72);
   assert.equal(view.keyForecasts.h1.predicted_aqi, 400);

@@ -23,7 +23,14 @@ from api.schemas import (
 from src.aqi_calculator import calculate_aqi
 from src.cache_store import default_store, ttl_for
 from src.config import load_config, load_locations, resolve_path, timezone_name
-from src.data_collection import fetch_cpcb_realtime, fetch_open_meteo_forecast, load_historical_pollution_meta
+from src.data_collection import (
+    fetch_cpcb_realtime,
+    fetch_live_weather_for_station,
+    fetch_open_meteo_air_quality_for_station,
+    fetch_open_meteo_forecast,
+    fetch_openweather_air_pollution_for_station,
+    load_historical_pollution_meta,
+)
 from src.utils import load_json, now_ist
 
 cfg = load_config()
@@ -134,6 +141,19 @@ def stations(location: str | None = None) -> list[StationOut]:
     return rows
 
 
+def _current_max_age_seconds() -> float:
+    minutes = float((load_config().get("api") or {}).get("current_aqi_max_age_minutes", 180))
+    return max(60.0, minutes * 60.0)
+
+
+def _status_from_age(age_seconds: float | None, *, historical: bool = False) -> str:
+    if age_seconds is None:
+        return "unavailable"
+    if historical or age_seconds > _current_max_age_seconds():
+        return "stale"
+    return "fresh"
+
+
 def _cpcb_to_current(
     records: pd.DataFrame,
     city: str | None,
@@ -141,11 +161,14 @@ def _cpcb_to_current(
 ) -> list[CurrentAQI]:
     if records.empty:
         return []
+    from src.ingest.cpcb_aqi_wide import build_station_name_crosswalk, match_station_name
+
+    crosswalk = build_station_name_crosswalk()
     work = records.copy()
     if city:
         work = work[work["city"].str.lower() == city.lower()]
     grouped = []
-    for station, grp in work.groupby("station"):
+    for station_name, grp in work.groupby("station"):
         conc = {}
         for _, row in grp.iterrows():
             pid = str(row.get("pollutant_id", "")).lower().replace(".", "").replace("ozone", "o3")
@@ -156,17 +179,22 @@ def _cpcb_to_current(
                 continue
         result = calculate_aqi(conc)
         obs = str(grp["last_update"].iloc[0]) if "last_update" in grp.columns else None
+        age = _age_seconds(obs) if obs else freshness.data_age_seconds
+        status = _status_from_age(age, historical=False)
+        matched = match_station_name(str(station_name), crosswalk)
+        station_id = matched.get("station_id") or str(station_name)
         item_fresh = freshness.model_copy(
             update={
                 "observation_time": obs or freshness.observation_time,
-                "data_age_seconds": _age_seconds(obs) if obs else freshness.data_age_seconds,
+                "data_age_seconds": round(age, 1) if age is not None else freshness.data_age_seconds,
+                "status": status,
             }
         )
         grouped.append(
             CurrentAQI(
                 location=str(grp["city"].iloc[0]) if "city" in grp.columns else city,
-                station=str(station),
-                station_name=str(station),
+                station=str(station_id),
+                station_name=str(station_name),
                 timestamp=obs,
                 aqi=result.aqi,
                 aqi_category=result.category,
@@ -176,9 +204,60 @@ def _cpcb_to_current(
                 source="data.gov.in CPCB realtime",
                 note=result.notes,
                 freshness=item_fresh,
+                current_status=status,  # type: ignore[arg-type]
+                current_age_minutes=round(age / 60.0, 1) if age is not None else None,
             )
         )
     return grouped
+
+
+def _secondary_live_aqi(station: str) -> CurrentAQI | None:
+    """Non-CPCB live tip: Open-Meteo AQ first, then OpenWeather components → India NAQI."""
+    tip = None
+    tip_meta: dict[str, Any] = {}
+    try:
+        tip, tip_meta = fetch_open_meteo_air_quality_for_station(station, return_meta=True)
+    except Exception as exc:  # noqa: BLE001
+        tip_meta = {"note": str(exc), "status": "unavailable"}
+    if tip is None:
+        try:
+            tip, tip_meta = fetch_openweather_air_pollution_for_station(station, return_meta=True)
+        except Exception as exc:  # noqa: BLE001
+            tip_meta = {"note": str(exc), "status": "unavailable"}
+    if tip is None or tip.get("aqi") is None:
+        return None
+    obs = tip.get("timestamp")
+    age = _age_seconds(obs)
+    status = _status_from_age(age, historical=False)
+    # Secondary sources are never labeled as CPCB.
+    source = str(tip.get("source") or "secondary live pollutants → India NAQI")
+    freshness = _freshness(
+        source=source,
+        retrieved_at=tip_meta.get("retrieved_at"),
+        observation_time=obs,
+        ttl_seconds=tip_meta.get("ttl_seconds"),
+        status=status if status != "unavailable" else "stale",
+        validation_status=tip_meta.get("validation_status"),
+        note=tip_meta.get("note")
+        or "Secondary live pollutants converted to India NAQI. Not CPCB station AQI.",
+    )
+    return CurrentAQI(
+        location=tip.get("location_id"),
+        station=str(tip.get("station_id") or station),
+        station_name=tip.get("station_name"),
+        timestamp=obs,
+        aqi=tip.get("aqi"),
+        aqi_category=tip.get("aqi_category"),
+        dominant_pollutant=tip.get("dominant_pollutant"),
+        pollutants=tip.get("pollutants") or {},
+        weather={},
+        source=source,
+        note=tip.get("notes")
+        or "Not CPCB. Pollutant components mapped to India NAQI via project calculator.",
+        freshness=freshness,
+        current_status=status,  # type: ignore[arg-type]
+        current_age_minutes=round(age / 60.0, 1) if age is not None else None,
+    )
 
 
 def current(
@@ -201,17 +280,25 @@ def current(
         )
         items = _cpcb_to_current(live, city, freshness)
         if station:
-            items = [i for i in items if i.station == station]
+            sid = str(station)
+            items = [i for i in items if i.station == sid or i.station_name == sid]
         if items:
             return items
 
+    # Secondary live pollutants (Open-Meteo AQ / OpenWeather) when CPCB unavailable.
+    if station:
+        secondary = _secondary_live_aqi(str(station))
+        if secondary is not None and secondary.aqi is not None:
+            return [secondary]
+
+    # Historical fallback — NEVER presented as live/fresh wall-clock current.
     hourly = _hourly()
     if hourly.empty:
         raise HTTPException(
             status_code=503,
             detail=(
-                "No live CPCB data (set DATA_GOV_API_KEY) and no processed historical file. "
-                "Run the pipeline first."
+                "No live CPCB/secondary AQI data and no processed historical file. "
+                "Set DATA_GOV_API_KEY or ensure Open-Meteo air-quality is reachable; run the pipeline first."
             ),
         )
     if location:
@@ -222,6 +309,8 @@ def current(
         raise HTTPException(status_code=404, detail="No matching station/location.")
     latest_ts = hourly["timestamp"].max()
     latest = hourly[hourly["timestamp"] == latest_ts]
+    age = _age_seconds(latest_ts)
+    status = _status_from_age(age, historical=True)
     items = []
     for rec in latest.to_dict(orient="records"):
         items.append(
@@ -241,22 +330,129 @@ def current(
                 },
                 source="processed historical file (not live)",
                 note=(
-                    "Returned the latest timestamp in the local DEVELOPMENT/INTERIM training file "
-                    "because live CPCB data was unavailable. This is not a current observation."
+                    "Live CPCB unavailable and secondary Open-Meteo/OpenWeather tip unavailable. "
+                    "Returned the newest timestamp in hourly_station.parquet. "
+                    "This is NOT a real-time observation."
                 ),
                 freshness=_freshness(
                     source="processed historical file (not live)",
                     observation_time=str(rec.get("timestamp")),
                     status="historical",
                     coverage=(load_config().get("data") or {}).get("role", "DEVELOPMENT_INTERIM"),
-                    note="INTERIM extract — not real-time.",
+                    note="Archive last row — not real-time.",
                 ),
+                current_status=status,  # type: ignore[arg-type]
+                current_age_minutes=round(age / 60.0, 1) if age is not None else None,
             )
         )
     return items
 
 
+def _is_live_tip_source(source: str | None) -> bool:
+    s = str(source or "").lower()
+    if not s or "not live" in s or "historical" in s:
+        return False
+    return (
+        "cpcb" in s
+        or "data.gov" in s
+        or "open-meteo air-quality" in s
+        or "openweather air pollution" in s
+    )
+
+
+def _frame_to_forecast_response(
+    frame: pd.DataFrame,
+    *,
+    freshness: DataFreshness,
+    forecast_status: str | None = None,
+    diagnostics: dict[str, Any] | None = None,
+) -> ForecastResponse:
+    grp = frame.sort_values("forecast_hour")
+    records = grp.where(pd.notnull(grp), None).to_dict(orient="records")
+    for rec in records:
+        for k, v in list(rec.items()):
+            if isinstance(v, float) and pd.isna(v):
+                rec[k] = None
+    resp = ForecastResponse(
+        location=str(grp["location"].iloc[0]) if "location" in grp.columns else None,
+        station=str(grp["station"].iloc[0]) if "station" in grp.columns else None,
+        forecast_generated_at=str(grp["forecast_generated_at"].iloc[0])
+        if "forecast_generated_at" in grp.columns
+        else None,
+        horizon_hours=int(grp["forecast_hour"].max()),
+        forecasts=[ForecastRow(**row) for row in records],
+        freshness=freshness,
+    )
+    # Attach non-schema diagnostics for station_card consumers via attribute.
+    resp._forecast_status = forecast_status  # type: ignore[attr-defined]
+    resp._diagnostics = diagnostics or {}  # type: ignore[attr-defined]
+    return resp
+
+
+def _live_forecast_for_station(station: str) -> ForecastResponse | None:
+    """Run LightGBM from a live tip (CPCB or secondary) + live Open-Meteo/OpenWeather meteorology."""
+    try:
+        cur_list = current(station=station)
+    except HTTPException:
+        return None
+    if not cur_list:
+        return None
+    cur = cur_list[0]
+    if str(cur.current_status or "").lower() != "fresh":
+        return None
+    if cur.aqi is None or not cur.timestamp:
+        return None
+    if not _is_live_tip_source(cur.source):
+        return None
+
+    try:
+        from src.live_forecast import generate_live_forecast_for_station, ingest_fresh_current_items
+
+        ingest_fresh_current_items(cur_list)
+        frame, diagnostics = generate_live_forecast_for_station(
+            station,
+            live_aqi=float(cur.aqi),
+            live_timestamp=str(cur.timestamp),
+            pollutants=dict(cur.pollutants or {}),
+            dominant_pollutant=cur.dominant_pollutant,
+            persist_live=True,
+            tip_source=str(cur.source),
+        )
+    except Exception as exc:  # noqa: BLE001
+        # Do not invent a forecast; caller may fall back to precomputed CSV.
+        import logging
+
+        logging.getLogger("handlers").warning("Live LightGBM forecast failed for %s: %s", station, exc)
+        return None
+
+    if frame is None or frame.empty:
+        return None
+
+    freshness = _freshness(
+        source="lightgbm_live_inference",
+        retrieved_at=now_ist().isoformat(),
+        observation_time=str(cur.timestamp),
+        status="fresh",
+        note=(
+            "72h LightGBM forecast from live tip + Open-Meteo/OpenWeather meteorology. "
+            f"Tip source: {cur.source}."
+        ),
+    )
+    return _frame_to_forecast_response(
+        frame,
+        freshness=freshness,
+        forecast_status="lightgbm",
+        diagnostics=diagnostics,
+    )
+
+
 def forecast_all(location: str | None = None, station: str | None = None) -> list[ForecastResponse]:
+    # Prefer live LightGBM inference when a single station is requested and a live tip is fresh.
+    if station and not location:
+        live = _live_forecast_for_station(str(station))
+        if live is not None:
+            return [live]
+
     fc = _forecast_frame()
     if fc.empty:
         raise HTTPException(status_code=503, detail="No forecast file. Train and run src/forecast.py.")
@@ -275,28 +471,19 @@ def forecast_all(location: str | None = None, station: str | None = None) -> lis
         if "forecast_generated_at" in fc.columns
         else None,
         status="fresh" if _age_seconds(file_mtime) is not None and _age_seconds(file_mtime) < 86400 else "stale",
-        note="Pre-computed forecast artifact; regenerate with the pipeline for newer origins.",
+        note=(
+            "Pre-computed LightGBM forecast artifact from last model-ready archive origin. "
+            "Not wall-clock current unless live CPCB inference succeeded."
+        ),
     )
     responses = []
     for sid, grp in fc.groupby("station"):
-        grp = grp.sort_values("forecast_hour")
-        records = grp.where(pd.notnull(grp), None).to_dict(orient="records")
-        for rec in records:
-            for k, v in list(rec.items()):
-                if isinstance(v, float) and pd.isna(v):
-                    rec[k] = None
-        responses.append(
-            ForecastResponse(
-                location=str(grp["location"].iloc[0]) if "location" in grp.columns else None,
-                station=str(sid),
-                forecast_generated_at=str(grp["forecast_generated_at"].iloc[0])
-                if "forecast_generated_at" in grp.columns
-                else None,
-                horizon_hours=int(grp["forecast_hour"].max()),
-                forecasts=[ForecastRow(**row) for row in records],
-                freshness=freshness,
-            )
+        resp = _frame_to_forecast_response(
+            grp,
+            freshness=freshness,
+            forecast_status="lightgbm_precomputed",
         )
+        responses.append(resp)
     return responses
 
 
@@ -328,6 +515,7 @@ def station_card(station: str) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=f"No current/forecast data for {station}")
 
     forecasts: dict[str, Any] = {}
+    forecast_origin_timestamp = None
     if fc is not None:
         by_h = {int(row.forecast_hour): row for row in fc.forecasts}
         for h in key_hours:
@@ -340,27 +528,77 @@ def station_card(station: str) -> dict[str, Any]:
                 "upper_bound": row.upper_bound,
                 "aqi_category": row.aqi_category,
                 "timestamp": row.timestamp,
+                "forecast_hour": h,
             }
+        # Prefer diagnostics from live inference; else origin = h1 - 1h.
+        diag = getattr(fc, "_diagnostics", None) or {}
+        if diag.get("model_origin_timestamp"):
+            forecast_origin_timestamp = diag["model_origin_timestamp"]
+        else:
+            h1 = by_h.get(1)
+            if h1 is not None and h1.timestamp:
+                try:
+                    ts = datetime.fromisoformat(str(h1.timestamp))
+                    forecast_origin_timestamp = (ts - pd.Timedelta(hours=1)).isoformat()
+                except Exception:  # noqa: BLE001
+                    forecast_origin_timestamp = None
 
     freshness = None
     if cur is not None and getattr(cur, "freshness", None) is not None:
         fr = cur.freshness
         freshness = fr.model_dump() if hasattr(fr, "model_dump") else dict(fr) if isinstance(fr, dict) else None
 
+    current_status = (cur.current_status if cur else None) or ("unavailable" if cur is None else None)
+    if cur is not None and current_status not in ("fresh", "stale", "unavailable"):
+        current_status = "stale"
+
+    forecast_status = getattr(fc, "_forecast_status", None) if fc is not None else None
+    forecast_note = None
+    diagnostics = getattr(fc, "_diagnostics", None) if fc is not None else None
+    if fc is not None:
+        if forecast_status == "lightgbm":
+            forecast_note = (
+                "72h values are production LightGBM outputs from a live tip "
+                "(CPCB or secondary pollutants→India NAQI) plus Open-Meteo/OpenWeather meteorology. "
+                "They are NOT copies of current_aqi."
+            )
+        else:
+            forecast_status = forecast_status or "lightgbm_precomputed"
+            forecast_note = (
+                "72h values are production LightGBM outputs from forecasts.csv, "
+                "generated from the last model-ready feature row (forecast origin). "
+                "They are NOT copies of current_aqi. Origin may differ from wall-clock now "
+                "when current features for today are unavailable."
+            )
+            if current_status in ("stale", "unavailable") or (
+                cur is not None and "not live" in str(cur.source or "").lower()
+            ):
+                forecast_status = "lightgbm_precomputed_origin_not_wallclock"
+                forecast_note = (
+                    "LightGBM 72h forecast retained from last model-ready archive origin. "
+                    "Live CPCB unavailable or not fresh — do not treat forecast timestamps as T_now+h."
+                )
+
     return {
         "station": station,
         "station_name": (cur.station_name if cur else None),
         "location": (cur.location if cur else None) or (fc.location if fc else None),
-        # Explicit observation fields — NOT forecast[0] / h1.
         "current_aqi": cur.aqi if cur else None,
         "aqi_category": cur.aqi_category if cur else None,
         "current_timestamp": cur.timestamp if cur else None,
-        "current_source": (cur.source if cur else None),
-        "current_note": (cur.note if cur else None),
+        "current_source": (cur.source if cur else "unavailable"),
+        "current_note": (cur.note if cur else "No current observation available."),
+        "current_status": current_status or "unavailable",
+        "current_age_minutes": (cur.current_age_minutes if cur else None),
         "freshness": freshness,
         "forecasts": forecasts,
         "horizon_hours": fc.horizon_hours if fc else None,
         "forecast_generated_at": fc.forecast_generated_at if fc else None,
+        "forecast_origin": forecast_origin_timestamp,
+        "forecast_origin_timestamp": forecast_origin_timestamp,
+        "forecast_status": forecast_status,
+        "forecast_note": forecast_note,
+        "forecast_diagnostics": diagnostics,
         "production_model": (_registry() or {}).get("production_model"),
         "note": "Key horizons only; full series via GET /api/v1/forecast?station=...",
     }

@@ -117,6 +117,15 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     loadView(stationId);
   }, [stationId, loadView]);
 
+  // Periodic refresh of current AQI + forecast (matches server CPCB cache TTL scale).
+  useEffect(() => {
+    if (!stationId) return undefined;
+    const id = setInterval(() => {
+      loadView(stationId);
+    }, 15 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [stationId, loadView]);
+
   // Map markers for CPCB stations (click → select station)
   useEffect(() => {
     if (!stations.length) return undefined;
@@ -206,7 +215,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const category = view?.aqiCategory || '—';
   const currentTs = formatTs(view?.currentTimestamp);
   const generated = formatTs(view?.forecastGeneratedAt);
-  const currentLabel = view?.currentLabel || 'Latest AQI';
+  const originTs = formatTs(view?.forecastOriginTimestamp);
+  const currentLabel = view?.currentLabel || 'Latest available AQI';
+  const delayed = Boolean(view?.dataDelayed);
   const statusChip = view
     ? `${view.statusLabel} · ${view.productionModel || 'LightGBM'}`
     : apiOk === false
@@ -304,28 +315,61 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
                 {selectedStation?.name || view.stationName || stationId}
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
+
+              <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4, letterSpacing: 0.3 }}>
+                {view.currentStatus === 'unavailable' || view.currentAqi == null
+                  ? 'CURRENT AQI'
+                  : delayed
+                    ? 'LATEST AVAILABLE AQI'
+                    : 'CURRENT AQI'}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 6 }}>
                 <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>{currentLabel}</div>
+                  <div style={{ fontSize: 10, color: delayed || view.currentAqi == null ? '#fbbf24' : '#94a3b8' }}>
+                    {view.currentAqi == null ? 'Unavailable' : currentLabel}
+                  </div>
                   <div style={{ fontSize: 22, fontWeight: 700 }} data-testid="aqi-current-value">
-                    {currentAqi}
+                    {view.currentAqi == null ? '—' : currentAqi}
                   </div>
                 </div>
                 <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
                   <div style={{ fontSize: 10, color: '#94a3b8' }}>Category</div>
                   <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }} data-testid="aqi-category">
-                    {category}
+                    {view.currentAqi == null ? '—' : category}
                   </div>
                 </div>
               </div>
-              {currentTs && (
-                <div style={{ fontSize: 10, color: '#64748b', marginBottom: 8 }} data-testid="aqi-current-ts">
-                  Obs: {currentTs}
+              {view.currentAqi == null ? (
+                <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 8 }} data-testid="aqi-unavailable-banner">
+                  CPCB data temporarily unavailable
                 </div>
+              ) : (
+                <>
+                  {currentTs && (
+                    <div style={{ fontSize: 10, color: '#64748b', marginBottom: 2 }} data-testid="aqi-current-ts">
+                      Observed: {currentTs}
+                    </div>
+                  )}
+                  {view.currentSource && (
+                    <div style={{ fontSize: 10, color: '#64748b', marginBottom: 2 }} data-testid="aqi-current-source">
+                      Source: {view.currentSource}
+                    </div>
+                  )}
+                  {delayed && (
+                    <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 8 }} data-testid="aqi-delayed-banner">
+                      Data delayed — not real-time
+                      {view.currentAgeMinutes != null ? ` (~${Math.round(view.currentAgeMinutes)} min old)` : ''}
+                    </div>
+                  )}
+                </>
               )}
 
+              <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4, marginTop: 4, letterSpacing: 0.3 }}>
+                MODEL FORECAST — LIGHTGBM
+                {view.forecastStatus ? ` · ${view.forecastStatus}` : ''}
+              </div>
               <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 6 }}>
-                Forecast (+1 / +6 / +12 / +24 h)
+                Predicted AQI · +1 / +6 / +12 / +24 h
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 8 }}>
                 {AQI_FORECAST_KEY_HORIZONS.map((h) => {
@@ -353,7 +397,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               </div>
 
               <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>
-                72-hour forecast ({series.length}h)
+                72-hour LightGBM forecast ({series.length}h)
               </div>
               <div
                 data-testid="aqi-72h-chart"
@@ -386,8 +430,13 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                   );
                 })}
               </div>
+              {originTs && (
+                <div style={{ fontSize: 10, color: '#64748b', marginTop: 8 }} data-testid="aqi-forecast-origin">
+                  Forecast origin: {originTs}
+                </div>
+              )}
               {generated && (
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 8 }}>
+                <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
                   Forecast generated: {generated}
                 </div>
               )}

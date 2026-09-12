@@ -9,11 +9,65 @@ export default defineConfig({
     hmr: { protocol: 'ws', host: 'localhost', port: 5173 },
     middlewareMode: false,
     proxy: {
+      // Optional Urban Reality backend (OpenAQ / Overpass / auth / …).
+      // When :5000 is down, do NOT surface HTTP 500 for optional env enrichment —
+      // AQI forecasting uses `/aqi-api` and must remain unaffected.
       '/api': {
         target: 'http://localhost:5000',
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path,
+        configure: (proxy) => {
+          proxy.on('error', (err, req, res) => {
+            const url = String(req?.url || '');
+            const canWrite =
+              res &&
+              typeof res.writeHead === 'function' &&
+              typeof res.end === 'function' &&
+              !res.headersSent &&
+              !res.writableEnded;
+
+            if (!canWrite) {
+              console.warn('[vite] /api proxy error (no response writable):', err?.code || err?.message);
+              return;
+            }
+
+            if (url.includes('/openaq/locations')) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(
+                JSON.stringify({
+                  provider: 'openaq',
+                  results: [],
+                  fallback: true,
+                  error: 'optional OpenAQ backend unavailable',
+                  detail: err?.code || err?.message || 'proxy_error',
+                }),
+              );
+              return;
+            }
+
+            if (url.includes('/environment/overpass')) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(
+                JSON.stringify({
+                  elements: [],
+                  fallback: true,
+                  error: 'optional Overpass backend unavailable',
+                  detail: err?.code || err?.message || 'proxy_error',
+                }),
+              );
+              return;
+            }
+
+            res.writeHead(503, { 'Content-Type': 'application/json' });
+            res.end(
+              JSON.stringify({
+                error: 'Urban Reality backend unavailable',
+                detail: err?.code || err?.message || 'proxy_error',
+              }),
+            );
+          });
+        },
       },
       // Delhi NCR AQI Forecasting API (SIH) — same-origin to avoid CORS
       '/aqi-api': {

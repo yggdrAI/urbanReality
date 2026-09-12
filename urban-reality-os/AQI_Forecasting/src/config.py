@@ -12,7 +12,16 @@ from dotenv import load_dotenv
 
 from src import PROJECT_ROOT
 
+# Local AQI_Forecasting/.env first; then Urban Reality sibling envs for shared keys
+# (e.g. OPENWEATHER_API_KEY) without overriding already-set values.
 load_dotenv(PROJECT_ROOT / ".env")
+for _extra in (
+    PROJECT_ROOT.parent / ".env",
+    PROJECT_ROOT.parent / "backend" / ".env",
+    PROJECT_ROOT.parent / "server" / "src" / ".env",
+):
+    if _extra.exists():
+        load_dotenv(_extra, override=False)
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:

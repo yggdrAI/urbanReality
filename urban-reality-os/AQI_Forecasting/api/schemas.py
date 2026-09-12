@@ -60,6 +60,8 @@ class CurrentAQI(BaseModel):
     source: str
     note: str | None = None
     freshness: DataFreshness | None = None
+    current_status: Literal["fresh", "stale", "unavailable"] | None = None
+    current_age_minutes: float | None = None
 
 
 class ForecastRow(BaseModel):

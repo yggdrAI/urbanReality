@@ -212,6 +212,8 @@ api:
   title: Delhi NCR AQI Forecast API
   version: 1.1.0
   canonical_prefix: /api/v1
+  # Observations older than this must NOT be presented as real-time / "Live".
+  current_aqi_max_age_minutes: 180
 
 cache:
   sqlite_path: data/cache/api_cache.sqlite
@@ -219,6 +221,9 @@ cache:
   ttl_seconds:
     cpcb_realtime: 900
     open_meteo_forecast: 1800
+    open_meteo_air_quality: 1800
+    openweather_air_pollution: 1800
+    openweather_current: 1800
     firms: 7200
     openaq: 3600
 

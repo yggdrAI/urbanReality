@@ -161,11 +161,17 @@ export function parseApiTimestamp(value) {
 }
 
 /**
- * Decide whether observation can honestly be called "Live".
- * Historical CPCB extract / stale freshness → Latest.
+ * Decide whether observation can honestly be called "Live" / fresh Current.
+ * Historical CPCB extract / stale freshness → not live.
  */
 export function isObservationLive(card, now = new Date()) {
   if (!card) return false;
+  if (String(card.current_status || '').toLowerCase() === 'fresh') {
+    const ageMin = Number(card.current_age_minutes);
+    if (Number.isFinite(ageMin) && ageMin <= LIVE_AQI_MAX_AGE_HOURS * 60) return true;
+  }
+  if (String(card.current_status || '').toLowerCase() === 'stale') return false;
+  if (String(card.current_status || '').toLowerCase() === 'unavailable') return false;
   const source = String(card.current_source || card.source || '').toLowerCase();
   const fresStatus = String(card.freshness?.status || '').toLowerCase();
   if (source.includes('not live') || source.includes('historical')) return false;
@@ -175,6 +181,15 @@ export function isObservationLive(card, now = new Date()) {
   const ageMs = now.getTime() - ts.getTime();
   if (!Number.isFinite(ageMs) || ageMs < 0) return false;
   return ageMs <= LIVE_AQI_MAX_AGE_HOURS * 3600 * 1000;
+}
+
+/** UI label for the observation block — never claim Live/Latest for stale archive rows. */
+export function observationLabel(card) {
+  const status = String(card?.current_status || '').toLowerCase();
+  if (status === 'unavailable' || card?.current_aqi == null) return 'Current AQI unavailable';
+  if (isObservationLive(card)) return 'Current AQI';
+  if (status === 'stale' || !isObservationLive(card)) return 'Latest available AQI';
+  return 'Latest available AQI';
 }
 
 /**
@@ -251,26 +266,75 @@ export function buildStationForecastView(card, seriesPayload) {
   }
   const series = Array.isArray(seriesPayload?.forecasts) ? seriesPayload.forecasts : [];
   const validation = validateForecastSeries(series);
-  const keyForecasts = keyHorizonsFromSeries(series);
+  let keyForecasts = keyHorizonsFromSeries(series);
   // Prefer series-derived key horizons; fall back to station-card object if series missing a row.
   const cardForecasts = card.forecasts && typeof card.forecasts === 'object' && !Array.isArray(card.forecasts)
     ? card.forecasts
     : {};
-  for (const h of AQI_FORECAST_KEY_HORIZONS) {
-    const key = `h${h}`;
-    if (!keyForecasts[key] && cardForecasts[key]) {
-      keyForecasts[key] = {
-        predicted_aqi: safeAqiNumber(cardForecasts[key].predicted_aqi),
-        lower_bound: safeAqiNumber(cardForecasts[key].lower_bound),
-        upper_bound: safeAqiNumber(cardForecasts[key].upper_bound),
-        aqi_category: cardForecasts[key].aqi_category ?? null,
-        timestamp: cardForecasts[key].timestamp ?? null,
-        forecast_hour: h,
-      };
+  const cardOrigin = card.forecast_origin ?? card.forecast_origin_timestamp ?? null;
+  const seriesOriginGuess = (() => {
+    const h1 = keyForecasts.h1?.timestamp;
+    if (!h1) return null;
+    const t = parseApiTimestamp(h1);
+    if (!t) return null;
+    t.setHours(t.getHours() - 1);
+    return t.toISOString();
+  })();
+  const originsMismatch =
+    cardOrigin &&
+    seriesOriginGuess &&
+    Math.abs(new Date(cardOrigin).getTime() - new Date(seriesOriginGuess).getTime()) > 2 * 3600 * 1000;
+  // If full series is a stale January artifact while station-card has a live origin, prefer card horizons.
+  if (originsMismatch || String(card.forecast_status || '').toLowerCase() === 'lightgbm') {
+    for (const h of AQI_FORECAST_KEY_HORIZONS) {
+      const key = `h${h}`;
+      if (cardForecasts[key]?.predicted_aqi != null) {
+        keyForecasts[key] = {
+          predicted_aqi: safeAqiNumber(cardForecasts[key].predicted_aqi),
+          lower_bound: safeAqiNumber(cardForecasts[key].lower_bound),
+          upper_bound: safeAqiNumber(cardForecasts[key].upper_bound),
+          aqi_category: cardForecasts[key].aqi_category ?? null,
+          timestamp: cardForecasts[key].timestamp ?? null,
+          forecast_hour: h,
+        };
+      }
+    }
+  } else {
+    for (const h of AQI_FORECAST_KEY_HORIZONS) {
+      const key = `h${h}`;
+      if (!keyForecasts[key] && cardForecasts[key]) {
+        keyForecasts[key] = {
+          predicted_aqi: safeAqiNumber(cardForecasts[key].predicted_aqi),
+          lower_bound: safeAqiNumber(cardForecasts[key].lower_bound),
+          upper_bound: safeAqiNumber(cardForecasts[key].upper_bound),
+          aqi_category: cardForecasts[key].aqi_category ?? null,
+          timestamp: cardForecasts[key].timestamp ?? null,
+          forecast_hour: h,
+        };
+      }
     }
   }
 
+  // If series origin is stale vs card live origin, keep series for chart only when aligned;
+  // otherwise rebuild chart rows from nothing rather than mix January bars with live labels.
+  let seriesOut = series.map((row) => ({
+    forecast_hour: Number(row.forecast_hour),
+    timestamp: row.timestamp,
+    predicted_aqi: safeAqiNumber(row.predicted_aqi),
+    lower_bound: safeAqiNumber(row.lower_bound),
+    upper_bound: safeAqiNumber(row.upper_bound),
+    aqi_category: row.aqi_category ?? null,
+  }));
+  if (originsMismatch && String(card.forecast_status || '').toLowerCase() === 'lightgbm') {
+    // Chart will temporarily show card key points only if series is wrong-origin; prefer empty than fake.
+    seriesOut = seriesOut.filter((row) => {
+      const delta = hoursBetween(cardOrigin, row.timestamp);
+      return delta != null && delta >= 0 && delta <= 72.5;
+    });
+  }
+
   const live = isObservationLive(card);
+  const status = String(card.current_status || '').toLowerCase();
   const alignment = {};
   for (const h of AQI_FORECAST_KEY_HORIZONS) {
     const row = keyForecasts[`h${h}`];
@@ -279,8 +343,16 @@ export function buildStationForecastView(card, seriesPayload) {
       expectedHours: h,
       actualHours: delta,
       ok: delta != null && Math.abs(delta - h) < 0.51,
+      // When observation is wall-clock stale, horizon alignment vs obs is model-origin alignment only.
+      relativeTo: live ? 'current_observation' : 'forecast_origin_or_stale_obs',
     };
   }
+
+  const currentLabel = observationLabel(card);
+  let statusLabel = 'Delayed';
+  if (status === 'unavailable' || card.current_aqi == null) statusLabel = 'Unavailable';
+  else if (live) statusLabel = 'Live';
+  else statusLabel = 'Delayed';
 
   return {
     station: card.station,
@@ -292,23 +364,22 @@ export function buildStationForecastView(card, seriesPayload) {
     currentTimestamp: card.current_timestamp ?? null,
     currentSource: card.current_source ?? null,
     currentNote: card.current_note ?? null,
+    currentStatus: card.current_status ?? (live ? 'fresh' : 'stale'),
+    currentAgeMinutes: safeAqiNumber(card.current_age_minutes),
     isLive: live,
-    currentLabel: live ? 'Current AQI' : 'Latest AQI',
-    statusLabel: live ? 'Live' : 'Latest',
+    currentLabel,
+    statusLabel,
+    dataDelayed: !live,
     keyForecasts,
-    series: series.map((row) => ({
-      forecast_hour: Number(row.forecast_hour),
-      timestamp: row.timestamp,
-      predicted_aqi: safeAqiNumber(row.predicted_aqi),
-      lower_bound: safeAqiNumber(row.lower_bound),
-      upper_bound: safeAqiNumber(row.upper_bound),
-      aqi_category: row.aqi_category ?? null,
-    })),
-    seriesLength: series.length,
+    series: seriesOut,
+    seriesLength: seriesOut.length,
     seriesValidation: validation,
     horizonAlignment: alignment,
     horizonHours: seriesPayload?.horizon_hours ?? card.horizon_hours ?? series.length,
     forecastGeneratedAt: seriesPayload?.forecast_generated_at ?? card.forecast_generated_at ?? null,
+    forecastOriginTimestamp: card.forecast_origin ?? card.forecast_origin_timestamp ?? null,
+    forecastStatus: card.forecast_status ?? null,
+    forecastNote: card.forecast_note ?? null,
     productionModel: card.production_model || null,
   };
 }
@@ -319,10 +390,10 @@ export function buildStationForecastView(card, seriesPayload) {
  * @param {{ baseUrl?: string, signal?: AbortSignal, timeoutMs?: number }} [opts]
  */
 export async function fetchStationForecastView(stationId, opts = {}) {
-  const [card, seriesPayload] = await Promise.all([
-    fetchStationForecastCard(stationId, opts),
-    fetchStationForecastSeries(stationId, opts),
-  ]);
+  // Sequential on purpose: station-card warms the live LightGBM cache; series reuses it.
+  // Parallel card+series caused duplicate inference / OOM fallback to January CSV.
+  const card = await fetchStationForecastCard(stationId, opts);
+  const seriesPayload = await fetchStationForecastSeries(stationId, opts);
   if (card?.station && String(card.station) !== String(stationId)) {
     throw new Error(`Station mismatch: requested ${stationId}, got ${card.station}`);
   }
