@@ -22,6 +22,7 @@ const Sidebar = memo(function Sidebar({ onAction, onRequestLogin }) {
     <>
       <button
         type="button"
+        className="ui-aqi-menu-btn"
         onClick={openDrawer}
         aria-label="Open navigation"
         aria-expanded={open}

@@ -135,6 +135,7 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
       {open && (
         <>
           <motion.div
+            className="aqi-nav-drawer-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -147,6 +148,7 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
             }}
           />
           <motion.aside
+            className="aqi-nav-drawer"
             role="dialog"
             aria-modal="true"
             aria-label="Urban Reality environmental command center"

@@ -1,0 +1,586 @@
+/* =========================================================
+   AQI Map Dashboard shell — collision-free overlay zones
+   Map stays full-bleed; all chrome is fixed overlays.
+   ========================================================= */
+
+:root {
+  /* Stacking */
+  --aqi-z-map: 0;
+  --aqi-z-markers: 100;
+  --aqi-z-map-ctrl: 200;
+  --aqi-z-popup: 300;
+  --aqi-z-chrome: 400;
+  --aqi-z-topnav: 450;
+  --aqi-z-menu: 500;
+  --aqi-z-modal: 600;
+
+  /* Spacing */
+  --aqi-edge: clamp(16px, 1.6vw, 24px);
+  --aqi-menu-w: 56px;
+  --aqi-top-nav-h: 52px;
+  --aqi-left-w: clamp(220px, 18vw, 260px);
+  --aqi-right-w: clamp(280px, 24vw, 340px);
+  --aqi-br-w: min(200px, 22vw);
+  --aqi-br-custom-h: 96px; /* room for Custom Location tooltip */
+  --aqi-layers-size: 52px;
+  --aqi-ctrl-gap: 12px;
+  --aqi-zoom-w: 40px;
+  --aqi-zoom-h: 118px;
+
+  --aqi-right-rail: calc(var(--aqi-edge) + var(--aqi-right-w) + 12px);
+  --aqi-left-rail: calc(var(--aqi-edge) + var(--aqi-left-w) + 12px);
+  --aqi-bottom-clearance: clamp(120px, 18vh, 150px);
+
+  --aqi-panel-radius: 14px;
+  --aqi-panel-bg: rgba(8, 15, 32, 0.92);
+  --aqi-panel-border: 1px solid rgba(148, 163, 184, 0.26);
+  --aqi-panel-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  --aqi-font: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+html.aqi-mode-active,
+html.aqi-mode-active body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.aqi-mode-active #root {
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+html.aqi-mode-active[data-aqi-left-collapsed='true'] {
+  --aqi-left-rail: calc(var(--aqi-edge) + 44px);
+}
+
+html.aqi-mode-active[data-aqi-right-collapsed='true'] {
+  --aqi-right-w: 220px;
+}
+
+/* ── TOP-RIGHT: zoom pinned to screen corner ── */
+html.aqi-mode-active .maplibregl-ctrl-top-right {
+  position: fixed !important;
+  top: 12px !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  z-index: calc(var(--aqi-z-topnav) + 5) !important;
+}
+
+html.aqi-mode-active .maplibregl-ctrl-bottom-right {
+  display: none !important; /* avoid competing with BR dock */
+}
+
+html.aqi-mode-active .maplibregl-ctrl-bottom-left {
+  bottom: calc(var(--aqi-edge) + var(--aqi-layers-size) + 10px) !important;
+  left: calc(var(--aqi-edge) + var(--aqi-layers-size) + 10px) !important;
+}
+
+/* ── BOTTOM-LEFT: Layers FAB above left dock, never covered ── */
+html.aqi-mode-active .layer-hover-control,
+html.aqi-mode-active .layer-hover-control.layer-hover-control {
+  display: block !important;
+  position: fixed !important;
+  left: var(--aqi-edge) !important;
+  bottom: var(--aqi-edge) !important;
+  top: auto !important;
+  right: auto !important;
+  z-index: calc(var(--aqi-z-chrome) + 20) !important;
+  transform: none !important;
+}
+
+/* Beat LayerSwitcher coarse-pointer override (bottom: 84px) */
+@media (hover: none), (pointer: coarse) {
+  html.aqi-mode-active .layer-hover-control {
+    left: var(--aqi-edge) !important;
+    bottom: var(--aqi-edge) !important;
+  }
+}
+
+/* ── Station marker card (no white popup chrome) ── */
+.aqi-map-popup.maplibregl-popup,
+.aqi-map-popup .maplibregl-popup-content {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.aqi-map-popup .maplibregl-popup-tip {
+  display: none !important;
+}
+
+.aqi-station-card {
+  min-width: 132px;
+  max-width: 200px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.94) !important;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  color: #e2e8f0;
+  font: 12px/1.3 var(--aqi-font);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+  box-sizing: border-box;
+  z-index: var(--aqi-z-popup);
+}
+
+.maplibregl-marker:has(.aqi-station-card) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  z-index: var(--aqi-z-markers) !important;
+}
+
+.aqi-station-card.is-selected {
+  border-color: rgba(56, 189, 248, 0.55);
+}
+
+.aqi-station-card__id { font-size: 10px; color: #94a3b8; letter-spacing: 0.04em; }
+.aqi-station-card__name { font-weight: 700; margin: 1px 0 2px; overflow-wrap: anywhere; }
+.aqi-station-card__aqi { font-size: 24px; font-weight: 800; line-height: 1; }
+.aqi-station-card__cat { font-size: 10px; color: #94a3b8; text-transform: uppercase; margin-top: 2px; }
+
+.aqi-glass {
+  background: var(--aqi-panel-bg);
+  border: var(--aqi-panel-border);
+  border-radius: var(--aqi-panel-radius);
+  box-shadow: var(--aqi-panel-shadow);
+  backdrop-filter: blur(12px);
+  color: #e2e8f0;
+  font-family: var(--aqi-font);
+}
+
+.aqi-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+.aqi-scroll::-webkit-scrollbar { width: 5px; }
+.aqi-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+.aqi-mode-banner { display: none !important; }
+
+/* ── LEFT DOCK ── */
+.aqi-left-dock {
+  position: fixed;
+  left: var(--aqi-edge);
+  top: calc(var(--aqi-edge) + var(--aqi-top-nav-h) + 12px);
+  z-index: var(--aqi-z-chrome);
+  width: var(--aqi-left-w);
+  /* Stop above Layers FAB (+ gap) so the bottom-left control stays clear */
+  max-height: calc(
+    100dvh - var(--aqi-edge) - var(--aqi-top-nav-h) - 12px
+    - var(--aqi-edge) - var(--aqi-layers-size) - 28px
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  transition: transform 180ms ease, opacity 160ms ease;
+}
+
+.aqi-left-dock.is-collapsed {
+  display: none;
+  pointer-events: none;
+}
+
+.aqi-left-dock__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
+.aqi-left-dock__collapse {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+  flex-shrink: 0;
+}
+
+.aqi-left-reopen {
+  position: fixed;
+  left: var(--aqi-edge);
+  top: calc(var(--aqi-edge) + var(--aqi-top-nav-h) + 12px);
+  z-index: var(--aqi-z-chrome);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  border: var(--aqi-panel-border);
+  background: var(--aqi-panel-bg);
+  color: #e2e8f0;
+  border-radius: 0 10px 10px 0;
+  padding: 12px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow: var(--aqi-panel-shadow);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.aqi-left-dock__summary {
+  flex: 0 0 auto;
+  padding: 8px 14px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.aqi-left-dock__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #cbd5e1;
+  max-width: 100%;
+}
+
+.aqi-left-dock__controls {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.aqi-left-dock__chip {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.45);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.aqi-left-dock__chip.is-active {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(14, 165, 233, 0.16);
+}
+
+.aqi-left-dock__drawer {
+  flex: 0 1 auto;
+  max-height: 28%;
+  overflow: auto;
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  font-size: 11px;
+}
+
+.aqi-left-dock__hotspots {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+}
+
+.aqi-left-dock__hotspots-head {
+  flex: 0 0 auto;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  cursor: pointer;
+  padding: 2px 0 6px;
+}
+
+.aqi-left-dock__hotspots-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.aqi-hotspot-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: start;
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  background: transparent;
+  color: #e2e8f0;
+  padding: 7px 2px;
+  cursor: pointer;
+  font-size: 11px;
+}
+.aqi-hotspot-row:last-child { border-bottom: none; }
+.aqi-hotspot-row:hover { background: rgba(148, 163, 184, 0.06); }
+.aqi-hotspot-row__rank { color: #64748b; font-variant-numeric: tabular-nums; }
+.aqi-hotspot-row__name { font-weight: 600; overflow-wrap: anywhere; }
+.aqi-hotspot-row__meta { grid-column: 2 / 4; font-size: 9px; color: #94a3b8; margin-top: -2px; }
+.aqi-hotspot-row__aqi { font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.aqi-left-alert {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(127, 29, 29, 0.22);
+  font-size: 11px;
+}
+
+/* ── RIGHT PANEL — below screen-pinned zoom ── */
+.aqi-right-panel {
+  position: fixed;
+  right: var(--aqi-edge);
+  top: calc(12px + var(--aqi-zoom-h) + 10px);
+  z-index: var(--aqi-z-chrome);
+  width: var(--aqi-right-w);
+  max-width: calc(100vw - (2 * var(--aqi-edge)));
+  max-height: calc(
+    100dvh - (12px + var(--aqi-zoom-h) + 10px)
+    - var(--aqi-bottom-clearance) - 12px
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+.aqi-right-panel.is-collapsed {
+  width: min(220px, var(--aqi-right-w));
+}
+
+/* ── BOTTOM-CENTER: forecast timeline ── */
+.aqi-timeline-dock {
+  position: fixed;
+  left: 50%;
+  bottom: var(--aqi-edge);
+  transform: translateX(-50%);
+  z-index: var(--aqi-z-chrome);
+  width: min(620px, calc(100vw - var(--aqi-left-rail) - var(--aqi-right-rail)));
+  max-width: calc(100vw - 2 * var(--aqi-edge));
+  padding: 10px 14px 12px;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+
+/* ── BOTTOM-RIGHT: Stations/Heatmap + legend (above Custom Location) ── */
+.aqi-br-dock {
+  position: fixed;
+  right: var(--aqi-edge);
+  bottom: calc(var(--aqi-edge) + var(--aqi-br-custom-h));
+  z-index: var(--aqi-z-chrome);
+  width: var(--aqi-br-w);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  pointer-events: none;
+}
+
+.aqi-br-dock > * {
+  pointer-events: auto;
+}
+
+.aqi-map-chrome-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(8, 15, 32, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(10px);
+  color: #e2e8f0;
+  font-family: var(--aqi-font);
+  box-sizing: border-box;
+}
+
+.aqi-layer-toggles {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+.aqi-layer-toggles button {
+  flex: 1 1 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.55);
+  color: #e2e8f0;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aqi-layer-toggles button.is-on {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.22);
+}
+
+/* legacy class kept as alias */
+.aqi-legend-stack {
+  display: contents;
+}
+
+/* ── TOP NAV — leave room for screen-pinned zoom on the right ── */
+.aqi-topnav {
+  position: fixed;
+  top: var(--aqi-edge);
+  left: calc(var(--aqi-edge) + var(--aqi-menu-w));
+  right: calc(12px + var(--aqi-zoom-w) + 12px);
+  z-index: var(--aqi-z-topnav);
+  height: var(--aqi-top-nav-h);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.aqi-topnav > * { pointer-events: auto; }
+
+.aqi-topnav__search {
+  flex: 1 1 auto;
+  min-width: 120px;
+  max-width: 420px;
+}
+
+.aqi-topnav__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+html.aqi-mode-active .ui-aqi-menu-btn {
+  top: var(--aqi-edge) !important;
+  left: var(--aqi-edge) !important;
+  width: calc(var(--aqi-menu-w) - 8px) !important;
+  min-width: calc(var(--aqi-menu-w) - 8px) !important;
+  height: var(--aqi-top-nav-h) !important;
+  z-index: var(--aqi-z-topnav) !important;
+  box-sizing: border-box !important;
+}
+
+/* When Menu drawer is open: hide floating top chrome so it cannot cut through the drawer */
+html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-topnav {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html.aqi-mode-active[data-aqi-nav-open='true'] .ui-aqi-menu-btn {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-left-dock,
+html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-left-reopen {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Drawer above all map chrome while open */
+html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-nav-drawer-backdrop {
+  z-index: calc(var(--aqi-z-menu) + 10) !important;
+}
+
+html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-nav-drawer {
+  z-index: calc(var(--aqi-z-menu) + 20) !important;
+}
+
+/* Custom Location tooltip — same right edge, under BR dock */
+html.aqi-mode-active .aqi-custom-location {
+  right: var(--aqi-edge) !important;
+  bottom: var(--aqi-edge) !important;
+  left: auto !important;
+  z-index: var(--aqi-z-chrome) !important;
+  width: var(--aqi-br-w) !important;
+  min-width: 0 !important;
+  max-width: var(--aqi-br-w) !important;
+  box-sizing: border-box !important;
+}
+
+/* Lat/Lng readout — left-aligned with Layers FAB, always above the layers tray */
+html.aqi-mode-active .latlng-box {
+  position: fixed !important;
+  left: var(--aqi-edge) !important;
+  /* Layers FAB (52) + open tray (~70, vertically centered on FAB) + gap */
+  bottom: calc(var(--aqi-edge) + 96px) !important;
+  right: auto !important;
+  top: auto !important;
+  z-index: calc(var(--aqi-z-chrome) + 30) !important;
+  max-width: min(260px, calc(100vw - 2 * var(--aqi-edge)));
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 1366px) {
+  :root {
+    --aqi-left-w: clamp(200px, 20vw, 240px);
+    --aqi-right-w: clamp(260px, 26vw, 320px);
+    --aqi-bottom-clearance: clamp(110px, 18vh, 136px);
+    --aqi-br-custom-h: 90px;
+  }
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --aqi-left-w: min(220px, calc(100vw - 32px));
+    --aqi-right-w: min(300px, calc(100vw - 32px));
+    --aqi-br-w: min(180px, 26vw);
+  }
+
+  .aqi-timeline-dock {
+    width: min(480px, calc(100vw - 2 * var(--aqi-edge)));
+  }
+}
+
+@media (max-width: 900px) {
+  .aqi-left-dock {
+    max-height: min(40dvh, calc(100dvh - var(--aqi-top-nav-h) - 120px));
+  }
+
+  .aqi-right-panel {
+    max-height: min(48dvh, calc(100dvh - var(--aqi-top-nav-h) - 140px));
+  }
+}
+
+@supports not (height: 100dvh) {
+  .aqi-left-dock,
+  .aqi-right-panel {
+    max-height: calc(100vh - 200px);
+  }
+}

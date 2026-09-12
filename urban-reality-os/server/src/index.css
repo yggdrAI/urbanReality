@@ -206,10 +206,22 @@ body.cinematic .panelContent {
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
 }
 
 .maplibregl-popup-tip {
   display: none !important;
+}
+
+/* AQI station popups — never show MapLibre's white chrome */
+.aqi-map-popup .maplibregl-popup-content,
+.aqi-map-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-content,
+.aqi-map-popup.maplibregl-popup-anchor-top .maplibregl-popup-content {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border: none !important;
 }
 
 /* Optimize animations */

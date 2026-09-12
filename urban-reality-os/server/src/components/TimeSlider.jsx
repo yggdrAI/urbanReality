@@ -102,22 +102,7 @@ export default function TimeSlider() {
     return (
       <>
         <style>{THUMB_CSS}</style>
-        <div
-          style={{
-            position: 'fixed',
-            left: '50%',
-            bottom: 22,
-            transform: 'translateX(-50%)',
-            zIndex: 26,
-            width: 'min(520px, calc(100vw - 48px))',
-            padding: '12px 16px 14px',
-            borderRadius: 14,
-            background: 'rgba(8,15,32,0.92)',
-            border: '1px solid rgba(148,163,184,0.28)',
-            boxShadow: '0 12px 28px rgba(0,0,0,0.35)',
-            pointerEvents: 'auto',
-          }}
-        >
+        <div className="aqi-timeline-dock aqi-glass">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 8 }}>
             <div style={sectionLabel}>AQI Forecast Horizon</div>
             <div style={monoVal}>

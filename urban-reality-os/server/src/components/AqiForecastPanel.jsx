@@ -273,6 +273,16 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const [error, setError] = useState(null);
   const [apiOk, setApiOk] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (!aqiMode) {
+      document.documentElement.removeAttribute('data-aqi-right-collapsed');
+      return undefined;
+    }
+    document.documentElement.setAttribute('data-aqi-right-collapsed', collapsed ? 'true' : 'false');
+    return () => document.documentElement.removeAttribute('data-aqi-right-collapsed');
+  }, [aqiMode, collapsed]);
+
   /** @type {React.MutableRefObject<Record<string, { current?: number|null, h6?: number|null, h12?: number|null, h24?: number|null }>>} */
   const aqiCacheRef = useRef({});
   const abortRef = useRef(null);
@@ -624,37 +634,15 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
   return (
     <div
-      className="aqi-forecast-panel-shell"
+      className={`aqi-right-panel aqi-glass aqi-forecast-panel-shell${collapsed ? ' is-collapsed' : ''}`}
       onWheel={stopWheelToMap}
-      style={{
-        position: 'fixed',
-        right: 22,
-        left: 'auto',
-        top: 96,
-        zIndex: 29,
-        width: collapsed ? 220 : 360,
-        maxWidth: 'min(360px, calc(100vw - 44px))',
-        maxHeight: 'calc(100dvh - 96px - 24px)',
-        height: 'auto',
-        boxSizing: 'border-box',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        borderRadius: 12,
-        border: '1px solid rgba(148,163,184,0.28)',
-        background: 'rgba(8,15,32,0.94)',
-        backdropFilter: 'blur(10px)',
-        color: '#e2e8f0',
-        boxShadow: '0 14px 32px rgba(0,0,0,0.35)',
-        fontFamily: 'system-ui, sans-serif',
-      }}
     >
       <style>{`
         .aqi-forecast-panel-scroll {
           scrollbar-width: thin;
           scrollbar-color: rgba(148,163,184,0.35) transparent;
         }
-        .aqi-forecast-panel-scroll::-webkit-scrollbar { width: 6px; }
+        .aqi-forecast-panel-scroll::-webkit-scrollbar { width: 5px; }
         .aqi-forecast-panel-scroll::-webkit-scrollbar-track { background: transparent; }
         .aqi-forecast-panel-scroll::-webkit-scrollbar-thumb {
           background: rgba(148,163,184,0.35);
@@ -662,11 +650,6 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
         }
         .aqi-forecast-panel-scroll::-webkit-scrollbar-thumb:hover {
           background: rgba(148,163,184,0.55);
-        }
-        @supports not (height: 100dvh) {
-          .aqi-forecast-panel-shell {
-            max-height: calc(100vh - 96px - 24px) !important;
-          }
         }
       `}</style>
 

@@ -1,7 +1,27 @@
 import { memo } from 'react';
 import TimeSlider from '../../components/TimeSlider';
+import useMapStore from '../../store/useMapStore';
 
 const BottomBar = memo(function BottomBar() {
+  const aqiMode = useMapStore((s) => s.aqiMode);
+
+  // AQI TimeSlider self-positions as a centered bottom dock; wrapper must not offset it
+  // or capture map pointer events outside the dock.
+  if (aqiMode) {
+    return (
+      <div
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 28,
+          pointerEvents: 'none',
+        }}
+      >
+        <TimeSlider />
+      </div>
+    );
+  }
+
   return (
     <div style={{
       position: 'fixed',

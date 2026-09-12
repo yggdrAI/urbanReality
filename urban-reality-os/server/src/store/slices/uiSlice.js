@@ -42,6 +42,8 @@ export const createUiSlice = (set) => ({
   notification: null,
   /** Left nav drawer open (Sidebar → Drawer). Used to deconflict floating AQI chrome. */
   navDrawerOpen: false,
+  /** Left NCR overview dock visible in AQI mode. */
+  aqiLeftDockOpen: true,
   aqiForecastStationId: 'DEL_AV',
   aqiForecastStations: [],
   /** When true, OS chrome switches into AQI Forecast intelligence mode. */
@@ -65,12 +67,14 @@ export const createUiSlice = (set) => ({
   setActivePanel: (panel) => set((state) => ({ activePanel: state.activePanel === panel ? null : panel })),
   setAppMode: (mode) => set({ appMode: mode }),
   setNavDrawerOpen: (open) => set({ navDrawerOpen: !!open }),
+  setAqiLeftDockOpen: (open) => set({ aqiLeftDockOpen: !!open }),
   setAqiMode: (on) => set((state) => {
     const next = typeof on === 'function' ? !!on(state.aqiMode) : !!on;
     return {
       aqiMode: next,
       aqiIntelligenceOpen: next ? state.aqiIntelligenceOpen : false,
       aqiFocusHotspots: next ? state.aqiFocusHotspots : false,
+      aqiLeftDockOpen: next ? true : state.aqiLeftDockOpen,
       // Environment metric pin shares the right slot with the forecast panel.
       ...(next ? { environmentSelection: null, activePanel: null } : {}),
       ...(next && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
@@ -82,6 +86,7 @@ export const createUiSlice = (set) => ({
       aqiMode: next,
       aqiIntelligenceOpen: next ? state.aqiIntelligenceOpen : false,
       aqiFocusHotspots: next ? state.aqiFocusHotspots : false,
+      aqiLeftDockOpen: next ? true : state.aqiLeftDockOpen,
       ...(next ? { environmentSelection: null, activePanel: null } : {}),
       ...(next && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
     };

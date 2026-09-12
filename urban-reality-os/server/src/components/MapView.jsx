@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import '../styles/aqiDashboard.css';
 
 /** Prevent AQI panel render crashes from blanking the entire map OS. */
 class AqiPanelErrorBoundary extends Component {
@@ -206,6 +207,7 @@ export default function MapView() {
       showSaveLocationModal: s.showSaveLocationModal,
     }))
   );
+  const aqiMode = useMapStore((s) => s.aqiMode);
   const layers = useLayers();
   const { floodMode } = useFloodState();
   const { facilityViewMode } = useFacilityState();
@@ -630,6 +632,7 @@ export default function MapView() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: 0.2 }}
+            className={aqiMode ? 'aqi-custom-location' : undefined}
             style={{
               position: 'fixed',
               bottom: 18,
@@ -890,6 +893,34 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
   _ensureDockPolishStyle();
   const aqiMode = useMapStore((s) => s.aqiMode);
   const toggleAqiMode = useMapStore((s) => s.toggleAqiMode);
+  const navDrawerOpen = useMapStore((s) => s.navDrawerOpen);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (aqiMode) root.classList.add('aqi-mode-active');
+    else root.classList.remove('aqi-mode-active');
+    return () => root.classList.remove('aqi-mode-active');
+  }, [aqiMode]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (navDrawerOpen) root.setAttribute('data-aqi-nav-open', 'true');
+    else root.removeAttribute('data-aqi-nav-open');
+    return () => root.removeAttribute('data-aqi-nav-open');
+  }, [navDrawerOpen]);
+
+  const topBtn = {
+    ...floatingBtnStyle,
+    height: 42,
+    padding: '0 14px',
+    borderRadius: 12,
+    display: 'inline-flex',
+    alignItems: 'center',
+    fontSize: 12,
+    fontWeight: 700,
+    whiteSpace: 'nowrap',
+  };
+
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 10, pointerEvents: 'none' }}>
       {loading && (
@@ -1002,61 +1033,71 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       }}
       onRequestLogin={onRequestLogin}
       />
-      <div style={{ position: 'fixed', top: 14, left: 80, zIndex: 20, display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
-        <TopSearch onLocationSelect={onLocationSelect} />
-        <button
-          className="interactive ui-dock-btn"
-          onClick={onFlyThrough}
-          disabled={!mapReady || loading}
-          aria-pressed={flyThroughActive}
-          title={flyThroughActive ? 'Stop fly through tour' : 'Start fly through tour'}
-          style={{
-            ...floatingBtnStyle,
-            opacity: !mapReady || loading ? 0.6 : 1,
-            cursor: !mapReady || loading ? 'not-allowed' : 'pointer',
-            background: flyThroughActive ? 'rgba(30,64,175,0.88)' : floatingBtnStyle.background,
-            pointerEvents: 'auto',
-            touchAction: 'manipulation',
-          }}
-        >
-          {flyThroughActive ? 'Stop Fly Through' : 'Fly Through'}
-        </button>
-        <button
-          className="interactive ui-dock-btn"
-          onClick={() => setAppMode(appMode === 'simulation' ? 'explore' : 'simulation')}
-          aria-pressed={appMode === 'simulation'}
-          title={appMode === 'simulation' ? 'Exit simulation mode' : 'Enter simulation mode'}
-          style={{
-            ...floatingBtnStyle,
-            pointerEvents: 'auto',
-            touchAction: 'manipulation',
-            background: appMode === 'simulation'
-              ? 'linear-gradient(135deg, rgba(14,165,233,0.92), rgba(34,197,94,0.82))'
-              : floatingBtnStyle.background,
-            color: appMode === 'simulation' ? '#04111f' : floatingBtnStyle.color,
-            fontWeight: 800,
-          }}
-        >
-          {appMode === 'simulation' ? 'Exit Simulation' : 'Simulation'}
-        </button>
-        <button
-          className="interactive ui-dock-btn"
-          onClick={() => toggleAqiMode()}
-          aria-pressed={aqiMode}
-          title={aqiMode ? 'Exit AQI Forecast mode' : 'Enter AQI Forecast mode'}
-          style={{
-            ...floatingBtnStyle,
-            pointerEvents: 'auto',
-            touchAction: 'manipulation',
-            background: aqiMode
-              ? 'linear-gradient(135deg, rgba(56,189,248,0.95), rgba(249,115,22,0.85))'
-              : floatingBtnStyle.background,
-            color: aqiMode ? '#04111f' : floatingBtnStyle.color,
-            fontWeight: 800,
-          }}
-        >
-          {aqiMode ? 'Exit AQI' : 'AQI Forecast'}
-        </button>
+      <div
+        className={aqiMode ? 'aqi-topnav' : undefined}
+        style={aqiMode ? undefined : {
+          position: 'fixed', top: 14, left: 80, zIndex: 20,
+          display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none',
+        }}
+      >
+        <div className={aqiMode ? 'aqi-topnav__search' : undefined} style={{ pointerEvents: 'auto', minWidth: 0, flex: aqiMode ? undefined : undefined }}>
+          <TopSearch onLocationSelect={onLocationSelect} />
+        </div>
+        <div className={aqiMode ? 'aqi-topnav__actions' : undefined} style={aqiMode ? undefined : { display: 'contents' }}>
+          <button
+            className="interactive ui-dock-btn"
+            onClick={onFlyThrough}
+            disabled={!mapReady || loading}
+            aria-pressed={flyThroughActive}
+            title={flyThroughActive ? 'Stop fly through tour' : 'Start fly through tour'}
+            style={{
+              ...(aqiMode ? topBtn : floatingBtnStyle),
+              opacity: !mapReady || loading ? 0.6 : 1,
+              cursor: !mapReady || loading ? 'not-allowed' : 'pointer',
+              background: flyThroughActive ? 'rgba(30,64,175,0.88)' : (aqiMode ? topBtn.background : floatingBtnStyle.background),
+              pointerEvents: 'auto',
+              touchAction: 'manipulation',
+            }}
+          >
+            {flyThroughActive ? 'Stop Fly Through' : 'Fly Through'}
+          </button>
+          <button
+            className="interactive ui-dock-btn"
+            onClick={() => setAppMode(appMode === 'simulation' ? 'explore' : 'simulation')}
+            aria-pressed={appMode === 'simulation'}
+            title={appMode === 'simulation' ? 'Exit simulation mode' : 'Enter simulation mode'}
+            style={{
+              ...(aqiMode ? topBtn : floatingBtnStyle),
+              pointerEvents: 'auto',
+              touchAction: 'manipulation',
+              background: appMode === 'simulation'
+                ? 'linear-gradient(135deg, rgba(14,165,233,0.92), rgba(34,197,94,0.82))'
+                : (aqiMode ? topBtn.background : floatingBtnStyle.background),
+              color: appMode === 'simulation' ? '#04111f' : (aqiMode ? topBtn.color : floatingBtnStyle.color),
+              fontWeight: 800,
+            }}
+          >
+            {appMode === 'simulation' ? 'Exit Simulation' : 'Simulation'}
+          </button>
+          <button
+            className="interactive ui-dock-btn"
+            onClick={() => toggleAqiMode()}
+            aria-pressed={aqiMode}
+            title={aqiMode ? 'Exit AQI Forecast mode' : 'Enter AQI Forecast mode'}
+            style={{
+              ...(aqiMode ? topBtn : floatingBtnStyle),
+              pointerEvents: 'auto',
+              touchAction: 'manipulation',
+              background: aqiMode
+                ? 'linear-gradient(135deg, rgba(56,189,248,0.95), rgba(249,115,22,0.85))'
+                : floatingBtnStyle.background,
+              color: aqiMode ? '#04111f' : floatingBtnStyle.color,
+              fontWeight: 800,
+            }}
+          >
+            {aqiMode ? 'Exit AQI' : 'AQI Forecast'}
+          </button>
+        </div>
       </div>
 
       <AnimatePresence mode="wait">
