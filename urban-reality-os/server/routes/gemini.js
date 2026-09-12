@@ -4,15 +4,14 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.join(__dirname, '..', '..', '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
+dotenv.config({ path: path.join(__dirname, '..', '..', '.env'), override: false });
 
-const API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-if (!API_KEY) {
-  console.warn('GEMINI_API_KEY is not set. Gemini backend will return fallback responses.');
+const MODEL_NAME = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+
+function getApiKey() {
+  return process.env.GEMINI_API_KEY || null;
 }
-
-const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
 
 function formatFallbackValue(data, key, defaultValue) {
   return data?.[key] ?? defaultValue;
@@ -28,6 +27,8 @@ function buildFallbackAnalysis({ data, metrics, errorMsg }) {
 
 export async function analyze(req, res) {
   const { prompt, data, year, metrics } = req.body || {};
+  const API_KEY = getApiKey();
+  const genAI = API_KEY ? new GoogleGenerativeAI(API_KEY) : null;
 
   try {
     const offlinePeople = formatFallbackValue(data, 'people', formatFallbackValue(data, 'population', 'Unknown'));
@@ -76,7 +77,7 @@ export async function analyze(req, res) {
 
     res.json({ analysis: text });
   } catch (err) {
-    console.error('Gemini backend error:', err);
+    console.error('Gemini backend error:', err?.status || err?.message || 'provider_error');
     const isQuotaError = err?.status === 429 || err?.statusText === 'Too Many Requests';
     return res.json({
       analysis: buildFallbackAnalysis({

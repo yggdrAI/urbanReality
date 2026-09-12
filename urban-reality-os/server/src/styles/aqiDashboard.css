@@ -22,7 +22,7 @@
   --aqi-right-w: clamp(280px, 24vw, 340px);
   --aqi-br-w: min(200px, 22vw);
   --aqi-br-custom-h: 112px; /* Custom Location Cancel/Save card */
-  --aqi-br-dock-h: 158px; /* legend + Stations/Heatmap stack */
+  --aqi-br-dock-h: 150px; /* legend + Stations/Heatmap stack */
   --aqi-layers-size: 52px;
   --aqi-ctrl-gap: 12px;
   --aqi-zoom-w: 40px;
@@ -30,10 +30,8 @@
 
   --aqi-right-rail: calc(var(--aqi-edge) + var(--aqi-right-w) + 12px);
   --aqi-left-rail: calc(var(--aqi-edge) + var(--aqi-left-w) + 12px);
-  /* Right panel must stop above BR dock + Custom Location */
-  --aqi-bottom-clearance: calc(
-    var(--aqi-edge) + var(--aqi-br-custom-h) + var(--aqi-br-dock-h) + 16px
-  );
+  /* Clear India AQI + Stations/Heatmap at bottom-right (custom tooltip optional) */
+  --aqi-bottom-clearance: calc(var(--aqi-edge) + var(--aqi-br-dock-h) + 20px);
 
   --aqi-panel-radius: 14px;
   --aqi-panel-bg: rgba(8, 15, 32, 0.92);
@@ -363,16 +361,17 @@ html.aqi-mode-active .layer-hover-control.layer-hover-control {
   font-size: 11px;
 }
 
-/* ── RIGHT PANEL — below screen-pinned zoom, above BR stack ── */
+/* ── RIGHT PANEL — original top alignment under nav; scrolls above BR dock ── */
 .aqi-right-panel {
   position: fixed;
   right: var(--aqi-edge);
-  top: calc(12px + var(--aqi-zoom-h) + 10px);
+  top: calc(var(--aqi-edge) + var(--aqi-top-nav-h) + 12px);
   z-index: var(--aqi-z-chrome);
   width: var(--aqi-right-w);
   max-width: calc(100vw - (2 * var(--aqi-edge)));
   max-height: calc(
-    100dvh - (12px + var(--aqi-zoom-h) + 10px) - var(--aqi-bottom-clearance)
+    100dvh - var(--aqi-edge) - var(--aqi-top-nav-h) - 12px
+    - var(--aqi-bottom-clearance)
   );
   display: flex;
   flex-direction: column;
@@ -399,14 +398,14 @@ html.aqi-mode-active .layer-hover-control.layer-hover-control {
   pointer-events: auto;
 }
 
-/* ── BOTTOM-RIGHT: legend + Stations/Heatmap above Custom Location ── */
+/* ── BOTTOM-RIGHT: India AQI legend + Stations/Heatmap (always at bottom) ── */
 .aqi-br-dock {
   position: fixed;
   right: var(--aqi-edge);
-  bottom: calc(var(--aqi-edge) + var(--aqi-br-custom-h) + 10px);
-  z-index: calc(var(--aqi-z-chrome) + 5);
+  bottom: var(--aqi-edge);
+  z-index: calc(var(--aqi-z-chrome) + 15);
   width: var(--aqi-br-w);
-  max-height: var(--aqi-br-dock-h);
+  max-height: min(var(--aqi-br-dock-h), 28vh);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -528,14 +527,25 @@ html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-nav-drawer {
   z-index: calc(var(--aqi-z-menu) + 20) !important;
 }
 
-/* Custom Location — bottom-right, under BR dock, never under map zoom */
+/* When Custom Location is open, lift BR dock above it */
+html.aqi-mode-active:has(.aqi-custom-location) .aqi-br-dock {
+  bottom: calc(var(--aqi-edge) + var(--aqi-br-custom-h) + 10px);
+}
+
+html.aqi-mode-active:has(.aqi-custom-location) {
+  --aqi-bottom-clearance: calc(
+    var(--aqi-edge) + var(--aqi-br-custom-h) + var(--aqi-br-dock-h) + 20px
+  );
+}
+
+/* Custom Location — bottom-right under BR dock when visible */
 html.aqi-mode-active .aqi-custom-location {
   position: fixed !important;
   right: var(--aqi-edge) !important;
   bottom: var(--aqi-edge) !important;
   left: auto !important;
   top: auto !important;
-  z-index: calc(var(--aqi-z-chrome) + 6) !important;
+  z-index: calc(var(--aqi-z-chrome) + 16) !important;
   width: var(--aqi-br-w) !important;
   min-width: 0 !important;
   max-width: var(--aqi-br-w) !important;

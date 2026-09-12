@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import passport from './config/passport.js';
 import authRoutes from './routes/authRoutes.js';
 import { analyze } from './routes/gemini.js';
+import aqiGeminiRoutes from './routes/aqiGemini.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -16,14 +17,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config({ path: path.join(__dirname, '..', '.env'), override: false });
 
-console.log("EMAIL:", process.env.EMAIL);
-console.log("PASS:", process.env.EMAIL_PASS ? "SET" : "NOT SET");
-
 const app = express();
 
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173')
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173')
   .split(',')
-  .map(origin => origin.trim())
+  .map((origin) => origin.trim())
   .filter(Boolean);
 
 app.use(cors({
@@ -35,32 +33,40 @@ app.use(cors({
   },
   credentials: true,
 }));
-app.use(express.json());
+app.use(express.json({ limit: '512kb' }));
 app.use(cookieParser());
-app.use(csrf({ cookie: true }));
 app.use(passport.initialize());
 
-app.get('/api/csrf-token', (req, res) => {
+// Grounded AQI Gemini APIs — rate-limited in router; no CSRF (no cookie auth; JSON body only)
+app.use('/api/aqi-gemini', aqiGeminiRoutes);
+
+// CSRF for cookie-authenticated routes only
+const csrfProtection = csrf({ cookie: true });
+app.get('/api/csrf-token', csrfProtection, (req, res) => {
   res.json({ csrfToken: req.csrfToken() });
 });
 
-// Connect to MongoDB
+// Connect to MongoDB (optional for Gemini AQI path)
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/urbanReality';
 mongoose.connect(MONGO_URI)
   .then(() => console.log('MongoDB Connected'))
-  .catch(err => console.error('MongoDB Connection Error:', err));
+  .catch((err) => console.error('MongoDB Connection Error:', err));
 
-// Routes
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', csrfProtection, authRoutes);
 
 const geminiRoutes = express.Router();
 geminiRoutes.post('/analysis', analyze);
 app.use('/api/gemini', geminiRoutes);
-
-// alias compatibility path for frontend utility
 app.post('/api/urban-analysis', analyze);
 
-// Root: redirect to frontend in development, otherwise serve built front-end if present
+app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'urban-reality-gemini-backend',
+    gemini_configured: Boolean(process.env.GEMINI_API_KEY),
+  });
+});
+
 app.get('/', (req, res) => {
   const FRONTEND = process.env.FRONTEND_ORIGIN || 'http://localhost:5173';
   if (process.env.NODE_ENV === 'production') {
@@ -69,7 +75,6 @@ app.get('/', (req, res) => {
   return res.redirect(FRONTEND);
 });
 
-// CSRF error handler
 app.use((err, req, res, next) => {
   if (err.code === 'EBADCSRFTOKEN') {
     return res.status(403).json({ message: 'Invalid CSRF token' });
@@ -80,6 +85,5 @@ app.use((err, req, res, next) => {
 const port = process.env.PORT || 3001;
 app.listen(port, () => {
   console.log(`Gemini backend running on port ${port}`);
+  console.log(`AQI Gemini routes: /api/aqi-gemini/*  key=${process.env.GEMINI_API_KEY ? 'set' : 'MISSING'}`);
 });
-
-

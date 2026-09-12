@@ -79,6 +79,15 @@ export default defineConfig({
         proxyTimeout: 180000,
         rewrite: (path) => path.replace(/^\/aqi-api/, ''),
       },
+      // Grounded Gemini decision-support (server-side API key on :3001)
+      '/gemini-api': {
+        target: 'http://127.0.0.1:3001',
+        changeOrigin: true,
+        secure: false,
+        timeout: 60000,
+        proxyTimeout: 60000,
+        rewrite: (path) => path.replace(/^\/gemini-api/, ''),
+      },
     },
   },
   build: {

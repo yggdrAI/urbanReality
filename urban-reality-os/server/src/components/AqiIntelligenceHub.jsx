@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import {
   alertSeverityColor,
   buildPriorityZones,
@@ -11,7 +11,16 @@ import {
   categoryColorFromAqi,
   safeAqiNumber,
 } from '../adapters/aqiForecastAdapter';
+import { buildAqiDecisionContext } from '../adapters/aqiDecisionContext';
+import {
+  whyHereWithGemini,
+  explainForecastWithGemini,
+  priorityWithGemini,
+  dataQualityWithGemini,
+  recommendationsWithGemini,
+} from '../adapters/aqiGeminiClient';
 import DataEngine from '../engines/DataEngine';
+import useMapStore from '../store/useMapStore';
 
 function formatAqi(v) {
   const n = safeAqiNumber(v);
@@ -62,6 +71,7 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
   onSelectStation,
   onOpenSimulation,
 }) {
+  const horizon = useMapStore((s) => s.aqiMapHorizon) || 'current';
   const [open, setOpen] = useState({
     why: true,
     exposure: false,
@@ -70,6 +80,45 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
     health: false,
   });
   const toggle = (id) => setOpen((s) => ({ ...s, [id]: !s[id] }));
+  const [geminiBusy, setGeminiBusy] = useState(null);
+  const [geminiCards, setGeminiCards] = useState({});
+
+  const facilities = useMemo(() => {
+    try {
+      return DataEngine.getFacilityData?.() || null;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const decisionContext = useMemo(
+    () => buildAqiDecisionContext({
+      view,
+      surface,
+      hotspot,
+      facilityData: facilities,
+      horizon,
+    }),
+    [view, surface, hotspot, facilities, horizon],
+  );
+
+  const runGemini = useCallback(async (key, runner) => {
+    setGeminiBusy(key);
+    try {
+      const result = await runner(decisionContext);
+      setGeminiCards((prev) => ({
+        ...prev,
+        [key]: {
+          data: result?.data || null,
+          fallback: Boolean(result?.meta?.fallback || result?.data?.fallback),
+          message: result?.message || null,
+          at: result?.data?.generated_at || new Date().toISOString(),
+        },
+      }));
+    } finally {
+      setGeminiBusy(null);
+    }
+  }, [decisionContext]);
 
   const why = useMemo(
     () => buildWhyHereNarrative(view?.localExplain, view?.forecastDrivers, {
@@ -83,14 +132,6 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
     () => buildPopulationExposureEstimate(surface, 'current'),
     [surface],
   );
-
-  const facilities = useMemo(() => {
-    try {
-      return DataEngine.getFacilityData?.() || null;
-    } catch {
-      return null;
-    }
-  }, []);
 
   const priority = useMemo(() => {
     const seeds = Array.isArray(view?.relatedHotspots) && view.relatedHotspots.length
@@ -122,6 +163,85 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
     if (r.value != null) return Math.max(m, Math.abs(r.value));
     return m;
   }, 1);
+
+  const geminiBtn = (label, key, onClick) => (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={geminiBusy === key}
+      style={{
+        marginTop: 8,
+        width: '100%',
+        border: '1px solid rgba(56,189,248,0.4)',
+        background: 'rgba(14,165,233,0.14)',
+        color: '#e0f2fe',
+        borderRadius: 8,
+        padding: '7px 10px',
+        fontSize: 10,
+        fontWeight: 700,
+        letterSpacing: '0.04em',
+        cursor: geminiBusy === key ? 'wait' : 'pointer',
+        opacity: geminiBusy && geminiBusy !== key ? 0.55 : 1,
+      }}
+    >
+      {geminiBusy === key ? 'GENERATING…' : label}
+    </button>
+  );
+
+  const renderGeminiCard = (key) => {
+    const card = geminiCards[key];
+    if (!card?.data) return null;
+    const d = card.data;
+    return (
+      <div
+        style={{
+          marginTop: 8,
+          padding: 10,
+          borderRadius: 10,
+          background: 'rgba(8,15,32,0.72)',
+          border: '1px solid rgba(56,189,248,0.28)',
+        }}
+      >
+        <div style={{ fontSize: 9, color: card.fallback ? '#fbbf24' : '#7dd3fc', letterSpacing: '0.08em', fontWeight: 700 }}>
+          AI INSIGHT{card.fallback ? ' · FALLBACK' : ''}
+        </div>
+        {d.summary ? <div style={{ fontSize: 11, color: '#e2e8f0', marginTop: 6, lineHeight: 1.4 }}>{d.summary}</div> : null}
+        {d.answer ? <div style={{ fontSize: 11, color: '#e2e8f0', marginTop: 6, lineHeight: 1.4 }}>{d.answer}</div> : null}
+        {d.priority ? (
+          <div style={{ fontSize: 13, fontWeight: 800, color: d.priority === 'CRITICAL' ? '#ef4444' : '#fbbf24', marginTop: 6 }}>
+            {d.priority}{d.score_echo != null ? ` · score ${d.score_echo}` : ''}
+          </div>
+        ) : null}
+        {d.reliability_label ? (
+          <div style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>{d.reliability_label}</div>
+        ) : null}
+        {(d.primary_drivers || []).map((x) => (
+          <div key={x} style={{ fontSize: 10, color: '#cbd5e1', marginTop: 4 }}>• {x}</div>
+        ))}
+        {(d.contributing_factors || []).map((x) => (
+          <div key={x} style={{ fontSize: 10, color: '#cbd5e1', marginTop: 4 }}>• {x}</div>
+        ))}
+        {(d.recommended_actions || d.recommended_authority_action || []).map((x) => (
+          <div key={x} style={{ fontSize: 10, color: '#86efac', marginTop: 4 }}>→ {x}</div>
+        ))}
+        {(d.items || []).map((it) => (
+          <div key={it.title} style={{ fontSize: 10, color: '#cbd5e1', marginTop: 4 }}>
+            <strong>{it.title}</strong> — {it.detail}
+          </div>
+        ))}
+        {d.why_this_zone_matters ? (
+          <div style={{ fontSize: 10, color: '#cbd5e1', marginTop: 6 }}>{d.why_this_zone_matters}</div>
+        ) : null}
+        {d.uncertainty ? <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 6 }}>{d.uncertainty}</div> : null}
+        {(d.reasons || []).map((x) => (
+          <div key={x} style={{ fontSize: 10, color: '#94a3b8', marginTop: 3 }}>• {x}</div>
+        ))}
+        <div style={{ fontSize: 8, color: '#64748b', marginTop: 8 }}>
+          Based on system AQI · forecast · explainability · exposure · data health · {card.at}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div data-testid="aqi-intelligence-hub">
@@ -188,6 +308,10 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
             <div style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>{why.disclaimer}</div>
           </>
         )}
+        {geminiBtn('ASK GEMINI — WHY HERE?', 'why', () => runGemini('why', whyHereWithGemini))}
+        {geminiBtn('EXPLAIN FORECAST', 'forecast', () => runGemini('forecast', explainForecastWithGemini))}
+        {renderGeminiCard('why')}
+        {renderGeminiCard('forecast')}
       </Collapsible>
 
       <Collapsible
@@ -248,6 +372,32 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
             ) : null}
           </>
         )}
+        <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+          {['CITIZEN', 'MUNICIPAL_AUTHORITY', 'EMERGENCY_RESPONSE'].map((role) => (
+            <button
+              key={role}
+              type="button"
+              disabled={Boolean(geminiBusy)}
+              onClick={() => runGemini(`reco-${role}`, (ctx) => recommendationsWithGemini(ctx, role))}
+              style={{
+                flex: 1,
+                border: '1px solid rgba(148,163,184,0.28)',
+                background: 'rgba(15,23,42,0.55)',
+                color: '#e2e8f0',
+                borderRadius: 8,
+                padding: '6px 4px',
+                fontSize: 8,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {role === 'CITIZEN' ? 'CITIZEN' : role === 'MUNICIPAL_AUTHORITY' ? 'AUTHORITY' : 'EMERGENCY'}
+            </button>
+          ))}
+        </div>
+        {renderGeminiCard('reco-CITIZEN')}
+        {renderGeminiCard('reco-MUNICIPAL_AUTHORITY')}
+        {renderGeminiCard('reco-EMERGENCY_RESPONSE')}
       </Collapsible>
 
       <Collapsible
@@ -327,6 +477,8 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
             ))}
           </>
         )}
+        {geminiBtn('AI PRIORITY ANALYSIS', 'priority', () => runGemini('priority', priorityWithGemini))}
+        {renderGeminiCard('priority')}
       </Collapsible>
 
       <Collapsible
@@ -361,6 +513,8 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
           </div>
         ) : null}
         {health.note ? <div style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>{health.note}</div> : null}
+        {geminiBtn('EXPLAIN RELIABILITY', 'health', () => runGemini('health', dataQualityWithGemini))}
+        {renderGeminiCard('health')}
       </Collapsible>
     </div>
   );

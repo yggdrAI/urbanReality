@@ -15,6 +15,7 @@ import {
   fetchAqiDataFreshness,
 } from '../adapters/aqiIntelligence';
 import AqiIntelligenceHub from './AqiIntelligenceHub';
+import AqiCopilotPanel from './AqiCopilotPanel';
 import useMapStore from '../store/useMapStore';
 import MapEngine from '../engines/MapEngine';
 
@@ -1071,6 +1072,12 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                   setAqiMode(false);
                   setAppMode('simulation');
                 }}
+              />
+
+              <AqiCopilotPanel
+                view={view}
+                surface={ncrSurface}
+                hotspot={(view.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
               />
 
               {/* Model benchmark */}
