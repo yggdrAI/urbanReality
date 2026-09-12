@@ -21,7 +21,8 @@
   --aqi-left-w: clamp(220px, 18vw, 260px);
   --aqi-right-w: clamp(280px, 24vw, 340px);
   --aqi-br-w: min(200px, 22vw);
-  --aqi-br-custom-h: 96px; /* room for Custom Location tooltip */
+  --aqi-br-custom-h: 112px; /* Custom Location Cancel/Save card */
+  --aqi-br-dock-h: 158px; /* legend + Stations/Heatmap stack */
   --aqi-layers-size: 52px;
   --aqi-ctrl-gap: 12px;
   --aqi-zoom-w: 40px;
@@ -29,7 +30,10 @@
 
   --aqi-right-rail: calc(var(--aqi-edge) + var(--aqi-right-w) + 12px);
   --aqi-left-rail: calc(var(--aqi-edge) + var(--aqi-left-w) + 12px);
-  --aqi-bottom-clearance: clamp(120px, 18vh, 150px);
+  /* Right panel must stop above BR dock + Custom Location */
+  --aqi-bottom-clearance: calc(
+    var(--aqi-edge) + var(--aqi-br-custom-h) + var(--aqi-br-dock-h) + 16px
+  );
 
   --aqi-panel-radius: 14px;
   --aqi-panel-bg: rgba(8, 15, 32, 0.92);
@@ -71,8 +75,11 @@ html.aqi-mode-active .maplibregl-ctrl-top-right {
   z-index: calc(var(--aqi-z-topnav) + 5) !important;
 }
 
-html.aqi-mode-active .maplibregl-ctrl-bottom-right {
-  display: none !important; /* avoid competing with BR dock */
+html.aqi-mode-active .maplibregl-ctrl-bottom-right,
+html.aqi-mode-active .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 html.aqi-mode-active .maplibregl-ctrl-bottom-left {
@@ -356,7 +363,7 @@ html.aqi-mode-active .layer-hover-control.layer-hover-control {
   font-size: 11px;
 }
 
-/* ── RIGHT PANEL — below screen-pinned zoom ── */
+/* ── RIGHT PANEL — below screen-pinned zoom, above BR stack ── */
 .aqi-right-panel {
   position: fixed;
   right: var(--aqi-edge);
@@ -365,8 +372,7 @@ html.aqi-mode-active .layer-hover-control.layer-hover-control {
   width: var(--aqi-right-w);
   max-width: calc(100vw - (2 * var(--aqi-edge)));
   max-height: calc(
-    100dvh - (12px + var(--aqi-zoom-h) + 10px)
-    - var(--aqi-bottom-clearance) - 12px
+    100dvh - (12px + var(--aqi-zoom-h) + 10px) - var(--aqi-bottom-clearance)
   );
   display: flex;
   flex-direction: column;
@@ -393,13 +399,14 @@ html.aqi-mode-active .layer-hover-control.layer-hover-control {
   pointer-events: auto;
 }
 
-/* ── BOTTOM-RIGHT: Stations/Heatmap + legend (above Custom Location) ── */
+/* ── BOTTOM-RIGHT: legend + Stations/Heatmap above Custom Location ── */
 .aqi-br-dock {
   position: fixed;
   right: var(--aqi-edge);
-  bottom: calc(var(--aqi-edge) + var(--aqi-br-custom-h));
-  z-index: var(--aqi-z-chrome);
+  bottom: calc(var(--aqi-edge) + var(--aqi-br-custom-h) + 10px);
+  z-index: calc(var(--aqi-z-chrome) + 5);
   width: var(--aqi-br-w);
+  max-height: var(--aqi-br-dock-h);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -521,12 +528,14 @@ html.aqi-mode-active[data-aqi-nav-open='true'] .aqi-nav-drawer {
   z-index: calc(var(--aqi-z-menu) + 20) !important;
 }
 
-/* Custom Location tooltip — same right edge, under BR dock */
+/* Custom Location — bottom-right, under BR dock, never under map zoom */
 html.aqi-mode-active .aqi-custom-location {
+  position: fixed !important;
   right: var(--aqi-edge) !important;
   bottom: var(--aqi-edge) !important;
   left: auto !important;
-  z-index: var(--aqi-z-chrome) !important;
+  top: auto !important;
+  z-index: calc(var(--aqi-z-chrome) + 6) !important;
   width: var(--aqi-br-w) !important;
   min-width: 0 !important;
   max-width: var(--aqi-br-w) !important;
@@ -551,8 +560,8 @@ html.aqi-mode-active .latlng-box {
   :root {
     --aqi-left-w: clamp(200px, 20vw, 240px);
     --aqi-right-w: clamp(260px, 26vw, 320px);
-    --aqi-bottom-clearance: clamp(110px, 18vh, 136px);
-    --aqi-br-custom-h: 90px;
+    --aqi-br-custom-h: 108px;
+    --aqi-br-dock-h: 150px;
   }
 }
 
