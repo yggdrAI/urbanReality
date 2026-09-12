@@ -423,7 +423,8 @@ export default function MapView() {
   // ── Render ──
   return (
     <>
-      {/* ── MAP CANVAS (bottom layer) — 🔥 CSS containment prevents layout thrashing ── */}
+      {/* Map canvas — no full-viewport dimming overlays above it (they caused
+          a visible top/bottom brightness split across the 3D scene). */}
       <div ref={mapContainerRef} style={{
         width: '100%', height: '100%', position: 'fixed', top: 0, left: 0,
         zIndex: 0,
@@ -437,52 +438,6 @@ export default function MapView() {
         contain: 'strict',            /* 🔥 Prevents layout/paint from propagating */
         willChange: 'transform',      /* 🔥 Forces GPU compositing layer */
       }} />
-
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 0,
-          pointerEvents: 'none',
-          background: 'radial-gradient(circle at 18% 12%, rgba(56,189,248,0.12) 0%, rgba(56,189,248,0) 28%), radial-gradient(circle at 78% 18%, rgba(52,211,153,0.08) 0%, rgba(52,211,153,0) 26%), linear-gradient(180deg, rgba(2,6,23,0.18) 0%, rgba(2,6,23,0.3) 100%)',
-          mixBlendMode: 'soft-light',
-          opacity: mapStyle === 'satellite' ? 0.34 : 0.22,
-        }}
-      />
-
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 1,
-          pointerEvents: 'none',
-          background: 'linear-gradient(180deg, rgba(2,6,23,0.02) 0%, rgba(2,6,23,0.05) 35%, rgba(2,6,23,0.22) 100%)',
-          opacity: 0.7,
-        }}
-      />
-
-      {/* Horizon haze blend: softens terrain-to-sky seam for cinematic realism */}
-      {(mapStyle === 'terrain' || mapStyle === 'satellite') && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'fixed',
-            left: 0,
-            right: 0,
-            bottom: '34%',
-            height: '30vh',
-            zIndex: 1,
-            pointerEvents: 'none',
-            mixBlendMode: 'screen',
-            opacity: mapStyle === 'terrain' ? 0.2 : 0.12,
-            background: mapStyle === 'terrain'
-              ? 'linear-gradient(to top, rgba(242,249,255,0.62) 0%, rgba(216,234,248,0.38) 34%, rgba(178,210,236,0.18) 58%, rgba(152,192,224,0.08) 78%, rgba(130,176,214,0.0) 100%)'
-              : 'linear-gradient(to top, rgba(102,126,188,0.32) 0%, rgba(68,90,154,0.18) 42%, rgba(34,50,96,0.0) 100%)',
-          }}
-        />
-      )}
 
       <MapSyncOrchestrator mapReady={mapReady} />
 
@@ -1022,7 +977,6 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       </AnimatePresence>
 
       <LayerSwitcher mapStyle={mapStyle} layers={layers} setLayers={setLayers} setMapStyle={setMapStyle} />
-      {appMode === 'simulation' && <div className="simulation-world-atmosphere" aria-hidden="true" />}
       <CityOperatingSystem
         appMode={appMode}
         layers={layers}
