@@ -57,6 +57,20 @@ def station_card(station: str = Query(..., description="Station id, e.g. DEL_AV"
     return handlers.station_card(station=station)
 
 
+@router.get("/ncr-map-surface")
+def ncr_map_surface(
+    location: str | None = Query(default="delhi", description="Location id, e.g. delhi"),
+    include_forecasts: bool = Query(default=True),
+    warm_batch: int = Query(default=4, ge=0, le=20),
+):
+    """Bulk NCR station AQI for map heatmap / forecast time slider."""
+    return handlers.ncr_map_surface(
+        location=location,
+        include_forecasts=include_forecasts,
+        warm_batch=warm_batch,
+    )
+
+
 @router.get("/pollutants")
 def pollutants(location: str | None = None, station: str | None = None):
     return handlers.pollutants(location=location, station=station)

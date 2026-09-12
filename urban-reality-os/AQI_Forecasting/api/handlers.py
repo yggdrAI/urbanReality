@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -598,6 +600,234 @@ def predict(req: PredictRequest) -> ForecastResponse:
     if not items:
         raise HTTPException(status_code=404, detail="No forecast for that station.")
     return items[0]
+
+
+
+# ---------------------------------------------------------------------------
+# NCR map surface (bulk current + progressive LightGBM horizons)
+# ---------------------------------------------------------------------------
+
+_MAP_SURFACE_LOCK = threading.Lock()
+_MAP_SURFACE_STATE: dict[str, dict[str, Any]] = {}
+_MAP_HORIZONS = (1, 6, 12, 24, 48, 72)
+
+
+def _aqi_cat(aqi: float | None) -> str | None:
+    cat, _ = category_from_aqi(aqi)
+    return cat
+
+
+def _forecast_key_hours(frame: pd.DataFrame | None) -> dict[str, Any]:
+    out: dict[str, Any] = {f"h{h}": None for h in _MAP_HORIZONS}
+    if frame is None or getattr(frame, "empty", True):
+        return out
+    work = frame.copy()
+    if "forecast_hour" not in work.columns:
+        return out
+    by_h = {int(r.forecast_hour): r for r in work.itertuples() if pd.notna(r.forecast_hour)}
+    for h in _MAP_HORIZONS:
+        row = by_h.get(h)
+        if row is None:
+            continue
+        aqi = getattr(row, "predicted_aqi", None)
+        try:
+            aqi_f = float(aqi) if aqi is not None and pd.notna(aqi) else None
+        except (TypeError, ValueError):
+            aqi_f = None
+        out[f"h{h}"] = {
+            "predicted_aqi": aqi_f,
+            "aqi_category": _aqi_cat(aqi_f),
+            "timestamp": str(getattr(row, "timestamp", None) or "") or None,
+            "lower_bound": (
+                float(getattr(row, "lower_bound"))
+                if getattr(row, "lower_bound", None) is not None and pd.notna(getattr(row, "lower_bound"))
+                else None
+            ),
+            "upper_bound": (
+                float(getattr(row, "upper_bound"))
+                if getattr(row, "upper_bound", None) is not None and pd.notna(getattr(row, "upper_bound"))
+                else None
+            ),
+        }
+    return out
+
+
+def _station_current_row(sid: str, meta: dict[str, Any]) -> dict[str, Any]:
+    base = {
+        "station_id": sid,
+        "name": meta.get("station_name") or sid,
+        "latitude": meta.get("latitude"),
+        "longitude": meta.get("longitude"),
+        "location_id": meta.get("location_id"),
+        "current_aqi": None,
+        "aqi_category": None,
+        "current_source": None,
+        "current_status": "unavailable",
+        "timestamp": None,
+        "forecasts": {f"h{h}": None for h in _MAP_HORIZONS},
+        "forecast_status": None,
+        "forecast_origin": None,
+    }
+    try:
+        items = current(station=sid)
+        cur = items[0] if items else None
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("map-surface current failed for %s: %s", sid, exc)
+        cur = None
+    if cur is None or cur.aqi is None:
+        return base
+    base.update(
+        {
+            "current_aqi": float(cur.aqi) if cur.aqi is not None else None,
+            "aqi_category": cur.aqi_category or _aqi_cat(float(cur.aqi) if cur.aqi is not None else None),
+            "current_source": cur.source,
+            "current_status": cur.current_status or "fresh",
+            "timestamp": cur.timestamp,
+            "_tip_pollutants": dict(cur.pollutants or {}),
+            "_tip_dominant": cur.dominant_pollutant,
+            "_tip_source": cur.source,
+        }
+    )
+    return base
+
+
+def _station_forecast_patch(row: dict[str, Any]) -> dict[str, Any]:
+    sid = row["station_id"]
+    patch = {
+        "forecasts": row.get("forecasts") or {f"h{h}": None for h in _MAP_HORIZONS},
+        "forecast_status": row.get("forecast_status"),
+        "forecast_origin": row.get("forecast_origin"),
+    }
+    if row.get("current_aqi") is None or not row.get("timestamp"):
+        return patch
+    if not _is_live_tip_source(row.get("current_source") or row.get("_tip_source")):
+        return patch
+    if str(row.get("current_status") or "").lower() != "fresh":
+        return patch
+    try:
+        from src.live_forecast import generate_live_forecast_for_station, ingest_fresh_current_items
+
+        tip_items = current(station=sid)
+        if tip_items:
+            ingest_fresh_current_items(tip_items)
+        frame, diagnostics = generate_live_forecast_for_station(
+            sid,
+            live_aqi=float(row["current_aqi"]),
+            live_timestamp=str(row["timestamp"]),
+            pollutants=dict(row.get("_tip_pollutants") or {}),
+            dominant_pollutant=row.get("_tip_dominant"),
+            persist_live=True,
+            tip_source=str(row.get("current_source") or ""),
+        )
+        if frame is not None and not frame.empty:
+            patch["forecasts"] = _forecast_key_hours(frame)
+            patch["forecast_status"] = "lightgbm"
+            patch["forecast_origin"] = (diagnostics or {}).get("model_origin_timestamp")
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("map-surface forecast failed for %s: %s", sid, exc)
+    return patch
+
+
+def _strip_internal(row: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in row.items() if not str(k).startswith("_")}
+
+
+def ncr_map_surface(
+    location: str | None = "delhi",
+    include_forecasts: bool = True,
+    warm_batch: int = 4,
+) -> dict[str, Any]:
+    """Bulk NCR AQI for map heatmap / forecast slider."""
+    warm_batch = max(0, min(int(warm_batch), 20))
+    loc_id = location or "delhi"
+    idx = station_index()
+    station_ids = [
+        sid for sid, meta in idx.items() if not loc_id or meta.get("location_id") == loc_id
+    ]
+    if not station_ids:
+        station_ids = list(idx.keys())
+    cache_key = f"{loc_id}|surface"
+    with _MAP_SURFACE_LOCK:
+        state = _MAP_SURFACE_STATE.setdefault(cache_key, {"stations": {}, "updated_at": None})
+        cached_stations: dict[str, dict[str, Any]] = state["stations"]
+
+    need_current = [
+        sid for sid in station_ids
+        if sid not in cached_stations or cached_stations[sid].get("current_aqi") is None
+    ]
+    if not cached_stations:
+        need_current = list(station_ids)
+
+    if need_current:
+        with ThreadPoolExecutor(max_workers=min(8, max(1, len(need_current)))) as pool:
+            futs = {pool.submit(_station_current_row, sid, idx.get(sid) or {}): sid for sid in need_current}
+            for fut in as_completed(futs):
+                sid = futs[fut]
+                try:
+                    row = fut.result()
+                except Exception as exc:  # noqa: BLE001
+                    LOGGER.warning("map-surface worker error %s: %s", sid, exc)
+                    row = _station_current_row(sid, idx.get(sid) or {})
+                with _MAP_SURFACE_LOCK:
+                    prev = cached_stations.get(sid) or {}
+                    if prev.get("forecasts") and any(prev["forecasts"].values()):
+                        row["forecasts"] = prev["forecasts"]
+                        row["forecast_status"] = prev.get("forecast_status")
+                        row["forecast_origin"] = prev.get("forecast_origin")
+                    cached_stations[sid] = row
+
+    warmed_this_call = 0
+    if include_forecasts and warm_batch > 0:
+        pending = [
+            sid for sid in station_ids
+            if not any((cached_stations.get(sid) or {}).get("forecasts", {}).values())
+            and (cached_stations.get(sid) or {}).get("current_aqi") is not None
+        ]
+        batch = pending[:warm_batch]
+        if batch:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futs = {pool.submit(_station_forecast_patch, dict(cached_stations[sid])): sid for sid in batch}
+                for fut in as_completed(futs):
+                    sid = futs[fut]
+                    try:
+                        patch = fut.result()
+                    except Exception as exc:  # noqa: BLE001
+                        LOGGER.warning("map-surface forecast worker %s: %s", sid, exc)
+                        continue
+                    with _MAP_SURFACE_LOCK:
+                        row = cached_stations.get(sid) or {}
+                        row.update(patch)
+                        cached_stations[sid] = row
+                    if any((patch.get("forecasts") or {}).values()):
+                        warmed_this_call += 1
+
+    with _MAP_SURFACE_LOCK:
+        state["updated_at"] = now_ist().isoformat()
+        stations_out = [_strip_internal(cached_stations[sid]) for sid in station_ids if sid in cached_stations]
+
+    with_current = sum(1 for s in stations_out if s.get("current_aqi") is not None)
+    with_forecast = sum(1 for s in stations_out if any((s.get("forecasts") or {}).values()))
+    sources = {str(s.get("current_source") or "") for s in stations_out if s.get("current_aqi") is not None}
+    cams = any("open-meteo" in x.lower() or "cams" in x.lower() for x in sources)
+    cpcb = any(x.lower() == "cpcb" or ("cpcb" in x.lower() and "not live" not in x.lower()) for x in sources)
+
+    return {
+        "location": loc_id,
+        "generated_at": now_ist().isoformat(),
+        "stations_total": len(station_ids),
+        "stations_with_current": with_current,
+        "stations_with_forecast": with_forecast,
+        "warmed_this_call": warmed_this_call,
+        "forecast_complete": with_forecast >= with_current and with_current > 0,
+        "cpcb_status": "connected" if cpcb else "unavailable",
+        "secondary_status": "connected" if cams else ("idle" if cpcb else "unknown"),
+        "note": (
+            "Predicted AQI surface — interpolated from station forecasts/current tips. "
+            "Not dense spatial measurements. Under CPCB outage, current tips use Open-Meteo CAMS → India NAQI."
+        ),
+        "horizons": list(_MAP_HORIZONS),
+        "stations": stations_out,
+    }
 
 
 def station_card(station: str) -> dict[str, Any]:

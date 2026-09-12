@@ -72,6 +72,7 @@ import CoordinateDisplay from './CoordinateDisplay';
 import CitySuggestions from './CitySuggestions';
 import FacilityListPanel from './FacilityListPanel';
 import AqiForecastPanel from './AqiForecastPanel';
+import AqiMapWorkspace from './AqiMapWorkspace';
 import TimeSlider from './TimeSlider';
 import TerrainController from './terrain/TerrainController';
 import ElevationControl from './ElevationControl';
@@ -536,6 +537,7 @@ export default function MapView() {
 
       {/* ── OVERLAY ROOT (top layer — tooltips, popups) ── */}
       <OverlayRoot mapStyle={mapStyle} mapRef={mapRef} />
+      <AqiMapWorkspace />
       <AqiForecastPanel />
 
       {/* ── Save Location Tooltip (minimal, non-invasive) ── */}
@@ -804,6 +806,8 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
 }) {
   useRenderProfiler('ModernLayoutRoot');
   _ensureDockPolishStyle();
+  const aqiMode = useMapStore((s) => s.aqiMode);
+  const toggleAqiMode = useMapStore((s) => s.toggleAqiMode);
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 10, pointerEvents: 'none' }}>
       {loading && (
@@ -831,6 +835,33 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       <Sidebar
         onAction={(key) => {
           const store = useMapStore.getState();
+        if (key === 'aqi-forecast' || key === 'aqi-overview') {
+          store.setAqiMode?.(true);
+          store.setAqiFocusHotspots?.(false);
+          store.setAqiMapHorizon?.(key === 'aqi-forecast' ? 24 : 'current');
+          store.setAqiIntelligenceOpen?.(key === 'aqi-forecast');
+          store.setNotification?.(key === 'aqi-forecast'
+            ? 'AQI Forecast mode — scrub the timeline for +6h to +72h.'
+            : 'NCR Air Overview — station network and heatmap active.');
+          return;
+        }
+        if (key === 'aqi-hotspots') {
+          store.setAqiMode?.(true);
+          store.setAqiFocusHotspots?.(true);
+          store.setAqiMapHorizon?.(24);
+          store.setAqiIntelligenceOpen?.(false);
+          store.setNotification?.('Hotspots — top predicted stations at +24h.');
+          return;
+        }
+        if (key === 'fire-activity') {
+          store.setNotification?.('Fire activity layer is planned for Phase 2 (FIRMS/VIIRS).');
+          return;
+        }
+        if (key === 'data-sources') {
+          store.setAqiMode?.(true);
+          store.setNotification?.('Data pipeline status is in the AQI system chip (top-right).');
+          return;
+        }
         if (key === 'saved-places' || key === 'bookmarks' || key === 'recent-searches') {
           store.setShowSuggestions(true);
           return;
@@ -845,6 +876,7 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
           return;
         }
         if (key === 'simulation') {
+          store.setAqiMode?.(false);
           setAppMode('simulation');
           return;
         }
@@ -924,6 +956,24 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
           }}
         >
           {appMode === 'simulation' ? 'Exit Simulation' : 'Simulation'}
+        </button>
+        <button
+          className="interactive ui-dock-btn"
+          onClick={() => toggleAqiMode()}
+          aria-pressed={aqiMode}
+          title={aqiMode ? 'Exit AQI Forecast mode' : 'Enter AQI Forecast mode'}
+          style={{
+            ...floatingBtnStyle,
+            pointerEvents: 'auto',
+            touchAction: 'manipulation',
+            background: aqiMode
+              ? 'linear-gradient(135deg, rgba(56,189,248,0.95), rgba(249,115,22,0.85))'
+              : floatingBtnStyle.background,
+            color: aqiMode ? '#04111f' : floatingBtnStyle.color,
+            fontWeight: 800,
+          }}
+        >
+          {aqiMode ? 'Exit AQI' : 'AQI Forecast'}
         </button>
       </div>
 

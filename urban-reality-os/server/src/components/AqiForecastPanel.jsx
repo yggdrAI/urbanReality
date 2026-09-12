@@ -226,6 +226,7 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
  * Consumes only the AQI Forecasting API via adapter (no client-side forecasting).
  */
 const AqiForecastPanel = memo(function AqiForecastPanel() {
+  const aqiMode = useMapStore((s) => s.aqiMode);
   const stationId = useMapStore((s) => s.aqiForecastStationId) || DEFAULT_AQI_STATION_ID;
   const setStationId = useMapStore((s) => s.setAqiForecastStationId);
   const mapHorizon = useMapStore((s) => s.aqiMapHorizon) || 'current';
@@ -503,13 +504,17 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     e.stopPropagation();
   }, []);
 
+  // Menu owns AQI story until Forecast mode is activated.
+  if (!aqiMode) return null;
+
   return (
     <div
       className="aqi-forecast-panel-shell"
       onWheel={stopWheelToMap}
       style={{
         position: 'fixed',
-        left: 22,
+        right: 22,
+        left: 'auto',
         top: 96,
         zIndex: 29,
         width: collapsed ? 220 : 360,

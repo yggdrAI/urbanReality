@@ -140,7 +140,156 @@ export async function fetchAqiStations(opts = {}) {
  */
 export async function fetchAqiForecastHealth(opts = {}) {
   const url = `${baseUrl(opts)}/api/v1/health`;
-  return fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 5000 });
+  return fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 15000 });
+}
+
+/**
+ * Bulk NCR map surface: currents + progressive LightGBM horizons.
+ */
+export async function fetchNcrMapSurface(opts = {}) {
+  const location = opts.location || 'delhi';
+  const includeForecasts = opts.includeForecasts !== false;
+  const warmBatch = Number.isFinite(Number(opts.warmBatch)) ? Number(opts.warmBatch) : 4;
+  const qs = new URLSearchParams({
+    location,
+    include_forecasts: includeForecasts ? 'true' : 'false',
+    warm_batch: String(warmBatch),
+  });
+  const url = `${baseUrl(opts)}/api/v1/ncr-map-surface?${qs.toString()}`;
+  const data = await fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 180000 });
+  if (!data || typeof data !== 'object' || !Array.isArray(data.stations)) {
+    throw new Error('Malformed NCR map surface response.');
+  }
+  return data;
+}
+
+export function aqiAtHorizon(stationRow, horizon = 'current') {
+  if (!stationRow) return null;
+  if (horizon === 'current' || horizon == null || horizon === '') {
+    return safeAqiNumber(stationRow.current_aqi);
+  }
+  const h = Number(horizon);
+  if (!Number.isFinite(h)) return safeAqiNumber(stationRow.current_aqi);
+  return safeAqiNumber(stationRow.forecasts?.[`h${h}`]?.predicted_aqi);
+}
+
+export function categoryAtHorizon(stationRow, horizon = 'current') {
+  if (!stationRow) return null;
+  if (horizon === 'current' || horizon == null || horizon === '') {
+    return stationRow.aqi_category || categoryNameFromAqi(stationRow.current_aqi);
+  }
+  const h = Number(horizon);
+  const row = stationRow.forecasts?.[`h${h}`];
+  return row?.aqi_category || categoryNameFromAqi(row?.predicted_aqi);
+}
+
+export function buildCityOverview(surface, horizon = 'current') {
+  const stations = Array.isArray(surface?.stations) ? surface.stations : [];
+  const values = [];
+  let maxAqi = null;
+  let maxStation = null;
+  const categoryCounts = {
+    Good: 0, Satisfactory: 0, 'Moderately Polluted': 0, Moderate: 0,
+    Poor: 0, 'Very Poor': 0, Severe: 0, Unknown: 0,
+  };
+  for (const s of stations) {
+    const aqi = aqiAtHorizon(s, horizon);
+    if (aqi == null) continue;
+    values.push(aqi);
+    if (maxAqi == null || aqi > maxAqi) {
+      maxAqi = aqi;
+      maxStation = { id: s.station_id, name: s.name, aqi };
+    }
+    const cat = categoryAtHorizon(s, horizon) || categoryNameFromAqi(aqi) || 'Unknown';
+    if (Object.prototype.hasOwnProperty.call(categoryCounts, cat)) categoryCounts[cat] += 1;
+    else categoryCounts.Unknown += 1;
+  }
+  const avgAqi = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  return {
+    stationCount: stations.length || surface?.stations_total || 0,
+    withData: values.length,
+    avgAqi,
+    maxAqi,
+    maxStation,
+    categoryCounts,
+    horizon,
+    forecastComplete: !!surface?.forecast_complete,
+    stationsWithForecast: surface?.stations_with_forecast ?? null,
+    stationsWithCurrent: surface?.stations_with_current ?? null,
+    cpcbStatus: surface?.cpcb_status ?? null,
+    secondaryStatus: surface?.secondary_status ?? null,
+    note: surface?.note ?? null,
+  };
+}
+
+export function buildHotspots(surface, horizon = 'current', topN = 3) {
+  const stations = Array.isArray(surface?.stations) ? surface.stations : [];
+  const ranked = [];
+  for (const s of stations) {
+    const aqi = aqiAtHorizon(s, horizon);
+    if (aqi == null) continue;
+    ranked.push({
+      id: s.station_id,
+      name: s.name,
+      aqi,
+      category: categoryAtHorizon(s, horizon) || categoryNameFromAqi(aqi),
+      latitude: s.latitude,
+      longitude: s.longitude,
+    });
+  }
+  ranked.sort((a, b) => b.aqi - a.aqi);
+  return ranked.slice(0, Math.max(0, topN));
+}
+
+export function buildSurfaceAlert(surface) {
+  const stations = Array.isArray(surface?.stations) ? surface.stations : [];
+  let best = null;
+  for (const s of stations) {
+    const cur = safeAqiNumber(s.current_aqi);
+    const forecasts = s.forecasts || {};
+    for (const h of [6, 12, 24, 48, 72]) {
+      const pred = safeAqiNumber(forecasts[`h${h}`]?.predicted_aqi);
+      if (pred == null || pred < 201) continue;
+      if (cur != null && cur >= 201) continue;
+      if (!best || h < best.hoursAhead) {
+        best = {
+          stationId: s.station_id,
+          name: s.name,
+          hoursAhead: h,
+          predictedAqi: pred,
+          category: forecasts[`h${h}`]?.aqi_category || categoryNameFromAqi(pred),
+          currentAqi: cur,
+        };
+      }
+      break;
+    }
+  }
+  return best;
+}
+
+export function surfaceToGeoJSON(surface, horizon = 'current', selectedId = null) {
+  const stations = Array.isArray(surface?.stations) ? surface.stations : [];
+  const features = [];
+  for (const s of stations) {
+    const lat = Number(s.latitude);
+    const lon = Number(s.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const aqi = aqiAtHorizon(s, horizon);
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lon, lat] },
+      properties: {
+        id: s.station_id,
+        name: s.name,
+        aqi: aqi == null ? -1 : aqi,
+        hasAqi: aqi == null ? 0 : 1,
+        category: categoryAtHorizon(s, horizon) || '',
+        selected: selectedId && String(s.station_id) === String(selectedId) ? 1 : 0,
+        value: aqi == null ? 0 : Math.min(500, Math.max(0, aqi)),
+      },
+    });
+  }
+  return { type: 'FeatureCollection', features };
 }
 
 /**
