@@ -380,22 +380,22 @@ export function buildStationForecastView(card, seriesPayload) {
 
   const currentLabel = observationLabel(card);
   const sourceLower = String(card.current_source || '').toLowerCase();
-  let statusLabel = 'Delayed';
+  let statusLabel = 'Latest available AQI · Delayed';
   if (status === 'unavailable' || card.current_aqi == null) {
     statusLabel = 'Unavailable';
   } else if (live) {
     // Do not imply CPCB when the tip is CAMS / OpenWeather-modeled.
-    if (sourceLower.includes('open-meteo air-quality') || sourceLower.includes('cams')) {
-      statusLabel = 'Live CAMS AQI estimate';
+    if (sourceLower.includes('open-meteo') || sourceLower.includes('cams')) {
+      statusLabel = 'Live CAMS AQI estimate · LightGBM';
     } else if (sourceLower.includes('openweather')) {
-      statusLabel = 'Live modeled AQI';
-    } else if (sourceLower.includes('cpcb') || sourceLower.includes('data.gov')) {
-      statusLabel = 'Live CPCB';
+      statusLabel = 'Live modeled AQI · LightGBM';
+    } else if (sourceLower === 'cpcb' || sourceLower.includes('cpcb') || sourceLower.includes('data.gov')) {
+      statusLabel = 'CPCB · Live AQI';
     } else {
-      statusLabel = 'Live';
+      statusLabel = 'Live · LightGBM';
     }
   } else {
-    statusLabel = 'Delayed';
+    statusLabel = 'Latest available AQI · Delayed';
   }
 
   return {

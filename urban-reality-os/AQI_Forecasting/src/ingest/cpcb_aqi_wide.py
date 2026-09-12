@@ -53,6 +53,12 @@ STATION_NAME_ALIASES: dict[str, str] = {
     "r k puram": "DEL_RKP",
     # CPCB: "Rohini, Delhi - DPCC" ↔ yaml DEL_ROH "Rohini Sector 16"
     "rohini": "DEL_ROH",
+    # CPCB hyphen variants for Dwarka Sector 8
+    "dwarka sector 8": "DEL_DWK",
+    "dwarka sector8": "DEL_DWK",
+    # Major Dhyan Chand National Stadium ↔ yaml short name
+    "major dhyan chand national stadium": "DEL_MDC",
+    "dr karni singh shooting range": "DEL_KSR",
 }
 
 # Human-readable provenance for audits / rematch reports.

@@ -20,9 +20,9 @@ from api.schemas import (
     PredictRequest,
     StationOut,
 )
-from src.aqi_calculator import calculate_aqi
+from src.aqi_calculator import calculate_aqi, category_from_aqi
 from src.cache_store import default_store, ttl_for
-from src.config import load_config, load_locations, resolve_path, timezone_name
+from src.config import load_config, load_locations, resolve_path, station_index, timezone_name
 from src.data_collection import (
     fetch_cpcb_realtime,
     fetch_live_weather_for_station,
@@ -31,9 +31,10 @@ from src.data_collection import (
     fetch_openweather_air_pollution_for_station,
     load_historical_pollution_meta,
 )
-from src.utils import load_json, now_ist
+from src.utils import load_json, now_ist, setup_logging
 
 cfg = load_config()
+LOGGER = setup_logging("api.handlers")
 DEPRECATION_NOTE = (
     "Legacy unversioned routes are deprecated. Prefer /api/v1/* "
     "(see docs/API.md). Aliases remain for dashboard compatibility."
@@ -61,16 +62,43 @@ def _hourly() -> pd.DataFrame:
     return pd.read_parquet(path)
 
 
-def _age_seconds(ts: datetime | pd.Timestamp | str | None) -> float | None:
+def _parse_observation_time(ts: datetime | pd.Timestamp | str | None) -> datetime | None:
+    """Parse API timestamps including data.gov.in CPCB ``DD-MM-YYYY HH:MM:SS``."""
     if ts is None:
         return None
-    if isinstance(ts, str):
-        ts = datetime.fromisoformat(ts)
     if isinstance(ts, pd.Timestamp):
-        ts = ts.to_pydatetime()
-    if ts.tzinfo is None:
-        ts = ts.replace(tzinfo=ZoneInfo(timezone_name()))
-    return max(0.0, (now_ist() - ts).total_seconds())
+        return ts.to_pydatetime()
+    if isinstance(ts, datetime):
+        return ts
+    raw = str(ts).strip()
+    if not raw:
+        return None
+    # ISO-8601 first (Open-Meteo / injected tips).
+    try:
+        return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        pass
+    for fmt in ("%d-%m-%Y %H:%M:%S", "%d/%m/%Y %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return datetime.strptime(raw, fmt)
+        except ValueError:
+            continue
+    try:
+        parsed = pd.to_datetime(raw, dayfirst=True, utc=False)
+        if isinstance(parsed, pd.Timestamp):
+            return parsed.to_pydatetime()
+    except Exception:  # noqa: BLE001
+        return None
+    return None
+
+
+def _age_seconds(ts: datetime | pd.Timestamp | str | None) -> float | None:
+    parsed = _parse_observation_time(ts)
+    if parsed is None:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=ZoneInfo(timezone_name()))
+    return max(0.0, (now_ist() - parsed).total_seconds())
 
 
 def _freshness(
@@ -177,17 +205,54 @@ def _cpcb_to_current(
                 conc[pid] = float(row.get("pollutant_avg"))
             except (TypeError, ValueError):
                 continue
+        # Prefer CPCB-published AQI when present; else India NAQI from CPCB pollutant avgs.
+        published_aqi = None
+        for aqi_col in ("aqi", "AQI", "indian_aqi", "india_aqi"):
+            if aqi_col in grp.columns:
+                raw_aqi = grp[aqi_col].iloc[0]
+                try:
+                    published_aqi = float(raw_aqi)
+                    if published_aqi != published_aqi:  # NaN
+                        published_aqi = None
+                except (TypeError, ValueError):
+                    published_aqi = None
+                if published_aqi is not None:
+                    break
         result = calculate_aqi(conc)
+        if published_aqi is not None:
+            aqi_val = published_aqi
+            aqi_cat, _ = category_from_aqi(published_aqi)
+            dominant = result.dominant_pollutant
+            note = "CPCB published AQI field used."
+            if result.notes:
+                note = f"{note} {result.notes}"
+        else:
+            aqi_val = result.aqi
+            aqi_cat = result.category
+            dominant = result.dominant_pollutant
+            note = "India NAQI from CPCB pollutant averages (authoritative station obs)."
+            if result.notes:
+                note = f"{note} {result.notes}"
+        if aqi_val is None:
+            continue
         obs = str(grp["last_update"].iloc[0]) if "last_update" in grp.columns else None
         age = _age_seconds(obs) if obs else freshness.data_age_seconds
         status = _status_from_age(age, historical=False)
         matched = match_station_name(str(station_name), crosswalk)
-        station_id = matched.get("station_id") or str(station_name)
+        # Refuse unmatched names so a wrong station cannot satisfy DEL_* queries.
+        station_id = matched.get("station_id")
+        if not station_id:
+            continue
         item_fresh = freshness.model_copy(
             update={
+                "source": "CPCB",
                 "observation_time": obs or freshness.observation_time,
                 "data_age_seconds": round(age, 1) if age is not None else freshness.data_age_seconds,
                 "status": status,
+                "note": (
+                    f"{freshness.note or ''} Matched {station_name} → {station_id} "
+                    f"({matched.get('match_status')})."
+                ).strip(),
             }
         )
         grouped.append(
@@ -196,13 +261,13 @@ def _cpcb_to_current(
                 station=str(station_id),
                 station_name=str(station_name),
                 timestamp=obs,
-                aqi=result.aqi,
-                aqi_category=result.category,
-                dominant_pollutant=result.dominant_pollutant,
+                aqi=aqi_val,
+                aqi_category=aqi_cat,
+                dominant_pollutant=dominant,
                 pollutants=conc,
                 weather={},
-                source="data.gov.in CPCB realtime",
-                note=result.notes,
+                source="CPCB",
+                note=note,
                 freshness=item_fresh,
                 current_status=status,  # type: ignore[arg-type]
                 current_age_minutes=round(age / 60.0, 1) if age is not None else None,
@@ -230,7 +295,13 @@ def _secondary_live_aqi(station: str) -> CurrentAQI | None:
     age = _age_seconds(obs)
     status = _status_from_age(age, historical=False)
     # Secondary sources are never labeled as CPCB.
-    source = str(tip.get("source") or "secondary live pollutants → India NAQI")
+    raw_source = str(tip.get("source") or "")
+    if "open-meteo" in raw_source.lower() or "cams" in raw_source.lower():
+        source = "Open-Meteo CAMS → India NAQI"
+    elif "openweather" in raw_source.lower():
+        source = "OpenWeather → India NAQI"
+    else:
+        source = raw_source or "secondary live pollutants → India NAQI"
     freshness = _freshness(
         source=source,
         retrieved_at=tip_meta.get("retrieved_at"),
@@ -264,13 +335,37 @@ def current(
     location: str | None = None,
     station: str | None = None,
 ) -> list[CurrentAQI]:
+    """Current AQI priority: CPCB fresh → Open-Meteo/OpenWeather → CPCB stale → archive.
+
+    Never fabricates values. Stale CPCB never blocks a fresh Open-Meteo tip.
+    """
     filters = load_locations().get("live_city_filters", {})
-    city_names = [filters.get(location, location)] if location else None
-    live, live_meta = fetch_cpcb_realtime(city_names, return_meta=True)
-    if not live.empty:
-        city = filters.get(location, location) if location else None
+    # Scope CPCB city filter tightly — never fan out to all NCR cities per station card.
+    city_names: list[str] | None
+    if station:
+        meta = station_index().get(str(station)) or {}
+        loc_id = meta.get("location_id")
+        city = filters.get(loc_id) if loc_id else None
+        city_names = [str(city)] if city else (list(filters.values())[:1] or None)
+    elif location:
+        city_names = [filters.get(location, location)]
+    else:
+        city_names = None
+    cpcb_items: list[CurrentAQI] = []
+    try:
+        live, live_meta = fetch_cpcb_realtime(city_names, return_meta=True)
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("CPCB realtime fetch raised; falling back. %s", exc)
+        live, live_meta = pd.DataFrame(), {"status": "unavailable", "note": str(exc)}
+    if live is not None and not getattr(live, "empty", True):
+        city = None
+        if station:
+            meta = station_index().get(str(station)) or {}
+            city = filters.get(meta.get("location_id"))
+        elif location:
+            city = filters.get(location, location)
         freshness = _freshness(
-            source=live_meta.get("source", "data.gov.in CPCB realtime"),
+            source="CPCB",
             retrieved_at=live_meta.get("retrieved_at"),
             observation_time=live_meta.get("observation_time"),
             ttl_seconds=live_meta.get("ttl_seconds"),
@@ -278,18 +373,23 @@ def current(
             validation_status=live_meta.get("validation_status"),
             note=live_meta.get("note"),
         )
-        items = _cpcb_to_current(live, city, freshness)
+        cpcb_items = _cpcb_to_current(live, city, freshness)
         if station:
             sid = str(station)
-            items = [i for i in items if i.station == sid or i.station_name == sid]
-        if items:
-            return items
+            cpcb_items = [i for i in cpcb_items if i.station == sid]
+        fresh_cpcb = [i for i in cpcb_items if i.current_status == "fresh" and i.aqi is not None]
+        if fresh_cpcb:
+            return fresh_cpcb
 
-    # Secondary live pollutants (Open-Meteo AQ / OpenWeather) when CPCB unavailable.
+    # Secondary live pollutants (Open-Meteo AQ / OpenWeather) when CPCB missing/stale/invalid.
     if station:
         secondary = _secondary_live_aqi(str(station))
         if secondary is not None and secondary.aqi is not None:
             return [secondary]
+
+    # Stale CPCB still beats January archive when secondary is unavailable.
+    if cpcb_items:
+        return cpcb_items
 
     # Historical fallback — NEVER presented as live/fresh wall-clock current.
     hourly = _hourly()
@@ -350,13 +450,15 @@ def current(
 
 def _is_live_tip_source(source: str | None) -> bool:
     s = str(source or "").lower()
-    if not s or "not live" in s or "historical" in s:
+    if not s or "not live" in s or "historical" in s or "processed historical" in s:
         return False
     return (
-        "cpcb" in s
+        s == "cpcb"
+        or "cpcb" in s
         or "data.gov" in s
-        or "open-meteo air-quality" in s
-        or "openweather air pollution" in s
+        or "open-meteo" in s
+        or "cams" in s
+        or "openweather" in s
     )
 
 

@@ -363,7 +363,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const delayed = Boolean(view?.dataDelayed);
   const stationTitle = (selectedStation?.name || view?.stationName || stationId || '').toUpperCase();
   const statusChip = view
-    ? `${view.statusLabel} · ${view.productionModel || 'LightGBM'}`
+    ? view.statusLabel
     : apiOk === false
       ? 'API offline'
       : apiOk

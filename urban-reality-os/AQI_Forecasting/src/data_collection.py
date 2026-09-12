@@ -881,10 +881,18 @@ def fetch_cpcb_realtime(
 
     if use_cache:
         entry, status = store.get_with_status(namespace, cache_key, allow_stale=False)
-        if entry is not None and status == "fresh" and entry.payload:
-            frame = pd.DataFrame(entry.payload)
-            info = entry.freshness(note="Served from SQLite cache (fresh).")
-            return (frame, info) if return_meta else frame
+        if entry is not None and status == "fresh":
+            if entry.payload:
+                frame = pd.DataFrame(entry.payload)
+                info = entry.freshness(note="Served from SQLite cache (fresh).")
+                return (frame, info) if return_meta else frame
+            # Fresh negative cache: skip hammering data.gov.in after recent failure.
+            if str(entry.validation_status or "").startswith("upstream"):
+                info = entry.freshness(
+                    note="Recent CPCB upstream failure cached briefly; using Open-Meteo/secondary fallback."
+                )
+                info["status"] = "unavailable"
+                return (pd.DataFrame(), info) if return_meta else pd.DataFrame()
 
     records: list[dict[str, Any]] = []
     last_error: str | None = None
@@ -892,49 +900,56 @@ def fetch_cpcb_realtime(
         for city in city_names:
             LOGGER.info("Fetching CPCB live AQI for city=%s", city)
             ok = False
-            for attempt in range(2):
-                try:
-                    response = requests.get(
-                        CPCB_API,
-                        params={
-                            "api-key": api_key,
-                            "format": "json",
-                            "limit": 1000,
-                            "filters[city]": city,
-                        },
-                        timeout=120,
+            # Single attempt: data.gov.in is often slow/502; don't block Open-Meteo fallback.
+            try:
+                response = requests.get(
+                    CPCB_API,
+                    params={
+                        "api-key": api_key,
+                        "format": "json",
+                        "limit": 1000,
+                        "filters[city]": city,
+                    },
+                    timeout=(8, 25),
+                )
+                if response.status_code >= 400:
+                    last_error = f"HTTP {response.status_code}"
+                    LOGGER.error(
+                        "CPCB HTTP %s for %s (body_len=%s)",
+                        response.status_code,
+                        city,
+                        len(response.text or ""),
                     )
-                    if response.status_code >= 400:
-                        last_error = f"HTTP {response.status_code}"
-                        LOGGER.error(
-                            "CPCB HTTP %s for %s (body_len=%s)",
-                            response.status_code,
-                            city,
-                            len(response.text or ""),
-                        )
+                    # Fail fast across remaining cities — upstream is unhealthy.
+                    if response.status_code in (401, 403, 429, 500, 502, 503, 504):
                         break
-                    try:
-                        payload = response.json()
-                    except ValueError as exc:
-                        last_error = f"non-JSON: {exc}"
-                        LOGGER.error("CPCB non-JSON for %s: %s", city, exc)
-                        break
-                    for row in payload.get("records", []):
-                        records.append(row)
-                    ok = True
+                    continue
+                try:
+                    payload = response.json()
+                except ValueError as exc:
+                    last_error = f"non-JSON: {exc}"
+                    LOGGER.error("CPCB non-JSON for %s: %s", city, exc)
                     break
-                except requests.Timeout as exc:
-                    last_error = f"timeout: {exc}"
-                    LOGGER.error("CPCB timeout for %s (attempt %s): %s", city, attempt + 1, exc)
-                except requests.RequestException as exc:
-                    last_error = f"request: {exc}"
-                    LOGGER.error("CPCB request failed for %s: %s", city, exc)
-                    break
+                for row in payload.get("records", []):
+                    records.append(row)
+                ok = True
+            except requests.Timeout:
+                last_error = "timeout"
+                LOGGER.error("CPCB timeout for %s — aborting remaining cities", city)
+                break
+            except requests.RequestException as exc:
+                last_error = f"request: {_redact_secrets(str(exc))}"
+                LOGGER.error(
+                    "CPCB request failed for %s: %s",
+                    city,
+                    _redact_secrets(str(exc)),
+                )
+                break
             if ok:
                 time.sleep(0.2)
     except Exception as exc:  # noqa: BLE001
-        last_error = str(exc)
-        LOGGER.error("CPCB fetch aborted: %s", exc)
+        last_error = _redact_secrets(str(exc))
+        LOGGER.error("CPCB fetch aborted: %s", last_error)
         records = []
 
     if not records:
@@ -950,6 +965,17 @@ def fetch_cpcb_realtime(
                 frame = pd.DataFrame(entry.payload)
                 info = entry.freshness(note="Live CPCB empty/failed; served stale cache.")
                 return (frame, info) if return_meta else frame
+            # Brief negative cache so station switching doesn't re-timeout on every click.
+            store.set(
+                namespace,
+                cache_key,
+                source="data.gov.in CPCB realtime",
+                payload=[],
+                request_params={"cities": city_names, "last_error": last_error},
+                ttl_seconds=min(180, int(ttl or 900)),
+                validation_status="upstream_unreachable_or_empty",
+                coverage="rows=0",
+            )
         return (pd.DataFrame(), empty_meta) if return_meta else pd.DataFrame()
 
     frame = pd.DataFrame(records)
