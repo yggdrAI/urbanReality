@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AQI_FORECAST_KEY_HORIZONS,
   DEFAULT_AQI_STATION_ID,
+  categoryColorFromAqi,
   fetchAqiForecastHealth,
   fetchAqiStations,
   fetchStationForecastView,
@@ -23,13 +24,160 @@ function formatTs(value) {
   return String(value).replace('T', ' ').slice(0, 19);
 }
 
-function horizonLabel(h) {
-  return `+${h}h`;
+function formatClock(value) {
+  if (!value) return null;
+  const s = String(value);
+  const m = s.match(/T(\d{2}:\d{2})/);
+  return m ? `${m[1]} IST` : formatTs(value);
+}
+
+function sectionTitle(text) {
+  return {
+    fontSize: 10,
+    color: '#94a3b8',
+    letterSpacing: 0.4,
+    marginBottom: 6,
+    marginTop: 10,
+    fontWeight: 600,
+  };
+}
+
+/** SVG 72h forecast with optional conformal band + hover tip. */
+function ForecastChart({ series, currentAqi, height = 120 }) {
+  const [hover, setHover] = useState(null);
+  const width = 312;
+  const pad = { top: 10, right: 8, bottom: 22, left: 28 };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+
+  const points = useMemo(() => {
+    const rows = (series || [])
+      .map((r) => ({
+        h: Number(r.forecast_hour),
+        y: safeAqiNumber(r.predicted_aqi),
+        lo: safeAqiNumber(r.lower_bound),
+        hi: safeAqiNumber(r.upper_bound),
+        ts: r.timestamp,
+        cat: r.aqi_category,
+      }))
+      .filter((r) => Number.isFinite(r.h) && r.y != null)
+      .sort((a, b) => a.h - b.h);
+    return rows;
+  }, [series]);
+
+  const { yMin, yMax, pathLine, pathBand, xAt, yAt } = useMemo(() => {
+    if (!points.length) {
+      return { yMin: 0, yMax: 500, pathLine: '', pathBand: '', xAt: () => 0, yAt: () => 0 };
+    }
+    const vals = points.flatMap((p) => [p.y, p.lo, p.hi].filter((v) => v != null));
+    if (currentAqi != null) vals.push(currentAqi);
+    let lo = Math.min(...vals, 0);
+    let hi = Math.max(...vals, 50);
+    const span = Math.max(hi - lo, 40);
+    lo = Math.max(0, lo - span * 0.08);
+    hi = Math.min(500, hi + span * 0.08);
+    const xAtLocal = (h) => pad.left + ((h - 1) / 71) * innerW;
+    const yAtLocal = (v) => pad.top + (1 - (v - lo) / (hi - lo)) * innerH;
+    const line = points
+      .map((p, i) => `${i === 0 ? 'M' : 'L'}${xAtLocal(p.h).toFixed(1)},${yAtLocal(p.y).toFixed(1)}`)
+      .join(' ');
+    const withBand = points.filter((p) => p.lo != null && p.hi != null);
+    let band = '';
+    if (withBand.length >= 2) {
+      const up = withBand.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAtLocal(p.h).toFixed(1)},${yAtLocal(p.hi).toFixed(1)}`);
+      const down = [...withBand]
+        .reverse()
+        .map((p) => `L${xAtLocal(p.h).toFixed(1)},${yAtLocal(p.lo).toFixed(1)}`);
+      band = `${up.join(' ')} ${down.join(' ')} Z`;
+    }
+    return { yMin: lo, yMax: hi, pathLine: line, pathBand: band, xAt: xAtLocal, yAt: yAtLocal };
+  }, [points, currentAqi, innerH, innerW]);
+
+  const ticks = [1, 6, 12, 24, 48, 72];
+
+  if (!points.length) {
+    return (
+      <div style={{ height, borderRadius: 8, background: 'rgba(15,23,42,0.65)', fontSize: 11, color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        No 72h series
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ position: 'relative' }} data-testid="aqi-72h-chart">
+      <svg
+        width="100%"
+        viewBox={`0 0 ${width} ${height}`}
+        style={{ display: 'block', background: 'rgba(15,23,42,0.65)', borderRadius: 8 }}
+        onMouseLeave={() => setHover(null)}
+      >
+        {[0, 0.5, 1].map((t) => {
+          const v = yMin + (yMax - yMin) * (1 - t);
+          const y = pad.top + t * innerH;
+          return (
+            <g key={t}>
+              <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="rgba(148,163,184,0.15)" />
+              <text x={4} y={y + 3} fill="#64748b" fontSize="8">
+                {Math.round(v)}
+              </text>
+            </g>
+          );
+        })}
+        {pathBand ? <path d={pathBand} fill="rgba(56,189,248,0.18)" stroke="none" /> : null}
+        <path d={pathLine} fill="none" stroke="#38bdf8" strokeWidth="1.8" />
+        {ticks.map((h) => (
+          <text key={h} x={xAt(h)} y={height - 6} fill="#64748b" fontSize="8" textAnchor="middle">
+            {h === 1 ? 'NOW+1' : `${h}h`}
+          </text>
+        ))}
+        {/* Invisible hit targets */}
+        {points.map((p) => (
+          <circle
+            key={p.h}
+            cx={xAt(p.h)}
+            cy={yAt(p.y)}
+            r={6}
+            fill="transparent"
+            onMouseEnter={() => setHover(p)}
+          />
+        ))}
+        {hover ? (
+          <circle cx={xAt(hover.h)} cy={yAt(hover.y)} r={3.5} fill="#e2e8f0" stroke="#0ea5e9" strokeWidth="1.5" />
+        ) : null}
+      </svg>
+      {hover ? (
+        <div
+          style={{
+            position: 'absolute',
+            left: 8,
+            top: 8,
+            background: 'rgba(2,6,23,0.92)',
+            border: '1px solid rgba(148,163,184,0.35)',
+            borderRadius: 6,
+            padding: '6px 8px',
+            fontSize: 10,
+            pointerEvents: 'none',
+            maxWidth: 180,
+          }}
+        >
+          <div style={{ color: '#94a3b8' }}>+{hover.h}h · {formatClock(hover.ts) || formatTs(hover.ts)}</div>
+          <div style={{ fontWeight: 700, color: categoryColorFromAqi(hover.y) }}>
+            Predicted {formatAqi(hover.y)} · {hover.cat || '—'}
+          </div>
+          {hover.lo != null && hover.hi != null ? (
+            <div style={{ color: '#64748b' }}>
+              Interval {formatAqi(hover.lo)}–{formatAqi(hover.hi)}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 /**
- * Delhi NCR AQI forecast panel — uses the existing AQI Forecasting API adapter.
- * Does not redesign the map; overlays a compact selection + forecast card.
+ * Delhi NCR AQI forecast panel — decision-support layout for SIH demo.
+ * Consumes only the AQI Forecasting API via adapter (no client-side forecasting).
  */
 const AqiForecastPanel = memo(function AqiForecastPanel() {
   const stationId = useMapStore((s) => s.aqiForecastStationId) || DEFAULT_AQI_STATION_ID;
@@ -72,10 +220,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     requestStationRef.current = id;
     setLoading(true);
     setError(null);
-    // Clear previous station immediately so UI never shows stale AQI/forecast.
     setView(null);
     try {
-      const data = await fetchStationForecastView(id, { signal: controller.signal });
+      const data = await fetchStationForecastView(id, { signal: controller.signal, timeoutMs: 90000 });
       if (controller.signal.aborted) return;
       if (requestStationRef.current !== id) return;
       if (data?.station && String(data.station) !== String(id)) {
@@ -117,7 +264,6 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     loadView(stationId);
   }, [stationId, loadView]);
 
-  // Periodic refresh of current AQI + forecast (matches server CPCB cache TTL scale).
   useEffect(() => {
     if (!stationId) return undefined;
     const id = setInterval(() => {
@@ -126,7 +272,6 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     return () => clearInterval(id);
   }, [stationId, loadView]);
 
-  // Map markers for CPCB stations (click → select station)
   useEffect(() => {
     if (!stations.length) return undefined;
     const map = MapEngine.getMap?.() || null;
@@ -167,7 +312,6 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       const id = f?.properties?.id;
       if (id) setStationId(String(id));
     };
-
     const onEnter = () => {
       map.getCanvas().style.cursor = 'pointer';
     };
@@ -198,7 +342,6 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     };
   }, [stations, setStationId]);
 
-  // Fly to selected station
   useEffect(() => {
     if (!selectedStation) return;
     const map = MapEngine.getMap?.();
@@ -209,15 +352,13 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom?.() || 10, 11), essential: true });
   }, [selectedStation?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const keyForecasts = view?.keyForecasts || {};
+  const decision = view?.decision || null;
   const series = view?.series || [];
   const currentAqi = formatAqi(view?.currentAqi);
   const category = view?.aqiCategory || '—';
-  const currentTs = formatTs(view?.currentTimestamp);
-  const generated = formatTs(view?.forecastGeneratedAt);
-  const originTs = formatTs(view?.forecastOriginTimestamp);
-  const currentLabel = view?.currentLabel || 'Latest available AQI';
+  const aqiColor = categoryColorFromAqi(view?.currentAqi);
   const delayed = Boolean(view?.dataDelayed);
+  const stationTitle = (selectedStation?.name || view?.stationName || stationId || '').toUpperCase();
   const statusChip = view
     ? `${view.statusLabel} · ${view.productionModel || 'LightGBM'}`
     : apiOk === false
@@ -226,10 +367,17 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
         ? 'Connected'
         : 'Connecting…';
 
-  const seriesMax = useMemo(() => {
-    const vals = series.map((r) => safeAqiNumber(r.predicted_aqi)).filter((n) => n != null);
-    return Math.max(...vals, 1);
-  }, [series]);
+  const trendText = useMemo(() => {
+    if (!decision || decision.trendPct == null) return null;
+    const pct = Math.round(Math.abs(decision.trendPct));
+    const h = decision.trendHorizonHours || 6;
+    if (decision.trendDirection === 'up') return `↑ ${pct}% expected in next ${h} hours`;
+    if (decision.trendDirection === 'down') return `↓ ${pct}% expected in next ${h} hours`;
+    return `→ Stable over next ${h} hours`;
+  }, [decision]);
+
+  const driverRows = (view?.forecastDrivers?.rows || []).slice(0, 5);
+  const metricsH1 = view?.modelMetrics?.h1 || null;
 
   return (
     <div
@@ -238,10 +386,12 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
         left: 22,
         top: 96,
         zIndex: 29,
-        width: collapsed ? 220 : 340,
+        width: collapsed ? 220 : 360,
+        maxHeight: 'calc(100vh - 120px)',
+        overflowY: collapsed ? 'visible' : 'auto',
         borderRadius: 12,
         border: '1px solid rgba(148,163,184,0.28)',
-        background: 'rgba(8,15,32,0.92)',
+        background: 'rgba(8,15,32,0.94)',
         backdropFilter: 'blur(10px)',
         color: '#e2e8f0',
         padding: 14,
@@ -252,9 +402,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <div>
           <div style={{ fontSize: 14, fontWeight: 700 }}>NCR AQI Forecast</div>
-          <div style={{ fontSize: 10, color: apiOk === false ? '#f87171' : '#94a3b8' }}>
-            {statusChip}
-          </div>
+          <div style={{ fontSize: 10, color: apiOk === false ? '#f87171' : '#94a3b8' }}>{statusChip}</div>
         </div>
         <button
           type="button"
@@ -312,134 +460,238 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
           {view && !error && (
             <>
-              <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                {selectedStation?.name || view.stationName || stationId}
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.4, color: '#cbd5e1' }}>
+                {stationTitle}
               </div>
+              <div style={{ fontSize: 10, color: '#64748b', marginBottom: 8 }}>AQI FORECAST</div>
 
-              <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4, letterSpacing: 0.3 }}>
-                {view.currentStatus === 'unavailable' || view.currentAqi == null
-                  ? 'CURRENT AQI'
-                  : delayed
-                    ? 'LATEST AVAILABLE AQI'
-                    : 'CURRENT AQI'}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 6 }}>
-                <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
-                  <div style={{ fontSize: 10, color: delayed || view.currentAqi == null ? '#fbbf24' : '#94a3b8' }}>
-                    {view.currentAqi == null ? 'Unavailable' : currentLabel}
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 700 }} data-testid="aqi-current-value">
+              {/* Hero current */}
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginBottom: 6 }}>
+                <div>
+                  <div
+                    data-testid="aqi-current-value"
+                    style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, color: aqiColor }}
+                  >
                     {view.currentAqi == null ? '—' : currentAqi}
                   </div>
-                </div>
-                <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
-                  <div style={{ fontSize: 10, color: '#94a3b8' }}>Category</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, marginTop: 4 }} data-testid="aqi-category">
-                    {view.currentAqi == null ? '—' : category}
+                  <div style={{ fontSize: 10, color: '#64748b', marginTop: 4 }}>
+                    {delayed ? 'LATEST AVAILABLE' : 'CURRENT AQI'}
                   </div>
                 </div>
+                <div style={{ paddingBottom: 4 }}>
+                  <div
+                    data-testid="aqi-category"
+                    style={{ fontSize: 13, fontWeight: 700, color: aqiColor, textTransform: 'uppercase' }}
+                  >
+                    {view.currentAqi == null ? '—' : category}
+                  </div>
+                  {trendText ? (
+                    <div style={{ fontSize: 11, color: '#93c5fd', marginTop: 4 }}>{trendText}</div>
+                  ) : null}
+                  {decision?.uncertainty?.label ? (
+                    <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>
+                      Forecast uncertainty: {decision.uncertainty.label}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
+                      AI forecast · {view.productionModel || 'LightGBM'}
+                    </div>
+                  )}
+                </div>
               </div>
+
               {view.currentAqi == null ? (
                 <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 8 }} data-testid="aqi-unavailable-banner">
-                  CPCB data temporarily unavailable
+                  Current observation unavailable
                 </div>
               ) : (
                 <>
-                  {currentTs && (
-                    <div style={{ fontSize: 10, color: '#64748b', marginBottom: 2 }} data-testid="aqi-current-ts">
-                      Observed: {currentTs}
-                    </div>
-                  )}
-                  {view.currentSource && (
-                    <div style={{ fontSize: 10, color: '#64748b', marginBottom: 2 }} data-testid="aqi-current-source">
-                      Source: {view.currentSource}
+                  {formatTs(view.currentTimestamp) && (
+                    <div style={{ fontSize: 10, color: '#64748b' }} data-testid="aqi-current-ts">
+                      Observed: {formatTs(view.currentTimestamp)}
                     </div>
                   )}
                   {delayed && (
-                    <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 8 }} data-testid="aqi-delayed-banner">
+                    <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 4 }} data-testid="aqi-delayed-banner">
                       Data delayed — not real-time
-                      {view.currentAgeMinutes != null ? ` (~${Math.round(view.currentAgeMinutes)} min old)` : ''}
                     </div>
                   )}
                 </>
               )}
 
-              <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4, marginTop: 4, letterSpacing: 0.3 }}>
-                MODEL FORECAST — LIGHTGBM
-                {view.forecastStatus ? ` · ${view.forecastStatus}` : ''}
-              </div>
-              <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 6 }}>
-                Predicted AQI · +1 / +6 / +12 / +24 h
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 8 }}>
-                {AQI_FORECAST_KEY_HORIZONS.map((h) => {
-                  const row = keyForecasts[`h${h}`];
-                  const pred = formatAqi(row?.predicted_aqi);
-                  return (
-                    <div
-                      key={h}
-                      data-testid={`aqi-h${h}`}
-                      style={{
-                        background: 'rgba(15,23,42,0.7)',
-                        borderRadius: 8,
-                        padding: 8,
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div style={{ fontSize: 10, color: '#94a3b8' }}>{horizonLabel(h)}</div>
-                      <div style={{ fontSize: 16, fontWeight: 700 }}>{pred}</div>
-                      <div style={{ fontSize: 9, color: '#64748b', marginTop: 2 }}>
-                        {row?.aqi_category ? String(row.aqi_category).split(' ')[0] : ''}
-                      </div>
+              {/* Risk alert */}
+              {decision?.alert ? (
+                <div
+                  data-testid="aqi-risk-alert"
+                  style={{
+                    marginTop: 8,
+                    marginBottom: 4,
+                    borderRadius: 8,
+                    border: '1px solid rgba(248,113,113,0.45)',
+                    background: 'rgba(127,29,29,0.28)',
+                    padding: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#fecaca' }}>
+                    ⚠ {decision.alert.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#fee2e2', marginTop: 4 }}>
+                    in approximately {decision.alert.hoursAhead} hours
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 800, color: categoryColorFromAqi(decision.alert.predictedAqi), marginTop: 4 }}>
+                    {formatAqi(decision.alert.predictedAqi)} AQI
+                    {decision.alert.pctChange != null ? (
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#fecaca', marginLeft: 8 }}>
+                        ▲ {Math.round(Math.abs(decision.alert.pctChange))}% from current
+                      </span>
+                    ) : null}
+                  </div>
+                  {decision.alert.timestamp ? (
+                    <div style={{ fontSize: 10, color: '#fca5a5', marginTop: 2 }}>
+                      Around {formatClock(decision.alert.timestamp) || formatTs(decision.alert.timestamp)}
                     </div>
-                  );
-                })}
-              </div>
+                  ) : null}
+                </div>
+              ) : null}
 
-              <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>
-                72-hour LightGBM forecast ({series.length}h)
-              </div>
+              {/* Mini timeline */}
+              <div style={{ ...sectionTitle(), marginTop: 8 }}>NOW → KEY HORIZONS</div>
               <div
-                data-testid="aqi-72h-chart"
                 style={{
-                  height: 56,
-                  borderRadius: 8,
-                  background: 'rgba(15,23,42,0.65)',
-                  padding: '8px 6px 6px',
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  gap: 1,
-                  overflow: 'hidden',
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${1 + AQI_FORECAST_KEY_HORIZONS.length}, 1fr)`,
+                  gap: 4,
+                  marginBottom: 4,
                 }}
               >
-                {series.map((row) => {
-                  const val = safeAqiNumber(row.predicted_aqi) ?? 0;
-                  const barH = Math.max(2, Math.round((val / seriesMax) * 40));
-                  return (
+                {(decision?.timeline || []).map((node) => (
+                  <div
+                    key={node.label}
+                    data-testid={node.label === 'NOW' ? 'aqi-timeline-now' : `aqi-h${node.label.replace('+', '').replace('h', '')}`}
+                    style={{ textAlign: 'center' }}
+                  >
+                    <div style={{ fontSize: 9, color: '#64748b' }}>{node.label}</div>
                     <div
-                      key={`h-${row.forecast_hour}-${row.timestamp}`}
-                      title={`+${row.forecast_hour}h @ ${formatTs(row.timestamp)}: ${formatAqi(val)}`}
                       style={{
-                        flex: 1,
-                        minWidth: 2,
-                        height: barH,
-                        background: 'linear-gradient(180deg,#38bdf8 0%,#0ea5e9 100%)',
-                        borderRadius: 1,
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: categoryColorFromAqi(node.aqi),
                       }}
-                    />
-                  );
-                })}
+                    >
+                      {formatAqi(node.aqi)}
+                      {node.warn ? ' ⚠' : ''}
+                    </div>
+                  </div>
+                ))}
               </div>
-              {originTs && (
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 8 }} data-testid="aqi-forecast-origin">
-                  Forecast origin: {originTs}
+
+              {/* 72h chart */}
+              <div style={sectionTitle()}>72-HOUR AQI FORECAST</div>
+              <ForecastChart series={series} currentAqi={safeAqiNumber(view.currentAqi)} />
+              {decision?.peak ? (
+                <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 6 }}>
+                  Peak: <span style={{ color: categoryColorFromAqi(decision.peak.aqi), fontWeight: 700 }}>{formatAqi(decision.peak.aqi)} AQI</span>
+                  {' · '}
+                  +{decision.peak.hour}h
+                  {decision.peak.timestamp ? ` · ${formatClock(decision.peak.timestamp) || formatTs(decision.peak.timestamp)}` : ''}
+                </div>
+              ) : null}
+              {formatTs(view.forecastOriginTimestamp) && (
+                <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }} data-testid="aqi-forecast-origin">
+                  Forecast origin: {formatTs(view.forecastOriginTimestamp)}
                 </div>
               )}
-              {generated && (
-                <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }}>
-                  Forecast generated: {generated}
-                </div>
+
+              {/* Why */}
+              {driverRows.length > 0 && (
+                <>
+                  <div style={sectionTitle()}>WHY THIS FORECAST?</div>
+                  <div style={{ fontSize: 9, color: '#64748b', marginBottom: 6 }}>
+                    Global LightGBM feature-group importance (training) — associations, not causes.
+                  </div>
+                  {driverRows.map((row) => (
+                    <div key={row.name} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 36px', gap: 6, alignItems: 'center', marginBottom: 4 }}>
+                      <div style={{ fontSize: 10, color: '#cbd5e1', textTransform: 'capitalize' }}>
+                        {String(row.name).replace(/_/g, ' ')}
+                      </div>
+                      <div style={{ height: 6, borderRadius: 3, background: 'rgba(51,65,85,0.8)', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${Math.min(100, Math.max(2, row.pct))}%`,
+                            height: '100%',
+                            background: 'linear-gradient(90deg,#38bdf8,#818cf8)',
+                          }}
+                        />
+                      </div>
+                      <div style={{ fontSize: 10, color: '#94a3b8', textAlign: 'right' }}>{row.pct.toFixed(0)}%</div>
+                    </div>
+                  ))}
+                </>
               )}
+
+              {/* Model performance — real held-out metrics only */}
+              {metricsH1 && (
+                <>
+                  <div style={sectionTitle()}>MODEL PERFORMANCE (held-out test)</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                    <div style={{ background: 'rgba(15,23,42,0.65)', borderRadius: 6, padding: 8 }}>
+                      <div style={{ fontSize: 9, color: '#64748b' }}>MAE · h1</div>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{metricsH1.mae?.toFixed(1)}</div>
+                    </div>
+                    <div style={{ background: 'rgba(15,23,42,0.65)', borderRadius: 6, padding: 8 }}>
+                      <div style={{ fontSize: 9, color: '#64748b' }}>RMSE · h1</div>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{metricsH1.rmse?.toFixed(1)}</div>
+                    </div>
+                    <div style={{ background: 'rgba(15,23,42,0.65)', borderRadius: 6, padding: 8 }}>
+                      <div style={{ fontSize: 9, color: '#64748b' }}>R² · h1</div>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{metricsH1.r2?.toFixed(2)}</div>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>
+                    Chronological test split — not a live accuracy claim.
+                  </div>
+                </>
+              )}
+
+              {/* Actions */}
+              {decision?.recommendations?.length > 0 && (
+                <>
+                  <div style={sectionTitle()}>RECOMMENDED ACTION</div>
+                  {decision.recommendations.map((rec) => (
+                    <div key={`${rec.audience}-${rec.text}`} style={{ fontSize: 11, marginBottom: 4, color: '#cbd5e1' }}>
+                      <span style={{ color: '#94a3b8', fontWeight: 600 }}>{rec.audience}</span>
+                      {' — '}
+                      {rec.text}
+                    </div>
+                  ))}
+                </>
+              )}
+
+              {/* Data & model provenance */}
+              <div style={sectionTitle()}>DATA & MODEL</div>
+              <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.45 }} data-testid="aqi-current-source">
+                <div>
+                  <strong style={{ color: '#cbd5e1' }}>Observed</strong>
+                  {': '}
+                  {view.currentSource || 'unavailable'}
+                </div>
+                <div>
+                  <strong style={{ color: '#cbd5e1' }}>Weather</strong>
+                  {': Open-Meteo (ERA5-based forecast)'}
+                </div>
+                <div>
+                  <strong style={{ color: '#cbd5e1' }}>Forecast</strong>
+                  {`: ${view.productionModel || 'LightGBM'}`}
+                  {view.forecastStatus ? ` · ${view.forecastStatus}` : ''}
+                </div>
+                {formatTs(view.forecastGeneratedAt) ? (
+                  <div>
+                    <strong style={{ color: '#cbd5e1' }}>Generated</strong>
+                    {`: ${formatTs(view.forecastGeneratedAt)}`}
+                  </div>
+                ) : null}
+                <div style={{ color: '#fbbf24', marginTop: 4 }}>⚠ Forecast is model-generated</div>
+              </div>
             </>
           )}
 

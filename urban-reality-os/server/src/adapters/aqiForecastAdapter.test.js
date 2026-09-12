@@ -102,6 +102,34 @@ test('hoursBetween aligns current→h1 by 1 hour', () => {
   assert.equal(delta, 1);
 });
 
+test('buildDecisionSupport creates alert and recommendations from rise', async () => {
+  const { buildDecisionSupport } = await import('./aqiForecastAdapter.js');
+  const series = Array.from({ length: 72 }, (_, i) => ({
+    forecast_hour: i + 1,
+    predicted_aqi: 170 + (i >= 12 ? 100 : 20),
+    lower_bound: 150 + i,
+    upper_bound: 220 + i,
+    timestamp: `2026-09-12T${String((11 + i) % 24).padStart(2, '0')}:00:00+05:30`,
+    aqi_category: i >= 12 ? 'Poor' : 'Moderately Polluted',
+  }));
+  const decision = buildDecisionSupport({
+    currentAqi: 169,
+    aqiCategory: 'Moderately Polluted',
+    keyForecasts: {
+      h1: { predicted_aqi: 190, timestamp: series[0].timestamp },
+      h6: { predicted_aqi: 184, timestamp: series[5].timestamp },
+      h12: { predicted_aqi: 262, timestamp: series[11].timestamp, aqi_category: 'Poor' },
+      h24: { predicted_aqi: 262, timestamp: series[23].timestamp, aqi_category: 'Poor' },
+    },
+    series,
+  });
+  assert.ok(decision.alert);
+  assert.equal(decision.alert.hoursAhead, 12);
+  assert.ok(decision.uncertainty?.meanHalfWidth > 0);
+  assert.ok(decision.recommendations.length >= 2);
+  assert.match(decision.uncertainty.label, /conformal/i);
+});
+
 test('isObservationLive rejects historical source', () => {
   assert.equal(
     isObservationLive({

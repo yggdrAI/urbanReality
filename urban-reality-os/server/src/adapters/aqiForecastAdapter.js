@@ -13,6 +13,36 @@ export const AQI_FORECAST_KEY_HORIZONS = [1, 6, 12, 24];
 export const DEFAULT_AQI_STATION_ID = 'DEL_AV';
 /** Hours after which "Live" is dishonest; show "Latest AQI" instead. */
 export const LIVE_AQI_MAX_AGE_HOURS = 6;
+/** Configured conformal coverage from AQI_Forecasting/config (not a fabricated accuracy %). */
+export const CONFORMAL_COVERAGE = 0.9;
+
+/** India NAQI category colors (CPCB) — use on value/category text only. */
+export const AQI_CATEGORY_COLORS = [
+  { max: 50, name: 'Good', color: '#22c55e' },
+  { max: 100, name: 'Satisfactory', color: '#eab308' },
+  { max: 200, name: 'Moderately Polluted', color: '#f97316' },
+  { max: 300, name: 'Poor', color: '#ef4444' },
+  { max: 400, name: 'Very Poor', color: '#a855f7' },
+  { max: 500, name: 'Severe', color: '#7f1d1d' },
+];
+
+export function categoryColorFromAqi(aqi) {
+  const n = safeAqiNumber(aqi);
+  if (n == null) return '#94a3b8';
+  for (const row of AQI_CATEGORY_COLORS) {
+    if (n <= row.max) return row.color;
+  }
+  return '#7f1d1d';
+}
+
+export function categoryNameFromAqi(aqi) {
+  const n = safeAqiNumber(aqi);
+  if (n == null) return null;
+  for (const row of AQI_CATEGORY_COLORS) {
+    if (n <= row.max) return row.name;
+  }
+  return 'Severe';
+}
 
 function baseUrl(opts = {}) {
   return (opts.baseUrl || DEFAULT_BASE).replace(/\/$/, '');
@@ -395,6 +425,210 @@ export function buildStationForecastView(card, seriesPayload) {
     forecastStatus: card.forecast_status ?? null,
     forecastNote: card.forecast_note ?? null,
     productionModel: card.production_model || null,
+    decision: buildDecisionSupport({
+      currentAqi: safeAqiNumber(card.current_aqi),
+      aqiCategory: card.aqi_category ?? null,
+      keyForecasts,
+      series: seriesOut,
+      productionModel: card.production_model || 'lightgbm',
+    }),
+  };
+}
+
+/**
+ * Derive demo-facing decision fields from forecast series (no invented metrics).
+ */
+export function buildDecisionSupport({
+  currentAqi,
+  aqiCategory,
+  keyForecasts = {},
+  series = [],
+  productionModel = 'lightgbm',
+}) {
+  const current = safeAqiNumber(currentAqi);
+  const h6 = safeAqiNumber(keyForecasts?.h6?.predicted_aqi);
+  const h12 = safeAqiNumber(keyForecasts?.h12?.predicted_aqi);
+  const h24 = safeAqiNumber(keyForecasts?.h24?.predicted_aqi);
+
+  let peak = null;
+  for (const row of series) {
+    const aqi = safeAqiNumber(row.predicted_aqi);
+    if (aqi == null) continue;
+    if (!peak || aqi > peak.aqi) {
+      peak = {
+        aqi,
+        hour: Number(row.forecast_hour),
+        timestamp: row.timestamp ?? null,
+        category: row.aqi_category || categoryNameFromAqi(aqi),
+        lower: safeAqiNumber(row.lower_bound),
+        upper: safeAqiNumber(row.upper_bound),
+      };
+    }
+  }
+
+  const trendTarget = h6 ?? h12 ?? h24;
+  let trendPct = null;
+  let trendDirection = 'flat';
+  if (current != null && current > 0 && trendTarget != null) {
+    trendPct = ((trendTarget - current) / current) * 100;
+    if (trendPct > 3) trendDirection = 'up';
+    else if (trendPct < -3) trendDirection = 'down';
+  }
+
+  // Crossing into Poor (201+) or worse relative to current category.
+  let alert = null;
+  const alertCandidates = [
+    { h: 6, row: keyForecasts?.h6 },
+    { h: 12, row: keyForecasts?.h12 },
+    { h: 24, row: keyForecasts?.h24 },
+  ];
+  for (const { h, row } of alertCandidates) {
+    const pred = safeAqiNumber(row?.predicted_aqi);
+    if (pred == null) continue;
+    const crossesPoor = pred >= 201 && (current == null || current < 201);
+    const sharpRise = current != null && pred - current >= 40;
+    if (crossesPoor || sharpRise) {
+      const pct = current != null && current > 0 ? ((pred - current) / current) * 100 : null;
+      alert = {
+        level: pred >= 301 ? 'very_poor' : 'poor',
+        title: pred >= 301 ? 'VERY POOR AIR QUALITY EXPECTED' : 'POOR AIR QUALITY EXPECTED',
+        hoursAhead: h,
+        predictedAqi: pred,
+        category: row?.aqi_category || categoryNameFromAqi(pred),
+        timestamp: row?.timestamp ?? null,
+        pctChange: pct,
+      };
+      break;
+    }
+  }
+  if (!alert && peak && current != null && peak.aqi - current >= 50) {
+    alert = {
+      level: peak.aqi >= 301 ? 'very_poor' : peak.aqi >= 201 ? 'poor' : 'rise',
+      title: peak.aqi >= 201 ? 'AIR QUALITY DETERIORATION EXPECTED' : 'AQI RISE EXPECTED',
+      hoursAhead: peak.hour,
+      predictedAqi: peak.aqi,
+      category: peak.category,
+      timestamp: peak.timestamp,
+      pctChange: current > 0 ? ((peak.aqi - current) / current) * 100 : null,
+    };
+  }
+
+  // Conformal half-width from available bounds (honest uncertainty, not a fake %).
+  const bandRows = series.filter(
+    (r) => safeAqiNumber(r.lower_bound) != null && safeAqiNumber(r.upper_bound) != null,
+  );
+  let uncertainty = null;
+  if (bandRows.length) {
+    const widths = bandRows.map(
+      (r) => (safeAqiNumber(r.upper_bound) - safeAqiNumber(r.lower_bound)) / 2,
+    );
+    const meanHalf = widths.reduce((a, b) => a + b, 0) / widths.length;
+    uncertainty = {
+      meanHalfWidth: meanHalf,
+      coverage: CONFORMAL_COVERAGE,
+      label: `±${Math.round(meanHalf)} AQI (${Math.round(CONFORMAL_COVERAGE * 100)}% conformal interval)`,
+    };
+  }
+
+  const focusAqi = peak?.aqi ?? h12 ?? h6 ?? current;
+  const recommendations = buildRecommendations(focusAqi, aqiCategory || categoryNameFromAqi(current));
+
+  const timeline = [
+    { label: 'NOW', aqi: current, warn: current != null && current >= 201 },
+    ...AQI_FORECAST_KEY_HORIZONS.map((h) => {
+      const row = keyForecasts[`h${h}`];
+      const aqi = safeAqiNumber(row?.predicted_aqi);
+      return {
+        label: `+${h}h`,
+        aqi,
+        warn: aqi != null && aqi >= 201,
+        timestamp: row?.timestamp ?? null,
+      };
+    }),
+  ];
+
+  return {
+    trendPct,
+    trendDirection,
+    trendHorizonHours: h6 != null ? 6 : h12 != null ? 12 : 24,
+    peak,
+    alert,
+    uncertainty,
+    recommendations,
+    timeline,
+    productionModel,
+  };
+}
+
+export function buildRecommendations(aqi, categoryHint) {
+  const n = safeAqiNumber(aqi);
+  const cat = categoryHint || categoryNameFromAqi(n) || 'Unknown';
+  const out = [];
+  if (n == null) {
+    return [{ audience: 'General', text: 'Forecast unavailable — check again when observations refresh.' }];
+  }
+  if (n <= 100) {
+    out.push({ audience: 'General', text: 'Air quality is acceptable for most outdoor activities.' });
+  } else if (n <= 200) {
+    out.push({ audience: 'Sensitive groups', text: 'Limit prolonged outdoor exertion if you have respiratory conditions.' });
+    out.push({ audience: 'General', text: 'Prefer shorter outdoor exposure during the predicted peak window.' });
+  } else if (n <= 300) {
+    out.push({ audience: 'Sensitive groups', text: 'Avoid prolonged outdoor activity during the predicted peak.' });
+    out.push({ audience: 'Commuters', text: 'Consider reducing outdoor wait times around the forecast peak hour.' });
+    out.push({ audience: 'Schools', text: 'Monitor outdoor activities if AQI remains above 200.' });
+  } else {
+    out.push({ audience: 'Everyone', text: 'Minimize outdoor exposure during the predicted severe/poor window.' });
+    out.push({ audience: 'Sensitive groups', text: 'Stay indoors with reduced outdoor activity if possible.' });
+    out.push({ audience: 'Institutions', text: 'Consider postponing outdoor events near the peak forecast hour.' });
+  }
+  out.push({
+    audience: 'Note',
+    text: `Guidance is category-based (${cat}) — not personalized medical advice.`,
+  });
+  return out;
+}
+
+/** Optional: held-out LightGBM metrics from API (never invent). */
+export async function fetchAqiModelMetrics(opts = {}) {
+  const url = `${baseUrl(opts)}/api/v1/metrics`;
+  const rows = await fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 8000 });
+  if (!Array.isArray(rows)) return null;
+  const light = rows.filter(
+    (r) => String(r.model || '').toLowerCase() === 'lightgbm' && String(r.split || '') === 'test',
+  );
+  if (!light.length) return null;
+  const byH = {};
+  for (const r of light) {
+    const h = Number(r.horizon);
+    if (!Number.isFinite(h)) continue;
+    byH[h] = {
+      horizon: h,
+      mae: safeAqiNumber(r.mae),
+      rmse: safeAqiNumber(r.rmse),
+      r2: safeAqiNumber(r.r2),
+    };
+  }
+  return {
+    byHorizon: byH,
+    h1: byH[1] || null,
+    note: 'Held-out chronological test split — not live accuracy.',
+  };
+}
+
+/** Optional: global group importance from training explainability artifact. */
+export async function fetchAqiGroupImportance(opts = {}) {
+  const url = `${baseUrl(opts)}/api/v1/explainability/groups`;
+  const data = await fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 8000 });
+  const pct = data?.group_importance_pct;
+  if (!pct || typeof pct !== 'object') return null;
+  const rows = Object.entries(pct)
+    .map(([name, value]) => ({ name, pct: Number(value) }))
+    .filter((r) => Number.isFinite(r.pct) && r.pct > 0)
+    .sort((a, b) => b.pct - a.pct);
+  return {
+    rows,
+    languageRequired: data.language_required || null,
+    note: 'Global feature-group importance from training — associations, not causal proof.',
   };
 }
 
@@ -414,5 +648,19 @@ export async function fetchStationForecastView(stationId, opts = {}) {
   if (seriesPayload?.station && String(seriesPayload.station) !== String(stationId)) {
     throw new Error(`Forecast station mismatch: requested ${stationId}, got ${seriesPayload.station}`);
   }
-  return buildStationForecastView(card, seriesPayload);
+  const view = buildStationForecastView(card, seriesPayload);
+
+  // Soft-fail enrichment: never block the forecast panel on metrics/explainability.
+  try {
+    const [metrics, drivers] = await Promise.all([
+      fetchAqiModelMetrics(opts).catch(() => null),
+      fetchAqiGroupImportance(opts).catch(() => null),
+    ]);
+    view.modelMetrics = metrics;
+    view.forecastDrivers = drivers;
+  } catch {
+    view.modelMetrics = null;
+    view.forecastDrivers = null;
+  }
+  return view;
 }
