@@ -6,11 +6,73 @@
 // ✅ Notification system (replaces alert())
 // ✅ useAnalysisState groups 4 fields into 1 subscription
 // ================================================
-import { useState, useCallback, useRef, useEffect, memo, lazy, Suspense } from 'react';
+import { useState, useCallback, useRef, useEffect, memo, lazy, Suspense, Component } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import 'maplibre-gl/dist/maplibre-gl.css';
+
+/** Prevent AQI panel render crashes from blanking the entire map OS. */
+class AqiPanelErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('[AqiPanelErrorBoundary]', error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div
+          style={{
+            position: 'fixed',
+            right: 22,
+            top: 96,
+            zIndex: 40,
+            width: 320,
+            padding: 14,
+            borderRadius: 12,
+            border: '1px solid rgba(248,113,113,0.45)',
+            background: 'rgba(127,29,29,0.92)',
+            color: '#fecaca',
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: 12,
+            boxShadow: '0 14px 32px rgba(0,0,0,0.4)',
+          }}
+        >
+          <div style={{ fontWeight: 700, marginBottom: 6 }}>AQI panel failed to render</div>
+          <div style={{ color: '#fef2f2', marginBottom: 10, wordBreak: 'break-word' }}>
+            {this.state.error?.message || 'Unknown error'}
+          </div>
+          <button
+            type="button"
+            onClick={() => this.setState({ error: null })}
+            style={{
+              border: '1px solid rgba(254,202,202,0.5)',
+              background: 'rgba(255,255,255,0.08)',
+              color: '#fff',
+              borderRadius: 8,
+              padding: '6px 10px',
+              cursor: 'pointer',
+              fontWeight: 700,
+              fontSize: 11,
+            }}
+          >
+            Retry panel
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 // Auth & Toast
 import { ToastContainer } from '../ui/components/ToastContainer';
@@ -439,6 +501,69 @@ export default function MapView() {
         willChange: 'transform',      /* 🔥 Forces GPU compositing layer */
       }} />
 
+      {error && /webgl|hardware acceleration|GPU|sandboxed/i.test(String(error)) && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2000,
+            display: 'grid',
+            placeItems: 'center',
+            padding: 24,
+            background: 'radial-gradient(circle at 30% 20%, rgba(14,165,233,0.12), transparent 40%), #020617',
+            color: '#e2e8f0',
+            fontFamily: 'Segoe UI, system-ui, sans-serif',
+          }}
+        >
+          <div style={{ maxWidth: 520, width: '100%' }}>
+            <div style={{ fontSize: 12, letterSpacing: '0.14em', color: '#38bdf8', fontWeight: 700, marginBottom: 10 }}>
+              URBAN REALITY OS
+            </div>
+            <h1 style={{ margin: 0, fontSize: 28, lineHeight: 1.2 }}>Map could not start</h1>
+            <p style={{ marginTop: 12, color: '#94a3b8', lineHeight: 1.5 }}>
+              {error}
+            </p>
+            <ol style={{ margin: '16px 0', paddingLeft: 18, color: '#cbd5e1', lineHeight: 1.55, fontSize: 14 }}>
+              <li>Open this app in Chrome or Edge (not an embedded / sandboxed preview).</li>
+              <li>Enable <strong>Use hardware acceleration when available</strong> in browser Settings → System.</li>
+              <li>Reload the page.</li>
+            </ol>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                style={{
+                  border: 0,
+                  borderRadius: 8,
+                  padding: '10px 16px',
+                  background: '#38bdf8',
+                  color: '#04111f',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Reload
+              </button>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                style={{
+                  border: '1px solid rgba(148,163,184,0.35)',
+                  borderRadius: 8,
+                  padding: '10px 16px',
+                  background: 'transparent',
+                  color: '#e2e8f0',
+                  cursor: 'pointer',
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <MapSyncOrchestrator mapReady={mapReady} />
 
       {/* Elevation control (adds a small UI to inspect elevation at cursor) */}
@@ -492,8 +617,10 @@ export default function MapView() {
 
       {/* ── OVERLAY ROOT (top layer — tooltips, popups) ── */}
       <OverlayRoot mapStyle={mapStyle} mapRef={mapRef} />
-      <AqiMapWorkspace />
-      <AqiForecastPanel />
+      <AqiUiErrorBoundary>
+        <AqiMapWorkspace />
+        <AqiForecastPanel />
+      </AqiUiErrorBoundary>
 
       {/* ── Save Location Tooltip (minimal, non-invasive) ── */}
       <AnimatePresence>
@@ -994,7 +1121,7 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
         flyThroughActive={flyThroughActive}
       />
       <ContextCard
-        activeLocation={activeLocation}
+        activeLocation={aqiMode ? null : activeLocation}
         locationData={locationData}
         impactData={impactData}
         demographics={demographics}
@@ -1389,6 +1516,75 @@ const PanelRoot = memo(function PanelRoot({
 });
 
 // ══════════════════════════════════════════════════
+/** Isolate AQI chrome so a panel render error cannot blank the whole OS. */
+class AqiUiErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('[AqiUiErrorBoundary]', error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div
+          style={{
+            position: 'fixed',
+            right: 22,
+            top: 96,
+            zIndex: 40,
+            width: 320,
+            padding: 14,
+            borderRadius: 12,
+            border: '1px solid rgba(248,113,113,0.45)',
+            background: 'rgba(127,29,29,0.92)',
+            color: '#fee2e2',
+            fontFamily: 'system-ui, sans-serif',
+            fontSize: 12,
+            boxShadow: '0 14px 32px rgba(0,0,0,0.4)',
+          }}
+        >
+          <div style={{ fontWeight: 800, marginBottom: 6 }}>AQI panel failed to render</div>
+          <div style={{ opacity: 0.9, marginBottom: 10, wordBreak: 'break-word' }}>
+            {this.state.error?.message || 'Unknown error'}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ error: null });
+              try {
+                useMapStore.getState().setAqiMode?.(false);
+              } catch {
+                /* ignore */
+              }
+            }}
+            style={{
+              border: '1px solid rgba(254,202,202,0.5)',
+              background: 'rgba(0,0,0,0.25)',
+              color: '#fff',
+              borderRadius: 8,
+              padding: '8px 10px',
+              cursor: 'pointer',
+              fontWeight: 700,
+              width: '100%',
+            }}
+          >
+            Close AQI UI & recover
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 // OverlayRoot — Top-layer tooltips and popups
 // ✅ FIXED: Direct DOM manipulation eliminates 120fps re-renders
 // ══════════════════════════════════════════════════
@@ -1397,20 +1593,22 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
   const environmentHover = useMapStore(s => s.environmentHover);
   const environmentSelection = useMapStore(s => s.environmentSelection);
   const setEnvironmentSelection = useMapStore(s => s.setEnvironmentSelection);
+  const aqiMode = useMapStore(s => s.aqiMode);
   const tooltipRef = useRef(null);
   const rafRef = useRef(null);
   const pointerRef = useRef({ x: 0, y: 0 });
   const hoverPayload = hoveredFacility || environmentHover;
+  const activeEnvSelection = aqiMode ? null : environmentSelection;
   const predictedEnvValue = (() => {
-    if (!environmentSelection) return 0;
-    const series = environmentSelection.trend || [];
-    if (series.length < 2) return Math.round(Number(environmentSelection.value || 0) * 1.03);
+    if (!activeEnvSelection) return 0;
+    const series = activeEnvSelection.trend || [];
+    if (series.length < 2) return Math.round(Number(activeEnvSelection.value || 0) * 1.03);
     const first = Number(series[0]?.value);
     const last = Number(series[series.length - 1]?.value);
     const slopePerStep = Number.isFinite(first) && Number.isFinite(last)
       ? (last - first) / Math.max(1, series.length - 1)
       : 0;
-    const projected = Number(environmentSelection.value || 0) + slopePerStep * 3;
+    const projected = Number(activeEnvSelection.value || 0) + slopePerStep * 3;
     return Math.max(0, Math.round(projected));
   })();
 
@@ -1442,7 +1640,7 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
     };
   }, [hoveredFacility, environmentHover, hoverPayload]);
 
-  if (!hoverPayload && !environmentSelection) return null;
+  if (!hoverPayload && !activeEnvSelection) return null;
   if (typeof document === 'undefined') return null;
 
   return createPortal(
@@ -1496,7 +1694,7 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
         </div>
       )}
 
-      {environmentSelection && (
+      {activeEnvSelection && (
         <div
           style={{
             position: 'fixed',
@@ -1514,7 +1712,7 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <div style={{ fontSize: 14, fontWeight: 700 }}>{environmentSelection.metric} • {environmentSelection.city}</div>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>{activeEnvSelection.metric} • {activeEnvSelection.city}</div>
             <button
               type="button"
               onClick={() => setEnvironmentSelection(null)}
@@ -1527,7 +1725,7 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 10 }}>
             <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
               <div style={{ fontSize: 10, color: '#94a3b8' }}>Current</div>
-              <div style={{ fontSize: 18, fontWeight: 700 }}>{Math.round(Number(environmentSelection.value || 0))}</div>
+              <div style={{ fontSize: 18, fontWeight: 700 }}>{Math.round(Number(activeEnvSelection.value || 0))}</div>
             </div>
             <div style={{ background: 'rgba(30,41,59,0.55)', borderRadius: 8, padding: 8 }}>
               <div style={{ fontSize: 10, color: '#94a3b8' }}>Prediction</div>
@@ -1535,10 +1733,10 @@ const OverlayRoot = memo(function OverlayRoot({ mapStyle, mapRef }) {
             </div>
           </div>
 
-          <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 8 }}>{environmentSelection.healthImpact}</div>
+          <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 8 }}>{activeEnvSelection.healthImpact}</div>
 
           <div style={{ height: 52, borderRadius: 8, background: 'rgba(15,23,42,0.65)', padding: 8, display: 'flex', alignItems: 'flex-end', gap: 3 }}>
-            {(environmentSelection.trend?.slice(-24) || []).map((point, idx, arr) => {
+            {(activeEnvSelection.trend?.slice(-24) || []).map((point, idx, arr) => {
               const max = Math.max(...arr.map((x) => x.value), 1);
               const h = Math.max(4, Math.round((point.value / max) * 34));
               return <div key={`${point.t}-${idx}`} style={{ width: 8, height: h, background: 'linear-gradient(180deg,#38bdf8 0%,#0ea5e9 100%)', borderRadius: 3 }} />;

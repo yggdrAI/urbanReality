@@ -12,6 +12,7 @@ import SkyAtmosphereRenderer from './SkyAtmosphereRenderer';
 import RealisticBuildingRenderer from '../renderers/RealisticBuildingRenderer';
 import RealisticSkyRenderer from '../renderers/RealisticSkyRenderer';
 import EventBus from '../core/EventBus';
+import { probeWebGL, formatMapInitError } from '../utils/webglSupport';
 
 const log = createLogger('MapEngine');
 
@@ -115,6 +116,14 @@ class MapEngine {
 
     this._destroyed = false;
 
+    const probe = probeWebGL();
+    if (!probe.ok) {
+      const err = new Error(probe.message || 'Failed to initialize WebGL');
+      err.code = 'WEBGL_UNAVAILABLE';
+      err.probe = probe;
+      throw err;
+    }
+
     const quality = options.quality || this._quality || 'medium';
     const qualityPreset = QUALITY_PRESETS[quality] || QUALITY_PRESETS.medium;
     this._quality = quality;
@@ -123,17 +132,29 @@ class MapEngine {
     const startupStyle = options.style || 'ultraLight';
     const initialStyle = STYLE_URLS[startupStyle] || STYLE_URLS.ultraLight || STYLE_URLS.default;
 
-    const map = new maplibregl.Map({
+    // Prefer a context that still works on software GL / weak GPUs.
+    const preferSoftGl = Boolean(probe.software || options.forceSoftGl);
+    const canvasContextAttributes = {
+      antialias: preferSoftGl ? false : Boolean(qualityPreset.antialias ?? true),
+      failIfMajorPerformanceCaveat: false,
+      powerPreference: preferSoftGl ? 'low-power' : 'default',
+      alpha: true,
+      depth: true,
+      stencil: true,
+      preserveDrawingBuffer: false,
+    };
+
+    const baseOptions = {
       container,
       style: initialStyle,
       center: options.center || MAP_CONFIG.center,
       zoom: options.zoom || MAP_CONFIG.zoom,
-      pitch: options.pitch || MAP_CONFIG.pitch,
+      pitch: preferSoftGl ? 0 : (options.pitch || MAP_CONFIG.pitch),
       bearing: options.bearing || MAP_CONFIG.bearing,
       maxPitch: 85,
       minPitch: 0,
       pitchWithRotate: true,
-      antialias: qualityPreset.antialias ?? true,
+      antialias: canvasContextAttributes.antialias,
       fadeDuration: qualityPreset.fadeDuration ?? 120,
       maxTileCacheSize: qualityPreset.maxTileCacheSize ?? 50,
       minTileCacheSize: qualityPreset.minTileCacheSize ?? 24,
@@ -141,7 +162,33 @@ class MapEngine {
       renderWorldCopies: false,
       trackResize: true,
       preserveDrawingBuffer: false,
-    });
+      canvasContextAttributes,
+    };
+
+    let map;
+    try {
+      map = new maplibregl.Map(baseOptions);
+    } catch (firstErr) {
+      log.warn('MapLibre init failed; retrying with minimal WebGL options', firstErr);
+      try {
+        map = new maplibregl.Map({
+          ...baseOptions,
+          pitch: 0,
+          antialias: false,
+          canvasContextAttributes: {
+            ...canvasContextAttributes,
+            antialias: false,
+            powerPreference: 'low-power',
+            failIfMajorPerformanceCaveat: false,
+          },
+        });
+      } catch (secondErr) {
+        const err = new Error(formatMapInitError(secondErr || firstErr));
+        err.code = 'WEBGL_UNAVAILABLE';
+        err.cause = secondErr || firstErr;
+        throw err;
+      }
+    }
 
     this._currentStyle = startupStyle;
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
@@ -170,7 +217,7 @@ class MapEngine {
     });
     this._map = map;
 
-    log.info('Map initialized');
+    log.info('Map initialized', { softwareGl: preferSoftGl, renderer: probe.renderer });
     return map;
   }
 

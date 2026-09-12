@@ -7,12 +7,22 @@ const Sidebar = memo(function Sidebar({ onAction, onRequestLogin }) {
   const [open, setOpen] = useState(false);
   const safeMode = useMapStore((state) => state.safeMode);
   const setSafeMode = useMapStore((state) => state.setSafeMode);
+  const setNavDrawerOpen = useMapStore((state) => state.setNavDrawerOpen);
+
+  const openDrawer = () => {
+    setOpen(true);
+    setNavDrawerOpen?.(true);
+  };
+  const closeDrawer = () => {
+    setOpen(false);
+    setNavDrawerOpen?.(false);
+  };
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openDrawer}
         aria-label="Open navigation"
         aria-expanded={open}
         style={{
@@ -27,7 +37,7 @@ const Sidebar = memo(function Sidebar({ onAction, onRequestLogin }) {
       </button>
       <Drawer
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={closeDrawer}
         onAction={onAction}
         onRequestLogin={onRequestLogin}
         safeMode={safeMode}

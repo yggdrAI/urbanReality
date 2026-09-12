@@ -11,7 +11,7 @@ const DEFAULT_BASE = (
 
 export const AQI_FORECAST_KEY_HORIZONS = [1, 6, 12, 24];
 /** Extended display horizons (pulled from 72h series when present). */
-export const AQI_FORECAST_DISPLAY_HORIZONS = [1, 6, 12, 24, 48, 72];
+export const AQI_FORECAST_DISPLAY_HORIZONS = [1, 3, 6, 12, 24, 48, 72];
 export const DEFAULT_AQI_STATION_ID = 'DEL_AV';
 /** Hours after which "Live" is dishonest; show "Latest AQI" instead. */
 export const LIVE_AQI_MAX_AGE_HOURS = 6;
@@ -58,15 +58,21 @@ function friendlyHttpError(status, detail) {
 }
 
 async function fetchJson(url, opts = {}) {
-  const controller = opts.signal ? null : new AbortController();
-  const signal = opts.signal || controller.signal;
   const timeoutMs = opts.timeoutMs ?? 12000;
-  const timer = controller
-    ? setTimeout(() => controller.abort(), timeoutMs)
-    : null;
+  const controller = new AbortController();
+  const onExternalAbort = () => controller.abort();
+  if (opts.signal) {
+    if (opts.signal.aborted) {
+      const err = new Error('AQI forecast request aborted.');
+      err.name = 'AbortError';
+      throw err;
+    }
+    opts.signal.addEventListener('abort', onExternalAbort, { once: true });
+  }
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
-      signal,
+      signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
     if (!res.ok) {
@@ -78,6 +84,11 @@ async function fetchJson(url, opts = {}) {
     return res.json();
   } catch (err) {
     if (err?.name === 'AbortError') {
+      if (opts.signal?.aborted) {
+        const aborted = new Error('AQI forecast request aborted.');
+        aborted.name = 'AbortError';
+        throw aborted;
+      }
       throw new Error('AQI forecast request timed out.');
     }
     if (err?.message?.includes('Failed to fetch') || err?.message?.includes('NetworkError')) {
@@ -85,7 +96,8 @@ async function fetchJson(url, opts = {}) {
     }
     throw err;
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
+    if (opts.signal) opts.signal.removeEventListener('abort', onExternalAbort);
   }
 }
 
@@ -1093,49 +1105,87 @@ export async function fetchAqiGroupImportance(opts = {}) {
 /**
  * Load card + 72h series and normalize. Single entry point for the panel.
  * @param {string} stationId
- * @param {{ baseUrl?: string, signal?: AbortSignal, timeoutMs?: number }} [opts]
+ * @param {{ baseUrl?: string, signal?: AbortSignal, timeoutMs?: number, onPartial?: (view: object) => void }} [opts]
  */
 export async function fetchStationForecastView(stationId, opts = {}) {
   // Sequential on purpose: station-card warms the live LightGBM cache; series reuses it.
   // Parallel card+series caused duplicate inference / OOM fallback to January CSV.
   const card = await fetchStationForecastCard(stationId, opts);
-  const seriesPayload = await fetchStationForecastSeries(stationId, opts);
   if (card?.station && String(card.station) !== String(stationId)) {
     throw new Error(`Station mismatch: requested ${stationId}, got ${card.station}`);
   }
+
+  // Paint current AQI + key horizons ASAP — full 72h series can take several more seconds.
+  if (typeof opts.onPartial === 'function') {
+    try {
+      const partial = buildStationForecastView(card, {
+        station: stationId,
+        forecasts: [],
+        horizon_hours: card.horizon_hours ?? 72,
+        forecast_generated_at: card.forecast_generated_at ?? null,
+      });
+      partial.provenance = buildProvenance(card, {
+        productionModel: partial.productionModel,
+        seriesLength: partial.seriesLength,
+      });
+      partial.seriesPending = true;
+      opts.onPartial(partial);
+    } catch {
+      /* partial paint is best-effort */
+    }
+  }
+
+  const seriesPayload = await fetchStationForecastSeries(stationId, opts);
   if (seriesPayload?.station && String(seriesPayload.station) !== String(stationId)) {
     throw new Error(`Forecast station mismatch: requested ${stationId}, got ${seriesPayload.station}`);
   }
   const view = buildStationForecastView(card, seriesPayload);
+  view.seriesPending = false;
   view.provenance = buildProvenance(card, {
     productionModel: view.productionModel,
     seriesLength: view.seriesLength,
   });
 
-  // Soft-fail enrichment: never block the forecast panel on metrics/explainability.
-  try {
-    const explainHorizon =
-      view.decision?.deterioration?.hoursAhead ||
-      view.decision?.trendHorizonHours ||
-      12;
-    // Local SHAP still reads the archive feature table origin — skip on live wall-clock
-    // forecasts to avoid slow/misleading explanations; use global group importance instead.
-    const wantLocal = String(card.forecast_status || '') !== 'lightgbm';
-    const [metrics, drivers, localExplain] = await Promise.all([
-      fetchAqiModelMetrics(opts).catch(() => null),
-      fetchAqiGroupImportance(opts).catch(() => null),
-      wantLocal
-        ? fetchAqiLocalExplain(stationId, explainHorizon, opts).catch(() => null)
-        : Promise.resolve(null),
-    ]);
-    view.modelMetrics = metrics;
-    view.forecastDrivers = drivers;
-    view.localExplain = humanizeLocalContributions(localExplain);
-    view.localExplainRaw = localExplain;
-  } catch {
-    view.modelMetrics = null;
-    view.forecastDrivers = null;
-    view.localExplain = null;
+  // Soft-fail enrichment AFTER series is ready — never block the 72h chart on metrics.
+  const enrich = async () => {
+    try {
+      const explainHorizon =
+        view.decision?.deterioration?.hoursAhead ||
+        view.decision?.trendHorizonHours ||
+        12;
+      const wantLocal = String(card.forecast_status || '') !== 'lightgbm';
+      const [metrics, drivers, localExplain] = await Promise.all([
+        fetchAqiModelMetrics(opts).catch(() => null),
+        fetchAqiGroupImportance(opts).catch(() => null),
+        wantLocal
+          ? fetchAqiLocalExplain(stationId, explainHorizon, opts).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      return {
+        modelMetrics: metrics,
+        forecastDrivers: drivers,
+        localExplain: humanizeLocalContributions(localExplain),
+        localExplainRaw: localExplain,
+      };
+    } catch {
+      return {
+        modelMetrics: null,
+        forecastDrivers: null,
+        localExplain: null,
+        localExplainRaw: null,
+      };
+    }
+  };
+
+  if (typeof opts.onPartial === 'function') {
+    // Deliver full series immediately; attach explainability when ready.
+    opts.onPartial({ ...view });
+    const extras = await enrich();
+    Object.assign(view, extras);
+    if (!opts.signal?.aborted) opts.onPartial({ ...view });
+    return view;
   }
+
+  Object.assign(view, await enrich());
   return view;
 }

@@ -79,6 +79,7 @@ const CityOperatingSystem = memo(function CityOperatingSystem({
   const setAppMode = useMapStore((s) => s.setAppMode);
   const setActivePanel = useMapStore((s) => s.setActivePanel);
   const setNotification = useMapStore((s) => s.setNotification);
+  const setAqiMode = useMapStore((s) => s.setAqiMode);
   const cityGame = useMapStore((s) => s.cityGame);
 
   const metrics = useMemo(
@@ -92,6 +93,13 @@ const CityOperatingSystem = memo(function CityOperatingSystem({
     if (overlay.terrain) {
       setTerrainSubLayers((prev) => ({ ...prev, [overlay.key]: !prev?.[overlay.key] }));
       if (mapStyle !== 'terrain') setMapStyle('terrain');
+      return;
+    }
+    // AQI rail enters the dedicated forecast workspace (not only the layer toggle).
+    if (overlay.key === 'aqi') {
+      const next = !layers?.aqi;
+      setLayers((prev) => ({ ...prev, aqi: next }));
+      setAqiMode(next);
       return;
     }
     setLayers((prev) => ({ ...prev, [overlay.key]: !prev?.[overlay.key] }));

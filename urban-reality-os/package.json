@@ -11,7 +11,7 @@
         "build": "vite build",
         "lint": "eslint .",
         "mapgrab": "mapgrab",
-        "test": "node --test server/src/utils/urbanIntelligence.test.js server/src/utils/impactModel.test.js server/src/adapters/aqiForecastAdapter.test.js",
+        "test": "node --test server/src/utils/urbanIntelligence.test.js server/src/utils/impactModel.test.js server/src/adapters/aqiForecastAdapter.test.js server/src/adapters/aqiIntelligence.test.js",
         "preview": "vite preview"
     },
     "dependencies": {

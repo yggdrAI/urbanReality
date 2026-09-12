@@ -132,18 +132,25 @@ export default function useLayerSync() {
         requestAnimationFrame(() => polishPreset(state.visualPreset || 'reality', state.displayQuality));
       }
 
-      // AQI mode → Environment atmosphere (keep satellite/terrain if user chose them)
+      // AQI mode → Environment atmosphere (keep satellite/terrain if user chose them).
+      // CRITICAL: commit lastStateRef BEFORE any nested setVisualPreset/setMapStyle.
+      // Otherwise Zustand re-enters this subscriber with a stale prev.aqiMode and
+      // setVisualPreset loops until "Maximum call stack size exceeded".
       if (state.aqiMode !== prev.aqiMode && prev.aqiMode != null) {
+        lastStateRef.current = nextState;
         if (state.aqiMode) {
           const style = state.mapStyle || 'default';
           if (style === 'default' && state.visualPreset !== 'night') {
-            useMapStore.getState().setVisualPreset?.('environment');
+            if (state.visualPreset !== 'environment') {
+              useMapStore.getState().setVisualPreset?.('environment');
+            }
             requestAnimationFrame(() => polishPreset('environment', state.displayQuality));
           }
         } else if (state.visualPreset === 'environment') {
           useMapStore.getState().setVisualPreset?.('reality');
           requestAnimationFrame(() => polishPreset('reality', state.displayQuality));
         }
+        return;
       }
 
       lastStateRef.current = nextState;

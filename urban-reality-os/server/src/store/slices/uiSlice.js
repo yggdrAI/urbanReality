@@ -40,6 +40,8 @@ export const createUiSlice = (set) => ({
   environmentHover: null,
   environmentSelection: null,
   notification: null,
+  /** Left nav drawer open (Sidebar → Drawer). Used to deconflict floating AQI chrome. */
+  navDrawerOpen: false,
   aqiForecastStationId: 'DEL_AV',
   aqiForecastStations: [],
   /** When true, OS chrome switches into AQI Forecast intelligence mode. */
@@ -54,16 +56,23 @@ export const createUiSlice = (set) => ({
   aqiSystemStatus: null,
   /** Focus hotspots panel when entering AQI mode from menu */
   aqiFocusHotspots: false,
+  aqiAlerts: [],
+  aqiAlertsOpen: false,
+  /** Last NCR map-surface payload (for intelligence hub; not duplicated in React tree). */
+  aqiMapSurface: null,
 
   setActiveLocation: (loc) => set({ activeLocation: loc }),
   setActivePanel: (panel) => set((state) => ({ activePanel: state.activePanel === panel ? null : panel })),
   setAppMode: (mode) => set({ appMode: mode }),
+  setNavDrawerOpen: (open) => set({ navDrawerOpen: !!open }),
   setAqiMode: (on) => set((state) => {
     const next = typeof on === 'function' ? !!on(state.aqiMode) : !!on;
     return {
       aqiMode: next,
       aqiIntelligenceOpen: next ? state.aqiIntelligenceOpen : false,
       aqiFocusHotspots: next ? state.aqiFocusHotspots : false,
+      // Environment metric pin shares the right slot with the forecast panel.
+      ...(next ? { environmentSelection: null, activePanel: null } : {}),
       ...(next && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
     };
   }),
@@ -73,6 +82,7 @@ export const createUiSlice = (set) => ({
       aqiMode: next,
       aqiIntelligenceOpen: next ? state.aqiIntelligenceOpen : false,
       aqiFocusHotspots: next ? state.aqiFocusHotspots : false,
+      ...(next ? { environmentSelection: null, activePanel: null } : {}),
       ...(next && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
     };
   }),
@@ -118,11 +128,14 @@ export const createUiSlice = (set) => ({
   setAqiForecastStationId: (id) => set({ aqiForecastStationId: id || 'DEL_AV' }),
   setAqiForecastStations: (stations) => set({ aqiForecastStations: Array.isArray(stations) ? stations : [] }),
   setAqiMapHorizon: (horizon) => {
-    const allowed = new Set(['current', 6, 12, 24, 48, 72, '6', '12', '24', '48', '72']);
+    const allowed = new Set(['current', 3, 6, 12, 24, 48, 72, '3', '6', '12', '24', '48', '72']);
     if (!allowed.has(horizon)) return set({});
     const normalized = horizon === 'current' ? 'current' : Number(horizon);
     return set({ aqiMapHorizon: normalized });
   },
+  setAqiAlerts: (alerts) => set({ aqiAlerts: Array.isArray(alerts) ? alerts : [] }),
+  setAqiAlertsOpen: (open) => set({ aqiAlertsOpen: !!open }),
+  setAqiMapSurface: (surface) => set({ aqiMapSurface: surface || null }),
   setNotification: (msg) => set({ notification: msg }),
   clearNotification: () => set({ notification: null }),
 });

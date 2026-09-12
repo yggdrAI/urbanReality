@@ -42,6 +42,64 @@ const LoadingFallback = () => (
   </div>
 );
 
+class RootErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  componentDidCatch(error, info) {
+    console.error('[RootErrorBoundary]', error, info);
+  }
+
+  render() {
+    if (!this.state.error) return this.props.children;
+    const msg = String(this.state.error?.message || this.state.error || '');
+    const webgl = /webgl|GL_VENDOR|hardware acceleration|GPU/i.test(msg);
+    return (
+      <div style={{
+        minHeight: '100vh',
+        display: 'grid',
+        placeItems: 'center',
+        padding: 24,
+        background: '#020617',
+        color: '#e2e8f0',
+        fontFamily: 'Segoe UI, system-ui, sans-serif',
+      }}>
+        <div style={{ maxWidth: 520 }}>
+          <div style={{ color: '#38bdf8', fontSize: 12, letterSpacing: '0.12em', fontWeight: 700 }}>URBAN REALITY OS</div>
+          <h1 style={{ margin: '10px 0 0', fontSize: 28 }}>{webgl ? 'Map could not start' : 'Something went wrong'}</h1>
+          <p style={{ color: '#94a3b8', lineHeight: 1.5 }}>
+            {webgl
+              ? 'WebGL is unavailable in this browser session. Enable hardware acceleration, open the app in Chrome/Edge (not a sandboxed preview), then reload.'
+              : msg.slice(0, 400)}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            style={{
+              marginTop: 16,
+              border: 0,
+              borderRadius: 8,
+              padding: '10px 16px',
+              background: '#38bdf8',
+              color: '#04111f',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Reload
+          </button>
+        </div>
+      </div>
+    );
+  }
+}
+
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
 function RootApp() {
@@ -95,7 +153,11 @@ function RootApp() {
           <>
             {!introFinished && <VideoIntro onFinish={handleIntroFinish} />}
             <Suspense fallback={<LoadingFallback />}>
-              {introFinished && <MapView />}
+              {introFinished && (
+                <RootErrorBoundary>
+                  <MapView />
+                </RootErrorBoundary>
+              )}
             </Suspense>
           </>
         )}

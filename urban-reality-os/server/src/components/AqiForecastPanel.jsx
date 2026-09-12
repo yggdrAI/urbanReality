@@ -10,16 +10,24 @@ import {
   fetchStationForecastView,
   safeAqiNumber,
 } from '../adapters/aqiForecastAdapter';
+import {
+  buildEnrichedHotspots,
+  fetchAqiDataFreshness,
+} from '../adapters/aqiIntelligence';
+import AqiIntelligenceHub from './AqiIntelligenceHub';
 import useMapStore from '../store/useMapStore';
 import MapEngine from '../engines/MapEngine';
 
 const SOURCE_ID = 'ncr-aqi-stations';
 const LAYER_ID = 'ncr-aqi-stations-layer';
 const MAP_MODES = [
-  { id: 'current', label: 'Current' },
+  { id: 'current', label: 'NOW' },
+  { id: 3, label: '+3h' },
   { id: 6, label: '+6h' },
   { id: 12, label: '+12h' },
   { id: 24, label: '+24h' },
+  { id: 48, label: '+48h' },
+  { id: 72, label: '+72h' },
 ];
 
 function formatAqi(value) {
@@ -84,8 +92,8 @@ function StatusDot({ state }) {
 
 const PANEL_SCROLL_CLASS = 'aqi-forecast-panel-scroll';
 
-/** SVG 72h forecast with optional conformal band + hover tip. */
-function ForecastChart({ series, currentAqi, height = 118 }) {
+/** SVG 72h forecast with optional conformal band + hover tip + clickable horizons. */
+function ForecastChart({ series, currentAqi, height = 118, peakHour = null, selectedHour = null, onSelectHour }) {
   const [hover, setHover] = useState(null);
   const width = 300;
   const pad = { top: 10, right: 8, bottom: 22, left: 28 };
@@ -107,9 +115,9 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
     return rows;
   }, [series]);
 
-  const { yMin, yMax, pathLine, pathBand, xAt, yAt } = useMemo(() => {
+  const { yMin, yMax, pathLine, pathBand, pathArea, xAt, yAt } = useMemo(() => {
     if (!points.length) {
-      return { yMin: 0, yMax: 500, pathLine: '', pathBand: '', xAt: () => 0, yAt: () => 0 };
+      return { yMin: 0, yMax: 500, pathLine: '', pathBand: '', pathArea: '', xAt: () => 0, yAt: () => 0 };
     }
     const vals = points.flatMap((p) => [p.y, p.lo, p.hi].filter((v) => v != null));
     if (currentAqi != null) vals.push(currentAqi);
@@ -118,7 +126,7 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
     const span = Math.max(hi - lo, 40);
     lo = Math.max(0, lo - span * 0.08);
     hi = Math.min(500, hi + span * 0.08);
-    const xAtLocal = (h) => pad.left + ((h - 1) / 71) * innerW;
+    const xAtLocal = (h) => pad.left + ((Math.max(1, h) - 1) / 71) * innerW;
     const yAtLocal = (v) => pad.top + (1 - (v - lo) / (hi - lo)) * innerH;
     const line = points
       .map((p, i) => `${i === 0 ? 'M' : 'L'}${xAtLocal(p.h).toFixed(1)},${yAtLocal(p.y).toFixed(1)}`)
@@ -132,10 +140,17 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
         .map((p) => `L${xAtLocal(p.h).toFixed(1)},${yAtLocal(p.lo).toFixed(1)}`);
       band = `${up.join(' ')} ${down.join(' ')} Z`;
     }
-    return { yMin: lo, yMax: hi, pathLine: line, pathBand: band, xAt: xAtLocal, yAt: yAtLocal };
+    let area = '';
+    if (points.length >= 2) {
+      const top = points.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAtLocal(p.h).toFixed(1)},${yAtLocal(p.y).toFixed(1)}`);
+      const baseY = yAtLocal(lo);
+      area = `${top.join(' ')} L${xAtLocal(points[points.length - 1].h).toFixed(1)},${baseY.toFixed(1)} L${xAtLocal(points[0].h).toFixed(1)},${baseY.toFixed(1)} Z`;
+    }
+    return { yMin: lo, yMax: hi, pathLine: line, pathBand: band, pathArea: area, xAt: xAtLocal, yAt: yAtLocal };
   }, [points, currentAqi, innerH, innerW]);
 
-  const ticks = [1, 6, 12, 24, 48, 72];
+  const ticks = [1, 3, 6, 12, 24, 48, 72];
+  const peakPt = peakHour != null ? points.find((p) => p.h === Number(peakHour)) : null;
 
   if (!points.length) {
     return (
@@ -151,7 +166,7 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
         width="100%"
         viewBox={`0 0 ${width} ${height}`}
         preserveAspectRatio="xMidYMid meet"
-        style={{ display: 'block', width: '100%', height: 'auto', maxWidth: '100%', background: 'rgba(15,23,42,0.65)', borderRadius: 8 }}
+        style={{ display: 'block', width: '100%', height: 'auto', maxWidth: '100%', background: 'rgba(15,23,42,0.65)', borderRadius: 8, cursor: onSelectHour ? 'pointer' : 'default' }}
         onMouseLeave={() => setHover(null)}
       >
         {[0, 0.5, 1].map((t) => {
@@ -166,30 +181,47 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
             </g>
           );
         })}
+        {pathArea ? <path d={pathArea} fill="rgba(56,189,248,0.10)" stroke="none" /> : null}
         {pathBand ? <path d={pathBand} fill="rgba(56,189,248,0.18)" stroke="none" /> : null}
         <path d={pathLine} fill="none" stroke="#38bdf8" strokeWidth="1.8" />
+        {currentAqi != null ? (
+          <circle cx={xAt(1)} cy={yAt(currentAqi)} r={3.2} fill="#22c55e" stroke="#052e16" strokeWidth="1" />
+        ) : null}
+        {peakPt ? (
+          <g>
+            <circle cx={xAt(peakPt.h)} cy={yAt(peakPt.y)} r={4} fill="#ef4444" stroke="#fef2f2" strokeWidth="1.2" />
+            <text x={xAt(peakPt.h)} y={yAt(peakPt.y) - 7} fill="#fecaca" fontSize="8" textAnchor="middle">Peak</text>
+          </g>
+        ) : null}
         {ticks.map((h) => (
           <text key={h} x={xAt(h)} y={height - 6} fill="#64748b" fontSize="8" textAnchor="middle">
-            {h === 1 ? 'Now+1' : `${h}h`}
+            {h === 1 ? '+1' : `+${h}`}
           </text>
         ))}
-        {points.map((p) => (
-          <circle
-            key={p.h}
-            cx={xAt(p.h)}
-            cy={yAt(p.y)}
-            r={6}
-            fill="transparent"
-            onMouseEnter={() => setHover(p)}
-          />
-        ))}
+        {points.map((p) => {
+          const active = selectedHour != null && Number(selectedHour) === p.h;
+          return (
+            <circle
+              key={p.h}
+              cx={xAt(p.h)}
+              cy={yAt(p.y)}
+              r={active ? 5 : 7}
+              fill={active ? 'rgba(56,189,248,0.35)' : 'transparent'}
+              stroke={active ? '#38bdf8' : 'transparent'}
+              onMouseEnter={() => setHover(p)}
+              onClick={() => onSelectHour?.(p.h)}
+            />
+          );
+        })}
         {hover ? (
           <circle cx={xAt(hover.h)} cy={yAt(hover.y)} r={3.5} fill="#e2e8f0" stroke="#0ea5e9" strokeWidth="1.5" />
         ) : null}
       </svg>
-      <div style={{ display: 'flex', gap: 12, fontSize: 9, color: '#64748b', marginTop: 4 }}>
+      <div style={{ display: 'flex', gap: 10, fontSize: 9, color: '#64748b', marginTop: 4, flexWrap: 'wrap' }}>
+        <span style={{ color: '#22c55e' }}>● Observed/current</span>
         <span>— Forecast</span>
-        <span>░ Uncertainty band</span>
+        <span>░ Uncertainty</span>
+        {peakPt ? <span style={{ color: '#ef4444' }}>● Peak</span> : null}
       </div>
       {hover ? (
         <div
@@ -215,6 +247,7 @@ function ForecastChart({ series, currentAqi, height = 118 }) {
               Interval {formatAqi(hover.lo)}–{formatAqi(hover.hi)}
             </div>
           ) : null}
+          {onSelectHour ? <div style={{ color: '#64748b' }}>Click to set map horizon</div> : null}
         </div>
       ) : null}
     </div>
@@ -231,6 +264,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const setStationId = useMapStore((s) => s.setAqiForecastStationId);
   const mapHorizon = useMapStore((s) => s.aqiMapHorizon) || 'current';
   const setMapHorizon = useMapStore((s) => s.setAqiMapHorizon);
+  const setAppMode = useMapStore((s) => s.setAppMode);
+  const setAqiMode = useMapStore((s) => s.setAqiMode);
+  const ncrSurface = useMapStore((s) => s.aqiMapSurface);
   const [stations, setStations] = useState([]);
   const [view, setView] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -258,9 +294,10 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
         const entry = cache[s.id] || {};
         let aqi = null;
         if (mapHorizon === 'current') aqi = entry.current;
-        else if (mapHorizon === 6) aqi = entry.h6 ?? entry.current;
-        else if (mapHorizon === 12) aqi = entry.h12 ?? entry.current;
-        else if (mapHorizon === 24) aqi = entry.h24 ?? entry.current;
+        else {
+          const key = `h${mapHorizon}`;
+          aqi = entry[key] ?? entry.current;
+        }
         return {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [Number(s.longitude), Number(s.latitude)] },
@@ -282,7 +319,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
   const loadStations = useCallback(async () => {
     try {
-      const list = await fetchAqiStations();
+      const list = await fetchAqiStations({ timeoutMs: 20000 });
       setStations(list);
       useMapStore.getState().setAqiForecastStations?.(list);
       if (!list.some((s) => s.id === stationId) && list.length) {
@@ -295,6 +332,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     }
   }, [setStationId, stationId]);
 
+  const mapHorizonRef = useRef(mapHorizon);
+  mapHorizonRef.current = mapHorizon;
+
   const loadView = useCallback(async (id) => {
     if (!id) return;
     abortRef.current?.abort();
@@ -303,9 +343,29 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     requestStationRef.current = id;
     setLoading(true);
     setError(null);
-    setView(null);
+    // Keep previous station view visible until the new card arrives (avoids blank panel).
     try {
-      const data = await fetchStationForecastView(id, { signal: controller.signal, timeoutMs: 90000 });
+      const data = await fetchStationForecastView(id, {
+        signal: controller.signal,
+        timeoutMs: 120000,
+        onPartial: (partial) => {
+          if (controller.signal.aborted) return;
+          if (requestStationRef.current !== id) return;
+          setView(partial);
+          setLoading(false);
+          const series = partial?.series || [];
+          const at = (h) => safeAqiNumber(series.find((r) => Number(r.forecast_hour) === h)?.predicted_aqi);
+          aqiCacheRef.current[id] = {
+            current: safeAqiNumber(partial.currentAqi),
+            h3: at(3),
+            h6: at(6) ?? safeAqiNumber(partial.keyForecasts?.h6?.predicted_aqi),
+            h12: at(12) ?? safeAqiNumber(partial.keyForecasts?.h12?.predicted_aqi),
+            h24: at(24) ?? safeAqiNumber(partial.keyForecasts?.h24?.predicted_aqi),
+            h48: at(48),
+            h72: at(72),
+          };
+        },
+      });
       if (controller.signal.aborted) return;
       if (requestStationRef.current !== id) return;
       if (data?.station && String(data.station) !== String(id)) {
@@ -318,23 +378,48 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       const at = (h) => safeAqiNumber(series.find((r) => Number(r.forecast_hour) === h)?.predicted_aqi);
       aqiCacheRef.current[id] = {
         current: safeAqiNumber(data.currentAqi),
-        h6: at(6),
-        h12: at(12),
-        h24: at(24),
+        h3: at(3),
+        h6: at(6) ?? safeAqiNumber(data.keyForecasts?.h6?.predicted_aqi),
+        h12: at(12) ?? safeAqiNumber(data.keyForecasts?.h12?.predicted_aqi),
+        h24: at(24) ?? safeAqiNumber(data.keyForecasts?.h24?.predicted_aqi),
+        h48: at(48),
+        h72: at(72),
       };
+      // Soft-attach related hotspots + freshness for intelligence hub
+      try {
+        const surface = useMapStore.getState().aqiMapSurface;
+        const horizon = mapHorizonRef.current;
+        if (surface) {
+          data.relatedHotspots = buildEnrichedHotspots(
+            surface,
+            horizon === 'current' ? 'current' : horizon,
+            5,
+          );
+          setView({ ...data });
+        }
+        fetchAqiDataFreshness({ timeoutMs: 8000 })
+          .then((fresh) => {
+            if (requestStationRef.current !== id) return;
+            setView((prev) => (prev ? { ...prev, dataFreshness: fresh } : prev));
+          })
+          .catch(() => {});
+      } catch {
+        /* ignore */
+      }
     } catch (err) {
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || err?.name === 'AbortError') return;
       if (requestStationRef.current !== id) return;
       setView(null);
       setError(err?.message || 'Forecast unavailable.');
     } finally {
-      if (!controller.signal.aborted && requestStationRef.current === id) {
+      if (requestStationRef.current === id) {
         setLoading(false);
       }
     }
   }, []);
 
   useEffect(() => {
+    if (!aqiMode) return undefined;
     let alive = true;
     (async () => {
       try {
@@ -343,28 +428,39 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       } catch {
         if (alive) setApiOk(false);
       }
-      await loadStations();
+      if (alive) await loadStations();
     })();
     return () => {
       alive = false;
-      abortRef.current?.abort();
+      // Do NOT abort in-flight station forecast here — loadStations identity churn /
+      // Strict Mode remounts were cancelling 30–60s LightGBM card fetches and leaving
+      // the panel stuck on "Loading forecast…".
     };
-  }, [loadStations]);
+  }, [aqiMode, loadStations]);
 
   useEffect(() => {
+    if (!aqiMode) {
+      abortRef.current?.abort();
+      return undefined;
+    }
     loadView(stationId);
-  }, [stationId, loadView]);
+    return undefined;
+  }, [aqiMode, stationId, loadView]);
 
   useEffect(() => {
-    if (!stationId) return undefined;
+    if (!aqiMode || !stationId) return undefined;
     const id = setInterval(() => {
       loadView(stationId);
     }, 15 * 60 * 1000);
     return () => clearInterval(id);
-  }, [stationId, loadView]);
+  }, [aqiMode, stationId, loadView]);
+
+  useEffect(() => () => {
+    abortRef.current?.abort();
+  }, []);
 
   useEffect(() => {
-    if (!stations.length) return undefined;
+    if (!aqiMode || !stations.length) return undefined;
     const map = MapEngine.getMap?.() || null;
     if (!map || !map.getStyle) return undefined;
 
@@ -462,7 +558,26 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
   useEffect(() => {
     paintMapAqi();
-  }, [paintMapAqi, view]);
+  }, [paintMapAqi, view?.currentAqi, stationId]);
+
+  // Attach NCR hotspots once map-surface is ready (may arrive after station view).
+  // Depend on station identity + horizon — not the whole view object — to avoid
+  // re-entry loops when we patch relatedHotspots onto view.
+  const viewStationKey = view?.stationId || view?.station || stationId || null;
+  const hasRelatedHotspots = view?.relatedHotspots != null;
+  useEffect(() => {
+    if (!aqiMode || !viewStationKey || !ncrSurface || hasRelatedHotspots) return;
+    try {
+      const related = buildEnrichedHotspots(
+        ncrSurface,
+        mapHorizon === 'current' ? 'current' : mapHorizon,
+        5,
+      );
+      setView((prev) => (prev ? { ...prev, relatedHotspots: related } : prev));
+    } catch {
+      setView((prev) => (prev ? { ...prev, relatedHotspots: [] } : prev));
+    }
+  }, [aqiMode, viewStationKey, ncrSurface, mapHorizon, hasRelatedHotspots]);
 
   useEffect(() => {
     if (!selectedStation) return;
@@ -653,8 +768,11 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
             boxSizing: 'border-box',
           }}
         >
-          {loading && (
+          {loading && !view && (
             <div style={{ fontSize: 12, color: '#93c5fd', marginBottom: 8 }}>Loading forecast…</div>
+          )}
+          {!loading && view?.seriesPending && (
+            <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 8 }}>Loading 72h series…</div>
           )}
           {error && !loading && (
             <div
@@ -802,23 +920,64 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               ) : null}
 
               <div style={sectionTitle()}>FORECAST SERIES</div>
-              <ForecastChart series={series} currentAqi={safeAqiNumber(view.currentAqi)} />
+              <ForecastChart
+                series={series}
+                currentAqi={safeAqiNumber(view.currentAqi)}
+                peakHour={peak?.hour}
+                selectedHour={mapHorizon === 'current' ? null : mapHorizon}
+                onSelectHour={(h) => {
+                  const allowed = new Set([3, 6, 12, 24, 48, 72]);
+                  if (allowed.has(Number(h))) setMapHorizon(Number(h));
+                }}
+              />
               {formatTs(view.forecastOriginTimestamp) && (
                 <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }} data-testid="aqi-forecast-origin">
                   Forecast origin: {formatTs(view.forecastOriginTimestamp)}
                 </div>
               )}
 
-              {/* Key horizon cards */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, marginTop: 8 }}>
-                {AQI_FORECAST_DISPLAY_HORIZONS.map((h) => {
+              {/* Key horizon cards — click syncs map */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setMapHorizon('current')}
+                  style={{
+                    background: mapHorizon === 'current' ? 'rgba(34,197,94,0.2)' : 'rgba(15,23,42,0.65)',
+                    border: mapHorizon === 'current' ? '1px solid rgba(34,197,94,0.5)' : '1px solid transparent',
+                    borderRadius: 6,
+                    padding: 8,
+                    textAlign: 'center',
+                    cursor: 'pointer',
+                    color: '#e2e8f0',
+                  }}
+                >
+                  <div style={{ fontSize: 9, color: '#64748b' }}>NOW</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: categoryColorFromAqi(view.currentAqi) }}>
+                    {formatAqi(view.currentAqi)}
+                  </div>
+                </button>
+                {AQI_FORECAST_DISPLAY_HORIZONS.filter((h) => [3, 6, 12, 24, 48, 72].includes(h)).map((h) => {
                   const node = (decision?.timeline || []).find((t) => t.hour === h);
                   const aqi = node?.aqi;
+                  const active = mapHorizon === h;
                   return (
-                    <div key={h} style={{ background: 'rgba(15,23,42,0.65)', borderRadius: 6, padding: 8, textAlign: 'center' }}>
+                    <button
+                      key={h}
+                      type="button"
+                      onClick={() => setMapHorizon(h)}
+                      style={{
+                        background: active ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.65)',
+                        border: active ? '1px solid rgba(56,189,248,0.5)' : '1px solid transparent',
+                        borderRadius: 6,
+                        padding: 8,
+                        textAlign: 'center',
+                        cursor: 'pointer',
+                        color: '#e2e8f0',
+                      }}
+                    >
                       <div style={{ fontSize: 9, color: '#64748b' }}>+{h}h</div>
                       <div style={{ fontSize: 14, fontWeight: 700, color: categoryColorFromAqi(aqi) }}>{formatAqi(aqi)}</div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -897,7 +1056,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                         }}
                       />
                     </div>
-                    <div style={{ fontSize: 10, color: '#94a3b8', textAlign: 'right' }}>{row.pct.toFixed(0)}%</div>
+                    <div style={{ fontSize: 10, color: '#94a3b8', textAlign: 'right' }}>
+                      {Number.isFinite(Number(row.pct)) ? `${Number(row.pct).toFixed(0)}%` : '—'}
+                    </div>
                   </div>
                 ))
               ) : (
@@ -915,19 +1076,19 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 </>
               ) : null}
 
-              {/* Actions */}
-              {decision?.recommendations?.length > 0 && (
-                <>
-                  <div style={sectionTitle()}>RECOMMENDED ACTION</div>
-                  {decision.recommendations.slice(0, 3).map((rec) => (
-                    <div key={`${rec.audience}-${rec.text}`} style={{ fontSize: 11, marginBottom: 4, color: '#cbd5e1', overflowWrap: 'anywhere' }}>
-                      <span style={{ color: '#94a3b8', fontWeight: 600 }}>{rec.audience}</span>
-                      {' — '}
-                      {rec.text}
-                    </div>
-                  ))}
-                </>
-              )}
+              <AqiIntelligenceHub
+                view={view}
+                surface={ncrSurface}
+                hotspot={(view.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
+                onSelectStation={(id) => {
+                  setStationId(String(id));
+                  useMapStore.getState().setAqiIntelligenceOpen?.(true);
+                }}
+                onOpenSimulation={() => {
+                  setAqiMode(false);
+                  setAppMode('simulation');
+                }}
+              />
 
               {/* Model benchmark */}
               {metrics?.comparisonH1?.length ? (
@@ -971,7 +1132,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               {provenance ? (
                 <>
                   <div style={sectionTitle()}>DATA SOURCES</div>
-                  {provenance.sources.map((s) => (
+                  {(provenance.sources || []).map((s) => (
                     <div key={s.id} style={{ fontSize: 10, color: '#94a3b8', marginBottom: 3, overflowWrap: 'anywhere' }}>
                       <StatusDot state={s.state} />
                       <strong style={{ color: '#cbd5e1' }}>{s.name}</strong>
@@ -981,7 +1142,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                     </div>
                   ))}
                   <div style={sectionTitle()}>SYSTEM STATUS</div>
-                  {provenance.system.map((s) => (
+                  {(provenance.system || []).map((s) => (
                     <div key={s.name} style={{ fontSize: 10, color: '#94a3b8', marginBottom: 2 }}>
                       <StatusDot state={s.state} />
                       {s.name}

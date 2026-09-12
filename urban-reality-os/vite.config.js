@@ -74,6 +74,9 @@ export default defineConfig({
         target: 'http://127.0.0.1:8000',
         changeOrigin: true,
         secure: false,
+        // Cold LightGBM station-card can take 30–60s on first hit.
+        timeout: 180000,
+        proxyTimeout: 180000,
         rewrite: (path) => path.replace(/^\/aqi-api/, ''),
       },
     },

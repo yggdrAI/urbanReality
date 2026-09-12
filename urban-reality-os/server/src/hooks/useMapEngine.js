@@ -18,6 +18,7 @@ import maplibregl from 'maplibre-gl';
 import FrameController from '../core/FrameController';
 import { HAS_MAPTILER_KEY } from '../constants/mapConstants';
 import { checkMapProviderHealth, installMapDevTools } from '../utils/mapDiagnostics';
+import { formatMapInitError } from '../utils/webglSupport';
 
 const log = createLogger('useMapEngine');
 
@@ -46,8 +47,23 @@ export default function useMapEngine() {
     let devToolsCleanup = null;
     let centerDebounceId = null;
     let mapMoveHandler = null;
+    let map = null;
 
-    const map = MapEngine.init(mapContainerRef.current, { style: 'default' });
+    try {
+      map = MapEngine.init(mapContainerRef.current, { style: 'default' });
+    } catch (err) {
+      log.error('MapEngine.init failed', err);
+      initializedRef.current = false;
+      if (isMounted) {
+        setMapReady(false);
+        setLoading(false);
+        setError(formatMapInitError(err));
+      }
+      return () => {
+        isMounted = false;
+      };
+    }
+
     checkMapProviderHealth().then((health) => {
       if (!isMounted) return;
       window.__URBAN_REALITY_MAP_HEALTH__ = health;

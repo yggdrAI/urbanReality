@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import useMapStore from '../store/useMapStore';
 import { MEDIUM } from '../animations/motion';
@@ -141,7 +141,7 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
             transition={MEDIUM}
             onClick={onClose}
             style={{
-              position: 'fixed', inset: 0, zIndex: 25,
+              position: 'fixed', inset: 0, zIndex: 40,
               background: 'rgba(2,6,23,0.32)',
               pointerEvents: 'auto',
             }}
@@ -160,7 +160,7 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
               left: 12,
               bottom: 12,
               width: 'min(380px, calc(100vw - 24px))',
-              zIndex: 26,
+              zIndex: 41,
               pointerEvents: 'auto',
               borderRadius: 16,
               border: '1px solid rgba(148,163,184,0.22)',
