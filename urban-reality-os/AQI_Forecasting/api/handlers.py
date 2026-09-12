@@ -681,6 +681,16 @@ def station_card(station: str) -> dict[str, Any]:
                     "Live CPCB unavailable or not fresh — do not treat forecast timestamps as T_now+h."
                 )
 
+    weather = {}
+    if cur is not None and getattr(cur, "weather", None):
+        weather = dict(cur.weather or {})
+    # Live inference often carries weather in diagnostics when current() weather is empty.
+    if diagnostics and isinstance(diagnostics, dict):
+        feat_wx = diagnostics.get("feature_weather_values") or {}
+        for k, v in feat_wx.items():
+            if weather.get(k) is None and v is not None:
+                weather[k] = v
+
     return {
         "station": station,
         "station_name": (cur.station_name if cur else None),
@@ -692,6 +702,9 @@ def station_card(station: str) -> dict[str, Any]:
         "current_note": (cur.note if cur else "No current observation available."),
         "current_status": current_status or "unavailable",
         "current_age_minutes": (cur.current_age_minutes if cur else None),
+        "pollutants": (dict(cur.pollutants) if cur and getattr(cur, "pollutants", None) else {}),
+        "weather": weather,
+        "dominant_pollutant": (cur.dominant_pollutant if cur else None),
         "freshness": freshness,
         "forecasts": forecasts,
         "horizon_hours": fc.horizon_hours if fc else None,

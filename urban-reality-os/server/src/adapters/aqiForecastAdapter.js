@@ -10,6 +10,8 @@ const DEFAULT_BASE = (
 ).replace(/\/$/, '');
 
 export const AQI_FORECAST_KEY_HORIZONS = [1, 6, 12, 24];
+/** Extended display horizons (pulled from 72h series when present). */
+export const AQI_FORECAST_DISPLAY_HORIZONS = [1, 6, 12, 24, 48, 72];
 export const DEFAULT_AQI_STATION_ID = 'DEL_AV';
 /** Hours after which "Live" is dishonest; show "Latest AQI" instead. */
 export const LIVE_AQI_MAX_AGE_HOURS = 6;
@@ -410,6 +412,9 @@ export function buildStationForecastView(card, seriesPayload) {
     currentNote: card.current_note ?? null,
     currentStatus: card.current_status ?? (live ? 'fresh' : 'stale'),
     currentAgeMinutes: safeAqiNumber(card.current_age_minutes),
+    pollutants: card.pollutants && typeof card.pollutants === 'object' ? card.pollutants : {},
+    weather: card.weather && typeof card.weather === 'object' ? card.weather : {},
+    dominantPollutant: card.dominant_pollutant ?? null,
     isLive: live,
     currentLabel,
     statusLabel,
@@ -534,18 +539,99 @@ export function buildDecisionSupport({
   const recommendations = buildRecommendations(focusAqi, aqiCategory || categoryNameFromAqi(current));
 
   const timeline = [
-    { label: 'NOW', aqi: current, warn: current != null && current >= 201 },
-    ...AQI_FORECAST_KEY_HORIZONS.map((h) => {
-      const row = keyForecasts[`h${h}`];
+    {
+      label: 'NOW',
+      aqi: current,
+      category: aqiCategory || categoryNameFromAqi(current),
+      warn: current != null && current >= 201,
+    },
+    ...AQI_FORECAST_DISPLAY_HORIZONS.map((h) => {
+      const row =
+        keyForecasts[`h${h}`] ||
+        series.find((r) => Number(r.forecast_hour) === h) ||
+        null;
       const aqi = safeAqiNumber(row?.predicted_aqi);
       return {
         label: `+${h}h`,
+        hour: h,
         aqi,
+        category: row?.aqi_category || categoryNameFromAqi(aqi),
         warn: aqi != null && aqi >= 201,
         timestamp: row?.timestamp ?? null,
+        lower: safeAqiNumber(row?.lower_bound),
+        upper: safeAqiNumber(row?.upper_bound),
       };
     }),
   ];
+
+  // First crossing into Poor (201+) from a non-Poor current.
+  let deterioration = null;
+  if (current == null || current < 201) {
+    for (const row of series) {
+      const aqi = safeAqiNumber(row.predicted_aqi);
+      if (aqi == null || aqi < 201) continue;
+      deterioration = {
+        hoursAhead: Number(row.forecast_hour),
+        predictedAqi: aqi,
+        category: row.aqi_category || categoryNameFromAqi(aqi),
+        timestamp: row.timestamp ?? null,
+        title: aqi >= 301 ? 'Expected deterioration to Very Poor' : 'Expected deterioration to Poor',
+      };
+      break;
+    }
+  }
+
+  // Lowest predicted AQI in the 72h window ("best period").
+  let bestPeriod = null;
+  for (const row of series) {
+    const aqi = safeAqiNumber(row.predicted_aqi);
+    if (aqi == null) continue;
+    if (!bestPeriod || aqi < bestPeriod.aqi) {
+      bestPeriod = {
+        aqi,
+        hour: Number(row.forecast_hour),
+        timestamp: row.timestamp ?? null,
+        category: row.aqi_category || categoryNameFromAqi(aqi),
+      };
+    }
+  }
+
+  const insight = buildAiInsight({
+    current,
+    aqiCategory,
+    trendPct,
+    trendDirection,
+    trendHorizonHours: h6 != null ? 6 : h12 != null ? 12 : 24,
+    peak,
+    deterioration,
+    bestPeriod,
+    h12,
+    h6,
+  });
+
+  // Reliability indicator from conformal band width — NOT a calibrated probability.
+  let reliability = null;
+  if (uncertainty?.meanHalfWidth != null) {
+    const half = uncertainty.meanHalfWidth;
+    let level = 'Moderate';
+    let score = 70;
+    if (half <= 25) {
+      level = 'Higher';
+      score = 86;
+    } else if (half <= 45) {
+      level = 'Moderate';
+      score = 72;
+    } else {
+      level = 'Lower';
+      score = 55;
+    }
+    reliability = {
+      score,
+      level,
+      label: `${level} indicator · ±${Math.round(half)} AQI mean band`,
+      note: 'Derived from conformal interval width — not a calibrated probability of correctness.',
+    };
+  }
 
   return {
     trendPct,
@@ -553,10 +639,198 @@ export function buildDecisionSupport({
     trendHorizonHours: h6 != null ? 6 : h12 != null ? 12 : 24,
     peak,
     alert,
+    deterioration,
+    bestPeriod,
     uncertainty,
+    reliability,
     recommendations,
     timeline,
+    insight,
     productionModel,
+  };
+}
+
+/** Narrative insight from forecast series — no invented drivers. */
+export function buildAiInsight({
+  current,
+  aqiCategory,
+  trendPct,
+  trendDirection,
+  trendHorizonHours,
+  peak,
+  deterioration,
+  bestPeriod,
+  h12,
+  h6,
+}) {
+  const target = h12 ?? h6 ?? peak?.aqi ?? null;
+  const delta =
+    current != null && target != null ? Math.round(target - current) : null;
+  let headline = 'Forecast available';
+  if (trendDirection === 'up') headline = 'AQI is expected to deteriorate';
+  else if (trendDirection === 'down') headline = 'AQI is expected to improve';
+  else headline = 'AQI is expected to remain relatively stable';
+
+  const lines = [];
+  if (current != null && target != null && delta != null) {
+    lines.push(
+      `Model predicts ${Math.round(current)} → ${Math.round(target)} over ~${trendHorizonHours}h (${delta >= 0 ? '+' : ''}${delta} AQI).`,
+    );
+  }
+  if (deterioration) {
+    lines.push(
+      `${deterioration.title} in approximately ${deterioration.hoursAhead} hours (${Math.round(deterioration.predictedAqi)} AQI).`,
+    );
+  }
+  if (peak) {
+    lines.push(
+      `Peak predicted AQI: ${Math.round(peak.aqi)} around +${peak.hour}h${peak.category ? ` (${peak.category})` : ''}.`,
+    );
+  }
+  if (bestPeriod) {
+    lines.push(
+      `Lowest predicted AQI in the window: ${Math.round(bestPeriod.aqi)} around +${bestPeriod.hour}h.`,
+    );
+  }
+  lines.push(
+    'Key model signal families (training): pollution history, temporal patterns, meteorology/dispersion — associations, not causal claims.',
+  );
+
+  return {
+    headline,
+    body: lines.join(' '),
+    categoryNow: aqiCategory || categoryNameFromAqi(current),
+    expectedDelta: delta,
+    trendPct: trendPct != null ? Math.round(trendPct) : null,
+  };
+}
+
+/** Map raw feature names → readable contribution rows (associations only). */
+export function humanizeLocalContributions(localExplain, { limit = 6 } = {}) {
+  if (!localExplain || typeof localExplain !== 'object') return null;
+  const pos = localExplain.top_positive_contributions || {};
+  const neg = localExplain.top_negative_contributions || {};
+  const rows = [];
+  for (const [name, value] of Object.entries(pos)) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) continue;
+    rows.push({ name, value: n, direction: 'up', label: friendlyFeatureLabel(name) });
+  }
+  for (const [name, value] of Object.entries(neg)) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) continue;
+    rows.push({ name, value: n, direction: 'down', label: friendlyFeatureLabel(name) });
+  }
+  rows.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const top = rows.slice(0, limit);
+  if (!top.length) return null;
+  const expectedImpact = top.reduce((s, r) => s + r.value, 0);
+  return {
+    rows: top,
+    expectedImpact,
+    method: localExplain.method || null,
+    horizon: localExplain.horizon ?? null,
+    predictedAqi: safeAqiNumber(localExplain.predicted_aqi),
+    note:
+      localExplain.note ||
+      'Model feature contributions for this prediction — predictive associations, not causal effects.',
+  };
+}
+
+export function friendlyFeatureLabel(name) {
+  const s = String(name || '').toLowerCase();
+  if (s.includes('pm25') || s.includes('pm2_5') || s.includes('pm2.5')) return 'PM2.5';
+  if (s.includes('pm10')) return 'PM10';
+  if (s.includes('wind')) return 'Wind speed / dispersion';
+  if (s.includes('humid')) return 'Humidity';
+  if (s.includes('temp')) return 'Temperature';
+  if (s.includes('fire') || s.includes('frp') || s.includes('stubble')) return 'Fire / stubble activity';
+  if (s.includes('road') || s.includes('traffic')) return 'Traffic / road density';
+  if (s.includes('o3') || s.includes('ozone')) return 'Ozone';
+  if (s.includes('no2')) return 'NO₂';
+  if (s.includes('aqi') && (s.includes('lag') || s.includes('roll'))) return 'Recent AQI trend';
+  if (s.includes('lag') || s.includes('roll')) return 'Temporal / lag features';
+  if (s.includes('precip') || s.includes('rain')) return 'Precipitation';
+  if (s.includes('pressure')) return 'Pressure';
+  if (s.includes('cloud')) return 'Cloud cover';
+  return String(name).replace(/_/g, ' ');
+}
+
+/** Build provenance + system-health view from card/diagnostics (no invented connectivity). */
+export function buildProvenance(card = {}, viewExtras = {}) {
+  const source = String(card.current_source || '');
+  const srcLower = source.toLowerCase();
+  const cpcbLive = srcLower === 'cpcb' || (srcLower.includes('cpcb') && !srcLower.includes('not live'));
+  const cams =
+    srcLower.includes('open-meteo') || srcLower.includes('cams') || srcLower.includes('openweather');
+  const archive = srcLower.includes('historical') || srcLower.includes('not live');
+  const diag = card.forecast_diagnostics || {};
+  const weatherOk =
+    Boolean(diag.weather_forecast_applied) ||
+    String(diag.weather_status || '').toLowerCase() === 'fresh' ||
+    String(diag.weather_source || '').toLowerCase().includes('open-meteo');
+
+  const currentBadge = cpcbLive
+    ? { tone: 'ok', label: 'CPCB live' }
+    : cams
+      ? { tone: 'warn', label: 'CAMS / Open-Meteo fallback' }
+      : archive
+        ? { tone: 'warn', label: 'Historical archive' }
+        : { tone: 'muted', label: source || 'Unavailable' };
+
+  return {
+    currentBadge,
+    sources: [
+      {
+        id: 'cpcb',
+        name: 'CPCB',
+        role: cpcbLive ? 'Live station AQI' : 'Historical pollution training / archive',
+        state: cpcbLive ? 'active' : 'unavailable_or_fallback',
+      },
+      {
+        id: 'cams',
+        name: 'CAMS / Open-Meteo',
+        role: 'Live pollutant estimate → India NAQI',
+        state: cams ? 'fallback_active' : 'standby',
+      },
+      {
+        id: 'weather',
+        name: 'Open-Meteo',
+        role: 'Live / forecast meteorology',
+        state: weatherOk ? 'connected' : 'unknown',
+      },
+      {
+        id: 'fire',
+        name: 'FIRMS / VIIRS',
+        role: 'Fire activity features (training + model inputs)',
+        state: 'configured',
+      },
+      {
+        id: 'osm',
+        name: 'OpenStreetMap',
+        role: 'Road / spatial features',
+        state: 'configured',
+      },
+    ],
+    system: [
+      { name: 'CPCB API', state: cpcbLive ? 'connected' : 'unavailable' },
+      { name: 'CAMS / secondary AQI', state: cams ? 'connected' : archive ? 'idle' : 'unknown' },
+      { name: 'Weather', state: weatherOk ? 'connected' : 'unknown' },
+      {
+        name: 'LightGBM',
+        state: viewExtras.productionModel || card.production_model ? 'ready' : 'unknown',
+      },
+      {
+        name: 'Forecast engine',
+        state:
+          card.forecast_status === 'lightgbm' || Number(viewExtras.seriesLength) === 72
+            ? 'ready'
+            : card.forecast_status
+              ? 'degraded'
+              : 'unknown',
+      },
+    ],
+    lastUpdated: card.current_timestamp || null,
   };
 }
 
@@ -593,9 +867,8 @@ export async function fetchAqiModelMetrics(opts = {}) {
   const url = `${baseUrl(opts)}/api/v1/metrics`;
   const rows = await fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 8000 });
   if (!Array.isArray(rows)) return null;
-  const light = rows.filter(
-    (r) => String(r.model || '').toLowerCase() === 'lightgbm' && String(r.split || '') === 'test',
-  );
+  const testRows = rows.filter((r) => String(r.split || '') === 'test');
+  const light = testRows.filter((r) => String(r.model || '').toLowerCase() === 'lightgbm');
   if (!light.length) return null;
   const byH = {};
   for (const r of light) {
@@ -608,11 +881,47 @@ export async function fetchAqiModelMetrics(opts = {}) {
       r2: safeAqiNumber(r.r2),
     };
   }
+
+  // Model comparison at h=1 (same chronological test split).
+  const h1Models = {};
+  for (const r of testRows) {
+    if (Number(r.horizon) !== 1) continue;
+    const name = String(r.model || '').toLowerCase();
+    if (!name) continue;
+    h1Models[name] = {
+      model: name,
+      mae: safeAqiNumber(r.mae),
+      rmse: safeAqiNumber(r.rmse),
+      r2: safeAqiNumber(r.r2),
+    };
+  }
+  const persistence = h1Models.persistence?.mae;
+  const lightgbm = h1Models.lightgbm?.mae;
+  let improvementPct = null;
+  if (persistence != null && persistence > 0 && lightgbm != null) {
+    improvementPct = ((persistence - lightgbm) / persistence) * 100;
+  }
+
   return {
     byHorizon: byH,
     h1: byH[1] || null,
+    horizons: [1, 6, 12, 24, 48, 72]
+      .map((h) => byH[h])
+      .filter(Boolean),
+    comparisonH1: Object.values(h1Models).sort(
+      (a, b) => (a.mae ?? 999) - (b.mae ?? 999),
+    ),
+    improvementVsPersistencePct: improvementPct,
     note: 'Held-out chronological test split — not live accuracy.',
+    selectionNote:
+      'LightGBM selected for nonlinear temporal/meteorological/spatial feature interactions and feature-importance explainability.',
   };
+}
+
+/** Optional: local SHAP / contribution explain for one station+horizon. Soft-fail only. */
+export async function fetchAqiLocalExplain(stationId, horizon = 12, opts = {}) {
+  const url = `${baseUrl(opts)}/api/v1/explainability/local?station=${encodeURIComponent(stationId)}&horizon=${encodeURIComponent(horizon)}`;
+  return fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 20000 });
 }
 
 /** Optional: global group importance from training explainability artifact. */
@@ -649,18 +958,35 @@ export async function fetchStationForecastView(stationId, opts = {}) {
     throw new Error(`Forecast station mismatch: requested ${stationId}, got ${seriesPayload.station}`);
   }
   const view = buildStationForecastView(card, seriesPayload);
+  view.provenance = buildProvenance(card, {
+    productionModel: view.productionModel,
+    seriesLength: view.seriesLength,
+  });
 
   // Soft-fail enrichment: never block the forecast panel on metrics/explainability.
   try {
-    const [metrics, drivers] = await Promise.all([
+    const explainHorizon =
+      view.decision?.deterioration?.hoursAhead ||
+      view.decision?.trendHorizonHours ||
+      12;
+    // Local SHAP still reads the archive feature table origin — skip on live wall-clock
+    // forecasts to avoid slow/misleading explanations; use global group importance instead.
+    const wantLocal = String(card.forecast_status || '') !== 'lightgbm';
+    const [metrics, drivers, localExplain] = await Promise.all([
       fetchAqiModelMetrics(opts).catch(() => null),
       fetchAqiGroupImportance(opts).catch(() => null),
+      wantLocal
+        ? fetchAqiLocalExplain(stationId, explainHorizon, opts).catch(() => null)
+        : Promise.resolve(null),
     ]);
     view.modelMetrics = metrics;
     view.forecastDrivers = drivers;
+    view.localExplain = humanizeLocalContributions(localExplain);
+    view.localExplainRaw = localExplain;
   } catch {
     view.modelMetrics = null;
     view.forecastDrivers = null;
+    view.localExplain = null;
   }
   return view;
 }

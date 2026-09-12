@@ -42,6 +42,8 @@ export const createUiSlice = (set) => ({
   notification: null,
   aqiForecastStationId: 'DEL_AV',
   aqiForecastStations: [],
+  /** Map paint mode for NCR AQI markers: 'current' | 6 | 12 | 24 */
+  aqiMapHorizon: 'current',
 
   setActiveLocation: (loc) => set({ activeLocation: loc }),
   setActivePanel: (panel) => set((state) => ({ activePanel: state.activePanel === panel ? null : panel })),
@@ -81,6 +83,12 @@ export const createUiSlice = (set) => ({
   setEnvironmentSelection: (data) => set({ environmentSelection: data }),
   setAqiForecastStationId: (id) => set({ aqiForecastStationId: id || 'DEL_AV' }),
   setAqiForecastStations: (stations) => set({ aqiForecastStations: Array.isArray(stations) ? stations : [] }),
+  setAqiMapHorizon: (horizon) => {
+    const allowed = new Set(['current', 6, 12, 24, '6', '12', '24']);
+    if (!allowed.has(horizon)) return set({});
+    const normalized = horizon === 'current' ? 'current' : Number(horizon);
+    return set({ aqiMapHorizon: normalized });
+  },
   setNotification: (msg) => set({ notification: msg }),
   clearNotification: () => set({ notification: null }),
 });
