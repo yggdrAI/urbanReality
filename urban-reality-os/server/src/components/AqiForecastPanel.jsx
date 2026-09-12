@@ -31,21 +31,23 @@ function formatClock(value) {
   return m ? `${m[1]} IST` : formatTs(value);
 }
 
-function sectionTitle(text) {
+function sectionTitle() {
   return {
     fontSize: 10,
     color: '#94a3b8',
     letterSpacing: 0.4,
-    marginBottom: 6,
-    marginTop: 10,
+    marginBottom: 4,
+    marginTop: 8,
     fontWeight: 600,
   };
 }
 
+const PANEL_SCROLL_CLASS = 'aqi-forecast-panel-scroll';
+
 /** SVG 72h forecast with optional conformal band + hover tip. */
-function ForecastChart({ series, currentAqi, height = 120 }) {
+function ForecastChart({ series, currentAqi, height = 110 }) {
   const [hover, setHover] = useState(null);
-  const width = 312;
+  const width = 300;
   const pad = { top: 10, right: 8, bottom: 22, left: 28 };
   const innerW = width - pad.left - pad.right;
   const innerH = height - pad.top - pad.bottom;
@@ -104,11 +106,12 @@ function ForecastChart({ series, currentAqi, height = 120 }) {
   }
 
   return (
-    <div style={{ position: 'relative' }} data-testid="aqi-72h-chart">
+    <div style={{ position: 'relative', width: '100%', maxWidth: '100%', overflow: 'hidden' }} data-testid="aqi-72h-chart">
       <svg
         width="100%"
         viewBox={`0 0 ${width} ${height}`}
-        style={{ display: 'block', background: 'rgba(15,23,42,0.65)', borderRadius: 8 }}
+        preserveAspectRatio="xMidYMid meet"
+        style={{ display: 'block', width: '100%', height: 'auto', maxWidth: '100%', background: 'rgba(15,23,42,0.65)', borderRadius: 8 }}
         onMouseLeave={() => setHover(null)}
       >
         {[0, 0.5, 1].map((t) => {
@@ -379,67 +382,139 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const driverRows = (view?.forecastDrivers?.rows || []).slice(0, 5);
   const metricsH1 = view?.modelMetrics?.h1 || null;
 
+  const stopWheelToMap = useCallback((e) => {
+    // Keep wheel scrolling inside the panel; do not pan/zoom the map underneath.
+    e.stopPropagation();
+  }, []);
+
   return (
     <div
+      className="aqi-forecast-panel-shell"
+      onWheel={stopWheelToMap}
       style={{
         position: 'fixed',
         left: 22,
         top: 96,
         zIndex: 29,
-        width: collapsed ? 220 : 360,
-        maxHeight: 'calc(100vh - 120px)',
-        overflowY: collapsed ? 'visible' : 'auto',
+        width: collapsed ? 220 : 340,
+        maxWidth: 'min(340px, calc(100vw - 44px))',
+        maxHeight: 'calc(100dvh - 96px - 24px)',
+        height: 'auto',
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
         borderRadius: 12,
         border: '1px solid rgba(148,163,184,0.28)',
         background: 'rgba(8,15,32,0.94)',
         backdropFilter: 'blur(10px)',
         color: '#e2e8f0',
-        padding: 14,
         boxShadow: '0 14px 32px rgba(0,0,0,0.35)',
         fontFamily: 'system-ui, sans-serif',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <div>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>NCR AQI Forecast</div>
-          <div style={{ fontSize: 10, color: apiOk === false ? '#f87171' : '#94a3b8' }}>{statusChip}</div>
+      <style>{`
+        .aqi-forecast-panel-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(148,163,184,0.35) transparent;
+        }
+        .aqi-forecast-panel-scroll::-webkit-scrollbar {
+          width: 6px;
+        }
+        .aqi-forecast-panel-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .aqi-forecast-panel-scroll::-webkit-scrollbar-thumb {
+          background: rgba(148,163,184,0.35);
+          border-radius: 999px;
+        }
+        .aqi-forecast-panel-scroll::-webkit-scrollbar-thumb:hover {
+          background: rgba(148,163,184,0.55);
+        }
+        @supports not (height: 100dvh) {
+          .aqi-forecast-panel-shell {
+            max-height: calc(100vh - 96px - 24px) !important;
+          }
+        }
+      `}</style>
+
+      {/* Sticky-feel chrome: title + station stay reachable */}
+      <div
+        style={{
+          flex: '0 0 auto',
+          padding: '12px 14px 8px',
+          borderBottom: collapsed ? 'none' : '1px solid rgba(148,163,184,0.12)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: collapsed ? 0 : 8 }}>
+          <div style={{ minWidth: 0, paddingRight: 8 }}>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>NCR AQI Forecast</div>
+            <div
+              style={{
+                fontSize: 10,
+                color: apiOk === false ? '#f87171' : '#94a3b8',
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {statusChip}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            style={{ border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
+          >
+            {collapsed ? 'Expand' : 'Collapse'}
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setCollapsed((v) => !v)}
-          style={{ border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: 12 }}
-        >
-          {collapsed ? 'Expand' : 'Collapse'}
-        </button>
+
+        {!collapsed && (
+          <>
+            <label style={{ display: 'block', fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>
+              Monitoring station
+            </label>
+            <select
+              value={stationId}
+              onChange={(e) => setStationId(e.target.value)}
+              style={{
+                width: '100%',
+                maxWidth: '100%',
+                boxSizing: 'border-box',
+                marginBottom: 0,
+                borderRadius: 8,
+                border: '1px solid rgba(148,163,184,0.35)',
+                background: 'rgba(15,23,42,0.9)',
+                color: '#e2e8f0',
+                padding: '8px 10px',
+                fontSize: 12,
+              }}
+            >
+              {stations.length === 0 && <option value={stationId}>{stationId}</option>}
+              {stations.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.id})
+                </option>
+              ))}
+            </select>
+          </>
+        )}
       </div>
 
       {!collapsed && (
-        <>
-          <label style={{ display: 'block', fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>
-            Monitoring station
-          </label>
-          <select
-            value={stationId}
-            onChange={(e) => setStationId(e.target.value)}
-            style={{
-              width: '100%',
-              marginBottom: 10,
-              borderRadius: 8,
-              border: '1px solid rgba(148,163,184,0.35)',
-              background: 'rgba(15,23,42,0.9)',
-              color: '#e2e8f0',
-              padding: '8px 10px',
-              fontSize: 12,
-            }}
-          >
-            {stations.length === 0 && <option value={stationId}>{stationId}</option>}
-            {stations.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name} ({s.id})
-              </option>
-            ))}
-          </select>
-
+        <div
+          className={PANEL_SCROLL_CLASS}
+          onWheel={stopWheelToMap}
+          style={{
+            flex: '1 1 auto',
+            minHeight: 0,
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            overscrollBehavior: 'contain',
+            WebkitOverflowScrolling: 'touch',
+            padding: '10px 14px 14px',
+            boxSizing: 'border-box',
+          }}
+        >
           {loading && (
             <div style={{ fontSize: 12, color: '#93c5fd', marginBottom: 8 }}>Loading forecast…</div>
           )}
@@ -460,17 +535,25 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
           {view && !error && (
             <>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.4, color: '#cbd5e1' }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: 0.4,
+                  color: '#cbd5e1',
+                  overflowWrap: 'anywhere',
+                }}
+              >
                 {stationTitle}
               </div>
-              <div style={{ fontSize: 10, color: '#64748b', marginBottom: 8 }}>AQI FORECAST</div>
+              <div style={{ fontSize: 10, color: '#64748b', marginBottom: 6 }}>AQI FORECAST</div>
 
               {/* Hero current */}
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginBottom: 4 }}>
                 <div>
                   <div
                     data-testid="aqi-current-value"
-                    style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, color: aqiColor }}
+                    style={{ fontSize: 36, fontWeight: 800, lineHeight: 1, color: aqiColor }}
                   >
                     {view.currentAqi == null ? '—' : currentAqi}
                   </div>
@@ -478,18 +561,26 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                     {delayed ? 'LATEST AVAILABLE' : 'CURRENT AQI'}
                   </div>
                 </div>
-                <div style={{ paddingBottom: 4 }}>
+                <div style={{ paddingBottom: 4, minWidth: 0 }}>
                   <div
                     data-testid="aqi-category"
-                    style={{ fontSize: 13, fontWeight: 700, color: aqiColor, textTransform: 'uppercase' }}
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: aqiColor,
+                      textTransform: 'uppercase',
+                      overflowWrap: 'anywhere',
+                    }}
                   >
                     {view.currentAqi == null ? '—' : category}
                   </div>
                   {trendText ? (
-                    <div style={{ fontSize: 11, color: '#93c5fd', marginTop: 4 }}>{trendText}</div>
+                    <div style={{ fontSize: 11, color: '#93c5fd', marginTop: 4, overflowWrap: 'anywhere' }}>
+                      {trendText}
+                    </div>
                   ) : null}
                   {decision?.uncertainty?.label ? (
-                    <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2 }}>
+                    <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 2, overflowWrap: 'anywhere' }}>
                       Forecast uncertainty: {decision.uncertainty.label}
                     </div>
                   ) : (
@@ -501,7 +592,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               </div>
 
               {view.currentAqi == null ? (
-                <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 8 }} data-testid="aqi-unavailable-banner">
+                <div style={{ fontSize: 10, color: '#fbbf24', marginBottom: 6 }} data-testid="aqi-unavailable-banner">
                   Current observation unavailable
                 </div>
               ) : (
@@ -525,14 +616,14 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                   data-testid="aqi-risk-alert"
                   style={{
                     marginTop: 8,
-                    marginBottom: 4,
+                    marginBottom: 2,
                     borderRadius: 8,
                     border: '1px solid rgba(248,113,113,0.45)',
                     background: 'rgba(127,29,29,0.28)',
                     padding: 10,
                   }}
                 >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#fecaca' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: '#fecaca', overflowWrap: 'anywhere' }}>
                     ⚠ {decision.alert.title}
                   </div>
                   <div style={{ fontSize: 12, color: '#fee2e2', marginTop: 4 }}>
@@ -559,16 +650,16 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: `repeat(${1 + AQI_FORECAST_KEY_HORIZONS.length}, 1fr)`,
+                  gridTemplateColumns: `repeat(${1 + AQI_FORECAST_KEY_HORIZONS.length}, minmax(0, 1fr))`,
                   gap: 4,
-                  marginBottom: 4,
+                  marginBottom: 2,
                 }}
               >
                 {(decision?.timeline || []).map((node) => (
                   <div
                     key={node.label}
                     data-testid={node.label === 'NOW' ? 'aqi-timeline-now' : `aqi-h${node.label.replace('+', '').replace('h', '')}`}
-                    style={{ textAlign: 'center' }}
+                    style={{ textAlign: 'center', minWidth: 0 }}
                   >
                     <div style={{ fontSize: 9, color: '#64748b' }}>{node.label}</div>
                     <div
@@ -589,7 +680,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               <div style={sectionTitle()}>72-HOUR AQI FORECAST</div>
               <ForecastChart series={series} currentAqi={safeAqiNumber(view.currentAqi)} />
               {decision?.peak ? (
-                <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 6 }}>
+                <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 6, overflowWrap: 'anywhere' }}>
                   Peak: <span style={{ color: categoryColorFromAqi(decision.peak.aqi), fontWeight: 700 }}>{formatAqi(decision.peak.aqi)} AQI</span>
                   {' · '}
                   +{decision.peak.hour}h
@@ -606,15 +697,24 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               {driverRows.length > 0 && (
                 <>
                   <div style={sectionTitle()}>WHY THIS FORECAST?</div>
-                  <div style={{ fontSize: 9, color: '#64748b', marginBottom: 6 }}>
+                  <div style={{ fontSize: 9, color: '#64748b', marginBottom: 6, overflowWrap: 'anywhere' }}>
                     Global LightGBM feature-group importance (training) — associations, not causes.
                   </div>
                   {driverRows.map((row) => (
-                    <div key={row.name} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 36px', gap: 6, alignItems: 'center', marginBottom: 4 }}>
-                      <div style={{ fontSize: 10, color: '#cbd5e1', textTransform: 'capitalize' }}>
+                    <div
+                      key={row.name}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'minmax(0, 110px) minmax(0, 1fr) 36px',
+                        gap: 6,
+                        alignItems: 'center',
+                        marginBottom: 4,
+                      }}
+                    >
+                      <div style={{ fontSize: 10, color: '#cbd5e1', textTransform: 'capitalize', overflowWrap: 'anywhere' }}>
                         {String(row.name).replace(/_/g, ' ')}
                       </div>
-                      <div style={{ height: 6, borderRadius: 3, background: 'rgba(51,65,85,0.8)', overflow: 'hidden' }}>
+                      <div style={{ height: 6, borderRadius: 3, background: 'rgba(51,65,85,0.8)', overflow: 'hidden', minWidth: 0 }}>
                         <div
                           style={{
                             width: `${Math.min(100, Math.max(2, row.pct))}%`,
@@ -633,7 +733,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               {metricsH1 && (
                 <>
                   <div style={sectionTitle()}>MODEL PERFORMANCE (held-out test)</div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}>
                     <div style={{ background: 'rgba(15,23,42,0.65)', borderRadius: 6, padding: 8 }}>
                       <div style={{ fontSize: 9, color: '#64748b' }}>MAE · h1</div>
                       <div style={{ fontSize: 14, fontWeight: 700 }}>{metricsH1.mae?.toFixed(1)}</div>
@@ -658,7 +758,10 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 <>
                   <div style={sectionTitle()}>RECOMMENDED ACTION</div>
                   {decision.recommendations.map((rec) => (
-                    <div key={`${rec.audience}-${rec.text}`} style={{ fontSize: 11, marginBottom: 4, color: '#cbd5e1' }}>
+                    <div
+                      key={`${rec.audience}-${rec.text}`}
+                      style={{ fontSize: 11, marginBottom: 4, color: '#cbd5e1', overflowWrap: 'anywhere' }}
+                    >
                       <span style={{ color: '#94a3b8', fontWeight: 600 }}>{rec.audience}</span>
                       {' — '}
                       {rec.text}
@@ -669,7 +772,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
               {/* Data & model provenance */}
               <div style={sectionTitle()}>DATA & MODEL</div>
-              <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.45 }} data-testid="aqi-current-source">
+              <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.45, overflowWrap: 'anywhere' }} data-testid="aqi-current-source">
                 <div>
                   <strong style={{ color: '#cbd5e1' }}>Observed</strong>
                   {': '}
@@ -695,10 +798,10 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
             </>
           )}
 
-          <div style={{ fontSize: 10, color: '#64748b', marginTop: 10 }}>
+          <div style={{ fontSize: 10, color: '#64748b', marginTop: 10, paddingBottom: 4 }}>
             Click cyan markers on the map or pick a station above.
           </div>
-        </>
+        </div>
       )}
     </div>
   );
