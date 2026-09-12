@@ -166,8 +166,9 @@ uvicorn api.app:app --host 0.0.0.0 --port 8000
 | **DATA** | **READY** (new model_table 2019–2026 / 38 stations) |
 | **MODEL** | **READY** (lightgbm + HGB trained & test-evaluated on NEW data) |
 | **API** | **READY** (`/api/v1/station-card?station=DEL_AV` smoke-tested; forecasts for 38 stations) |
-| **UI** | **PARTIAL** (adapter `server/src/adapters/aqiForecastAdapter.js`; set `VITE_AQI_FORECAST_URL=http://127.0.0.1:8000`) |
+| **UI** | **READY** (NCR AQI Forecast panel; browser E2E verified vs live API) |
+| **END-TO-END** | **READY** |
 
 ### Highest-priority next action
 
-Wire Urban Reality map/panel to `fetchStationForecastCard('DEL_AV')` and show current + 1/6/12/24h from the running API.
+Keep both servers running for the SIH demo: AQI API `:8000` + Urban Reality `:5173`, then select stations in the left **NCR AQI Forecast** panel.

@@ -40,6 +40,8 @@ export const createUiSlice = (set) => ({
   environmentHover: null,
   environmentSelection: null,
   notification: null,
+  aqiForecastStationId: 'DEL_AV',
+  aqiForecastStations: [],
 
   setActiveLocation: (loc) => set({ activeLocation: loc }),
   setActivePanel: (panel) => set((state) => ({ activePanel: state.activePanel === panel ? null : panel })),
@@ -77,6 +79,8 @@ export const createUiSlice = (set) => ({
   })),
   setEnvironmentHover: (data) => set({ environmentHover: data }),
   setEnvironmentSelection: (data) => set({ environmentSelection: data }),
+  setAqiForecastStationId: (id) => set({ aqiForecastStationId: id || 'DEL_AV' }),
+  setAqiForecastStations: (stations) => set({ aqiForecastStations: Array.isArray(stations) ? stations : [] }),
   setNotification: (msg) => set({ notification: msg }),
   clearNotification: () => set({ notification: null }),
 });

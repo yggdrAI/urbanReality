@@ -7,6 +7,7 @@ Legacy unversioned routes remain as backward-compatible aliases for the dashboar
 from __future__ import annotations
 
 from fastapi import FastAPI, Response
+from fastapi.middleware.cors import CORSMiddleware
 
 from api import handlers
 from api.schemas import (
@@ -30,6 +31,20 @@ app = FastAPI(
         "72-hour Delhi NCR AQI forecast service (Indian NAQI). "
         "Canonical API: /api/v1. Legacy unversioned routes are deprecated aliases."
     ),
+)
+
+# Allow Urban Reality Vite origin (and local dashboard) to call the API directly.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(v1_router, prefix="/api/v1")

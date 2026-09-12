@@ -71,6 +71,7 @@ import EngineCore from '../core/EngineCore';
 import CoordinateDisplay from './CoordinateDisplay';
 import CitySuggestions from './CitySuggestions';
 import FacilityListPanel from './FacilityListPanel';
+import AqiForecastPanel from './AqiForecastPanel';
 import TimeSlider from './TimeSlider';
 import TerrainController from './terrain/TerrainController';
 import ElevationControl from './ElevationControl';
@@ -535,6 +536,7 @@ export default function MapView() {
 
       {/* ── OVERLAY ROOT (top layer — tooltips, popups) ── */}
       <OverlayRoot mapStyle={mapStyle} mapRef={mapRef} />
+      <AqiForecastPanel />
 
       {/* ── Save Location Tooltip (minimal, non-invasive) ── */}
       <AnimatePresence>

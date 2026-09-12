@@ -27,6 +27,7 @@ import {
 import { deriveDataConfidence, estimateRegionalMetrics } from '../utils/urbanIntelligence';
 import { fuseIndiaEnvironmental, dataFusionConfidence } from '../utils/indiaDataFusion.js';
 import { fetchGeeFeatures } from '../adapters/earthEngineAdapter';
+import { nearestAqiStation } from '../adapters/aqiForecastAdapter';
 import { buildUrbanFeatures } from '../engines/FeatureFusionEngine';
 import { computeScenarioProjections } from '../engines/UrbanScenarioEngine';
 import { buildActionRecommendations } from '../engines/IntelligenceRecommendations';
@@ -996,17 +997,16 @@ export default function useInteractions() {
     };
   }, [loading]);
 
-  // ── AQI Layer Hover — 🔥 200ms throttle (was 100ms) ──
+  // ── AQI Layer Hover / Click → NCR forecast station ──
   useEffect(() => {
     if (loading) return;
-    // Read AQI state directly — no subscription needed
     const aqiEnabled = useMapStore.getState().layers.aqi;
     if (!aqiEnabled) return;
     const map = MapEngine.getMap();
     if (!map || !map.getLayer('aqi-layer')) return;
 
     let cursorIsPointer = false;
-    const canvas = map.getCanvas(); // cache
+    const canvas = map.getCanvas();
 
     const handleAQIMouseMove = throttle(() => {
       if (!cursorIsPointer) {
@@ -1022,14 +1022,42 @@ export default function useInteractions() {
       }
     };
 
+    const handleAqiClick = (e) => {
+      const f = e?.features?.[0];
+      if (!f) return;
+      const coords = f.geometry?.coordinates || [];
+      const lng = Number(coords?.[0]);
+      const lat = Number(coords?.[1]);
+      const stations = useMapStore.getState().aqiForecastStations || [];
+      const nearest = nearestAqiStation(lat, lng, stations, 80);
+      if (nearest?.id) {
+        useMapStore.getState().setAqiForecastStationId(nearest.id);
+      } else {
+        // City-level OpenWeather points: default Delhi NCR → Anand Vihar
+        const city = String(f.properties?.city || f.properties?.name || '').toLowerCase();
+        if (
+          city.includes('delhi') ||
+          city.includes('noida') ||
+          city.includes('ghaziabad') ||
+          city.includes('gurugram') ||
+          city.includes('gurgaon') ||
+          city.includes('faridabad')
+        ) {
+          useMapStore.getState().setAqiForecastStationId('DEL_AV');
+        }
+      }
+    };
+
     map.on('mousemove', 'aqi-layer', handleAQIMouseMove);
     map.on('mouseleave', 'aqi-layer', handleMouseLeave);
+    map.on('click', 'aqi-layer', handleAqiClick);
 
     return () => {
       map.off('mousemove', 'aqi-layer', handleAQIMouseMove);
       map.off('mouseleave', 'aqi-layer', handleMouseLeave);
+      map.off('click', 'aqi-layer', handleAqiClick);
     };
-  }, [loading]); // No layers.aqi dep — reads from getState()
+  }, [loading]);
 
   // ── Environmental Layer Hover/Click (Air Quality + CO2) ──
   useEffect(() => {
@@ -1137,6 +1165,15 @@ export default function useInteractions() {
         trend,
         ts: Date.now(),
       });
+
+      // When air-quality point is clicked near NCR, sync the AQI forecast panel station
+      if (metric === 'aqi' || metric === 'pm25' || !metric || metric === 'air') {
+        const stations = useMapStore.getState().aqiForecastStations || [];
+        const nearest = nearestAqiStation(lat, lng, stations, 80);
+        if (nearest?.id) {
+          useMapStore.getState().setAqiForecastStationId(nearest.id);
+        }
+      }
 
       const p = ensurePopup();
       p.setLngLat(e.lngLat).setHTML(popupHtml(props)).addTo(map);
