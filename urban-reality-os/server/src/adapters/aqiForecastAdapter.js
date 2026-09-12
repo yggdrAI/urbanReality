@@ -349,10 +349,24 @@ export function buildStationForecastView(card, seriesPayload) {
   }
 
   const currentLabel = observationLabel(card);
+  const sourceLower = String(card.current_source || '').toLowerCase();
   let statusLabel = 'Delayed';
-  if (status === 'unavailable' || card.current_aqi == null) statusLabel = 'Unavailable';
-  else if (live) statusLabel = 'Live';
-  else statusLabel = 'Delayed';
+  if (status === 'unavailable' || card.current_aqi == null) {
+    statusLabel = 'Unavailable';
+  } else if (live) {
+    // Do not imply CPCB when the tip is CAMS / OpenWeather-modeled.
+    if (sourceLower.includes('open-meteo air-quality') || sourceLower.includes('cams')) {
+      statusLabel = 'Live CAMS AQI estimate';
+    } else if (sourceLower.includes('openweather')) {
+      statusLabel = 'Live modeled AQI';
+    } else if (sourceLower.includes('cpcb') || sourceLower.includes('data.gov')) {
+      statusLabel = 'Live CPCB';
+    } else {
+      statusLabel = 'Live';
+    }
+  } else {
+    statusLabel = 'Delayed';
+  }
 
   return {
     station: card.station,
