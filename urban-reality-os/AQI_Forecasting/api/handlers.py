@@ -342,12 +342,22 @@ def station_card(station: str) -> dict[str, Any]:
                 "timestamp": row.timestamp,
             }
 
+    freshness = None
+    if cur is not None and getattr(cur, "freshness", None) is not None:
+        fr = cur.freshness
+        freshness = fr.model_dump() if hasattr(fr, "model_dump") else dict(fr) if isinstance(fr, dict) else None
+
     return {
         "station": station,
+        "station_name": (cur.station_name if cur else None),
         "location": (cur.location if cur else None) or (fc.location if fc else None),
+        # Explicit observation fields — NOT forecast[0] / h1.
         "current_aqi": cur.aqi if cur else None,
         "aqi_category": cur.aqi_category if cur else None,
         "current_timestamp": cur.timestamp if cur else None,
+        "current_source": (cur.source if cur else None),
+        "current_note": (cur.note if cur else None),
+        "freshness": freshness,
         "forecasts": forecasts,
         "horizon_hours": fc.horizon_hours if fc else None,
         "forecast_generated_at": fc.forecast_generated_at if fc else None,

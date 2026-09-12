@@ -11,6 +11,8 @@ const DEFAULT_BASE = (
 
 export const AQI_FORECAST_KEY_HORIZONS = [1, 6, 12, 24];
 export const DEFAULT_AQI_STATION_ID = 'DEL_AV';
+/** Hours after which "Live" is dishonest; show "Latest AQI" instead. */
+export const LIVE_AQI_MAX_AGE_HOURS = 6;
 
 function baseUrl(opts = {}) {
   return (opts.baseUrl || DEFAULT_BASE).replace(/\/$/, '');
@@ -67,6 +69,25 @@ export async function fetchStationForecastCard(stationId, opts = {}) {
     throw new Error('Malformed forecast response.');
   }
   return data;
+}
+
+/**
+ * Full production 72-hour forecast series for one station.
+ * API returns a list of ForecastResponse; unwrap the matching station.
+ * @param {string} stationId
+ * @param {{ baseUrl?: string, signal?: AbortSignal, timeoutMs?: number }} [opts]
+ */
+export async function fetchStationForecastSeries(stationId, opts = {}) {
+  if (!stationId) throw new Error('Select a monitoring station.');
+  const url = `${baseUrl(opts)}/api/v1/forecast?station=${encodeURIComponent(stationId)}`;
+  const data = await fetchJson(url, opts);
+  const list = Array.isArray(data) ? data : data ? [data] : [];
+  const match =
+    list.find((row) => row && String(row.station) === String(stationId)) || list[0] || null;
+  if (!match || !Array.isArray(match.forecasts)) {
+    throw new Error('Malformed 72-hour forecast response.');
+  }
+  return match;
 }
 
 /**
@@ -127,4 +148,186 @@ export function safeAqiNumber(value) {
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isFinite(n)) return null;
   return n;
+}
+
+/** Parse API timestamps (space or T separator, optional tz). */
+export function parseApiTimestamp(value) {
+  if (value == null || value === '') return null;
+  const raw = String(value).trim();
+  const normalized = raw.includes('T') ? raw : raw.replace(' ', 'T');
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return null;
+  return d;
+}
+
+/**
+ * Decide whether observation can honestly be called "Live".
+ * Historical CPCB extract / stale freshness → Latest.
+ */
+export function isObservationLive(card, now = new Date()) {
+  if (!card) return false;
+  const source = String(card.current_source || card.source || '').toLowerCase();
+  const fresStatus = String(card.freshness?.status || '').toLowerCase();
+  if (source.includes('not live') || source.includes('historical')) return false;
+  if (fresStatus === 'historical' || fresStatus === 'stale') return false;
+  const ts = parseApiTimestamp(card.current_timestamp);
+  if (!ts) return false;
+  const ageMs = now.getTime() - ts.getTime();
+  if (!Number.isFinite(ageMs) || ageMs < 0) return false;
+  return ageMs <= LIVE_AQI_MAX_AGE_HOURS * 3600 * 1000;
+}
+
+/**
+ * Build key-horizon map from the full series using forecast_hour (not array index).
+ * @param {Array<{ forecast_hour?: number, predicted_aqi?: number, timestamp?: string, aqi_category?: string, lower_bound?: number, upper_bound?: number }>} series
+ * @param {number[]} [horizons]
+ */
+export function keyHorizonsFromSeries(series, horizons = AQI_FORECAST_KEY_HORIZONS) {
+  const byHour = new Map();
+  for (const row of series || []) {
+    const h = Number(row?.forecast_hour);
+    if (!Number.isFinite(h)) continue;
+    byHour.set(h, row);
+  }
+  const out = {};
+  for (const h of horizons) {
+    const row = byHour.get(h);
+    if (!row) continue;
+    out[`h${h}`] = {
+      predicted_aqi: safeAqiNumber(row.predicted_aqi),
+      lower_bound: safeAqiNumber(row.lower_bound),
+      upper_bound: safeAqiNumber(row.upper_bound),
+      aqi_category: row.aqi_category ?? null,
+      timestamp: row.timestamp ?? null,
+      forecast_hour: h,
+    };
+  }
+  return out;
+}
+
+/**
+ * Validate chronological 72h series: finite AQI, unique timestamps, forecast_hour 1..n.
+ * @returns {{ ok: boolean, length: number, issues: string[] }}
+ */
+export function validateForecastSeries(series) {
+  const issues = [];
+  const rows = Array.isArray(series) ? series : [];
+  if (!rows.length) issues.push('empty');
+  const seenTs = new Set();
+  let prevHour = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
+    const aqi = safeAqiNumber(row?.predicted_aqi);
+    if (aqi == null) issues.push(`non_finite_aqi@${i}`);
+    const ts = row?.timestamp;
+    if (!ts) issues.push(`missing_ts@${i}`);
+    else if (seenTs.has(String(ts))) issues.push(`dup_ts@${ts}`);
+    else seenTs.add(String(ts));
+    const h = Number(row?.forecast_hour);
+    if (!Number.isFinite(h)) issues.push(`bad_hour@${i}`);
+    else if (h <= prevHour) issues.push(`non_increasing_hour@${i}`);
+    prevHour = Number.isFinite(h) ? h : prevHour;
+  }
+  return { ok: issues.length === 0, length: rows.length, issues };
+}
+
+/**
+ * Hours between current observation and a forecast timestamp (API tz via ISO parse).
+ */
+export function hoursBetween(currentTs, forecastTs) {
+  const a = parseApiTimestamp(currentTs);
+  const b = parseApiTimestamp(forecastTs);
+  if (!a || !b) return null;
+  return (b.getTime() - a.getTime()) / 3600000;
+}
+
+/**
+ * Normalize station-card + full forecast into one UI view model.
+ * Current AQI ALWAYS comes from card.current_aqi (never forecast[0] / h1).
+ */
+export function buildStationForecastView(card, seriesPayload) {
+  if (!card || typeof card !== 'object') {
+    throw new Error('Malformed station-card payload.');
+  }
+  const series = Array.isArray(seriesPayload?.forecasts) ? seriesPayload.forecasts : [];
+  const validation = validateForecastSeries(series);
+  const keyForecasts = keyHorizonsFromSeries(series);
+  // Prefer series-derived key horizons; fall back to station-card object if series missing a row.
+  const cardForecasts = card.forecasts && typeof card.forecasts === 'object' && !Array.isArray(card.forecasts)
+    ? card.forecasts
+    : {};
+  for (const h of AQI_FORECAST_KEY_HORIZONS) {
+    const key = `h${h}`;
+    if (!keyForecasts[key] && cardForecasts[key]) {
+      keyForecasts[key] = {
+        predicted_aqi: safeAqiNumber(cardForecasts[key].predicted_aqi),
+        lower_bound: safeAqiNumber(cardForecasts[key].lower_bound),
+        upper_bound: safeAqiNumber(cardForecasts[key].upper_bound),
+        aqi_category: cardForecasts[key].aqi_category ?? null,
+        timestamp: cardForecasts[key].timestamp ?? null,
+        forecast_hour: h,
+      };
+    }
+  }
+
+  const live = isObservationLive(card);
+  const alignment = {};
+  for (const h of AQI_FORECAST_KEY_HORIZONS) {
+    const row = keyForecasts[`h${h}`];
+    const delta = hoursBetween(card.current_timestamp, row?.timestamp);
+    alignment[`h${h}`] = {
+      expectedHours: h,
+      actualHours: delta,
+      ok: delta != null && Math.abs(delta - h) < 0.51,
+    };
+  }
+
+  return {
+    station: card.station,
+    stationName: card.station_name || null,
+    location: card.location || seriesPayload?.location || null,
+    // Explicit: observation only
+    currentAqi: safeAqiNumber(card.current_aqi),
+    aqiCategory: card.aqi_category ?? null,
+    currentTimestamp: card.current_timestamp ?? null,
+    currentSource: card.current_source ?? null,
+    currentNote: card.current_note ?? null,
+    isLive: live,
+    currentLabel: live ? 'Current AQI' : 'Latest AQI',
+    statusLabel: live ? 'Live' : 'Latest',
+    keyForecasts,
+    series: series.map((row) => ({
+      forecast_hour: Number(row.forecast_hour),
+      timestamp: row.timestamp,
+      predicted_aqi: safeAqiNumber(row.predicted_aqi),
+      lower_bound: safeAqiNumber(row.lower_bound),
+      upper_bound: safeAqiNumber(row.upper_bound),
+      aqi_category: row.aqi_category ?? null,
+    })),
+    seriesLength: series.length,
+    seriesValidation: validation,
+    horizonAlignment: alignment,
+    horizonHours: seriesPayload?.horizon_hours ?? card.horizon_hours ?? series.length,
+    forecastGeneratedAt: seriesPayload?.forecast_generated_at ?? card.forecast_generated_at ?? null,
+    productionModel: card.production_model || null,
+  };
+}
+
+/**
+ * Load card + 72h series and normalize. Single entry point for the panel.
+ * @param {string} stationId
+ * @param {{ baseUrl?: string, signal?: AbortSignal, timeoutMs?: number }} [opts]
+ */
+export async function fetchStationForecastView(stationId, opts = {}) {
+  const [card, seriesPayload] = await Promise.all([
+    fetchStationForecastCard(stationId, opts),
+    fetchStationForecastSeries(stationId, opts),
+  ]);
+  if (card?.station && String(card.station) !== String(stationId)) {
+    throw new Error(`Station mismatch: requested ${stationId}, got ${card.station}`);
+  }
+  if (seriesPayload?.station && String(seriesPayload.station) !== String(stationId)) {
+    throw new Error(`Forecast station mismatch: requested ${stationId}, got ${seriesPayload.station}`);
+  }
+  return buildStationForecastView(card, seriesPayload);
 }
