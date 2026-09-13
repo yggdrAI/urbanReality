@@ -1,0 +1,169 @@
+{
+  "kind": "DIAGNOSTIC",
+  "disclaimer": "Exploratory correlations only \u2014 correlation is not causation.",
+  "stations": {
+    "DEL_DWK": {
+      "n_rows": 5000,
+      "time_start": "2025-06-06 16:30:00+00:00",
+      "time_end": "2025-12-31 23:30:00+00:00",
+      "feature_correlations_with_AQI": {
+        "fire_count_upwind": NaN,
+        "weighted_frp": NaN,
+        "fire_activity_6h": NaN,
+        "weighted_frp_lag_6h": NaN,
+        "fire_activity_12h": NaN,
+        "weighted_frp_lag_12h": NaN,
+        "fire_activity_24h": NaN,
+        "weighted_frp_lag_24h": NaN,
+        "fire_activity_48h": NaN,
+        "weighted_frp_lag_48h": NaN,
+        "fire_activity_72h": NaN,
+        "weighted_frp_lag_72h": NaN
+      },
+      "exploratory_lead_correlations": {
+        "corr(fire_activity_6h, AQI_lead_6h)": NaN,
+        "corr(fire_activity_12h, AQI_lead_12h)": NaN,
+        "corr(fire_activity_24h, AQI_lead_24h)": NaN,
+        "corr(fire_activity_48h, AQI_lead_48h)": NaN,
+        "corr(fire_activity_72h, AQI_lead_72h)": NaN
+      },
+      "disclaimer": "Exploratory diagnostics only \u2014 correlation is not causation."
+    },
+    "DEL_LOD": {
+      "n_rows": 5000,
+      "time_start": "2025-06-06 16:30:00+00:00",
+      "time_end": "2025-12-31 23:30:00+00:00",
+      "feature_correlations_with_AQI": {
+        "fire_count_upwind": NaN,
+        "weighted_frp": NaN,
+        "fire_activity_6h": NaN,
+        "weighted_frp_lag_6h": NaN,
+        "fire_activity_12h": NaN,
+        "weighted_frp_lag_12h": NaN,
+        "fire_activity_24h": NaN,
+        "weighted_frp_lag_24h": NaN,
+        "fire_activity_48h": NaN,
+        "weighted_frp_lag_48h": NaN,
+        "fire_activity_72h": NaN,
+        "weighted_frp_lag_72h": NaN
+      },
+      "exploratory_lead_correlations": {
+        "corr(fire_activity_6h, AQI_lead_6h)": NaN,
+        "corr(fire_activity_12h, AQI_lead_12h)": NaN,
+        "corr(fire_activity_24h, AQI_lead_24h)": NaN,
+        "corr(fire_activity_48h, AQI_lead_48h)": NaN,
+        "corr(fire_activity_72h, AQI_lead_72h)": NaN
+      },
+      "disclaimer": "Exploratory diagnostics only \u2014 correlation is not causation."
+    },
+    "DEL_BAW": {
+      "n_rows": 5000,
+      "time_start": "2025-06-06 16:30:00+00:00",
+      "time_end": "2025-12-31 23:30:00+00:00",
+      "feature_correlations_with_AQI": {
+        "fire_count_upwind": NaN,
+        "weighted_frp": NaN,
+        "fire_activity_6h": NaN,
+        "weighted_frp_lag_6h": NaN,
+        "fire_activity_12h": NaN,
+        "weighted_frp_lag_12h": NaN,
+        "fire_activity_24h": NaN,
+        "weighted_frp_lag_24h": NaN,
+        "fire_activity_48h": NaN,
+        "weighted_frp_lag_48h": NaN,
+        "fire_activity_72h": NaN,
+        "weighted_frp_lag_72h": NaN
+      },
+      "exploratory_lead_correlations": {
+        "corr(fire_activity_6h, AQI_lead_6h)": NaN,
+        "corr(fire_activity_12h, AQI_lead_12h)": NaN,
+        "corr(fire_activity_24h, AQI_lead_24h)": NaN,
+        "corr(fire_activity_48h, AQI_lead_48h)": NaN,
+        "corr(fire_activity_72h, AQI_lead_72h)": NaN
+      },
+      "disclaimer": "Exploratory diagnostics only \u2014 correlation is not causation."
+    },
+    "DEL_AV": {
+      "n_rows": 5000,
+      "time_start": "2025-06-06 16:30:00+00:00",
+      "time_end": "2025-12-31 23:30:00+00:00",
+      "feature_correlations_with_AQI": {
+        "fire_count_upwind": NaN,
+        "weighted_frp": NaN,
+        "fire_activity_6h": NaN,
+        "weighted_frp_lag_6h": NaN,
+        "fire_activity_12h": NaN,
+        "weighted_frp_lag_12h": NaN,
+        "fire_activity_24h": NaN,
+        "weighted_frp_lag_24h": NaN,
+        "fire_activity_48h": NaN,
+        "weighted_frp_lag_48h": NaN,
+        "fire_activity_72h": NaN,
+        "weighted_frp_lag_72h": NaN
+      },
+      "exploratory_lead_correlations": {
+        "corr(fire_activity_6h, AQI_lead_6h)": NaN,
+        "corr(fire_activity_12h, AQI_lead_12h)": NaN,
+        "corr(fire_activity_24h, AQI_lead_24h)": NaN,
+        "corr(fire_activity_48h, AQI_lead_48h)": NaN,
+        "corr(fire_activity_72h, AQI_lead_72h)": NaN
+      },
+      "disclaimer": "Exploratory diagnostics only \u2014 correlation is not causation."
+    },
+    "DEL_PB": {
+      "n_rows": 5000,
+      "time_start": "2025-06-06 16:30:00+00:00",
+      "time_end": "2025-12-31 23:30:00+00:00",
+      "feature_correlations_with_AQI": {
+        "fire_count_upwind": NaN,
+        "weighted_frp": NaN,
+        "fire_activity_6h": NaN,
+        "weighted_frp_lag_6h": NaN,
+        "fire_activity_12h": NaN,
+        "weighted_frp_lag_12h": NaN,
+        "fire_activity_24h": NaN,
+        "weighted_frp_lag_24h": NaN,
+        "fire_activity_48h": NaN,
+        "weighted_frp_lag_48h": NaN,
+        "fire_activity_72h": NaN,
+        "weighted_frp_lag_72h": NaN
+      },
+      "exploratory_lead_correlations": {
+        "corr(fire_activity_6h, AQI_lead_6h)": NaN,
+        "corr(fire_activity_12h, AQI_lead_12h)": NaN,
+        "corr(fire_activity_24h, AQI_lead_24h)": NaN,
+        "corr(fire_activity_48h, AQI_lead_48h)": NaN,
+        "corr(fire_activity_72h, AQI_lead_72h)": NaN
+      },
+      "disclaimer": "Exploratory diagnostics only \u2014 correlation is not causation."
+    },
+    "DEL_ALI": {
+      "n_rows": 5000,
+      "time_start": "2025-06-06 16:30:00+00:00",
+      "time_end": "2025-12-31 23:30:00+00:00",
+      "feature_correlations_with_AQI": {
+        "fire_count_upwind": NaN,
+        "weighted_frp": NaN,
+        "fire_activity_6h": NaN,
+        "weighted_frp_lag_6h": NaN,
+        "fire_activity_12h": NaN,
+        "weighted_frp_lag_12h": NaN,
+        "fire_activity_24h": NaN,
+        "weighted_frp_lag_24h": NaN,
+        "fire_activity_48h": NaN,
+        "weighted_frp_lag_48h": NaN,
+        "fire_activity_72h": NaN,
+        "weighted_frp_lag_72h": NaN
+      },
+      "exploratory_lead_correlations": {
+        "corr(fire_activity_6h, AQI_lead_6h)": NaN,
+        "corr(fire_activity_12h, AQI_lead_12h)": NaN,
+        "corr(fire_activity_24h, AQI_lead_24h)": NaN,
+        "corr(fire_activity_48h, AQI_lead_48h)": NaN,
+        "corr(fire_activity_72h, AQI_lead_72h)": NaN
+      },
+      "disclaimer": "Exploratory diagnostics only \u2014 correlation is not causation."
+    }
+  },
+  "status": "complete"
+}

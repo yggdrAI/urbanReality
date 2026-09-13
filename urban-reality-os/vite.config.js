@@ -4,9 +4,14 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   plugins: [react({ fastRefresh: true })],
   server: {
+    host: true, // 0.0.0.0 — reachable on LAN Wi‑Fi
     port: 5173,
     strictPort: true,
-    hmr: { protocol: 'ws', host: 'localhost', port: 5173 },
+    // Let Vite advertise the correct LAN host for HMR (don't force localhost)
+    hmr: {
+      protocol: 'ws',
+      clientPort: 5173,
+    },
     middlewareMode: false,
     proxy: {
       // Optional Urban Reality backend (OpenAQ / Overpass / auth / …).

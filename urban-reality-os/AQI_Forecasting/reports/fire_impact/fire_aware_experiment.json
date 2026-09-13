@@ -1,0 +1,324 @@
+{
+  "experiment": "baseline_vs_fire_aware",
+  "production_fire_features_enabled": false,
+  "note": "Offline only. Fire features are NOT enabled in production LightGBM unless factors.use_live_nasa_fire_features_in_production=true after validation. Correlation/improvement here is exploratory \u2014 not scientific validation of causation.",
+  "horizons": {
+    "1": {
+      "baseline": {
+        "val": {
+          "MAE": 19.807215117384196,
+          "RMSE": 29.502583712365652,
+          "R2": 0.9580778149354698,
+          "MAPE": 9.693408359667142,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 19.67988675066353,
+          "RMSE": 27.431340377823968,
+          "R2": 0.9115551204505582,
+          "MAPE": 6.385638336546508,
+          "n": 6006
+        }
+      },
+      "fire_aware": {
+        "val": {
+          "MAE": 20.688678830485888,
+          "RMSE": 30.556933438370272,
+          "R2": 0.9550278816894309,
+          "MAPE": 10.191667921017046,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 22.069703677117317,
+          "RMSE": 30.461232837609455,
+          "R2": 0.8909379669400913,
+          "MAPE": 7.518336147806509,
+          "n": 6006
+        }
+      },
+      "fire_feature_count": 45,
+      "val_mae_improved": false,
+      "test_mae_improved": false,
+      "n_train": 27868,
+      "n_val": 5907,
+      "n_test": 6006
+    },
+    "6": {
+      "baseline": {
+        "val": {
+          "MAE": 50.419921590086574,
+          "RMSE": 66.15743106679483,
+          "R2": 0.7860833374228503,
+          "MAPE": 25.276398013853523,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 52.024062368298594,
+          "RMSE": 68.38881045589865,
+          "R2": 0.4499245914856851,
+          "MAPE": 17.357782500018704,
+          "n": 6006
+        }
+      },
+      "fire_aware": {
+        "val": {
+          "MAE": 50.49861974674613,
+          "RMSE": 67.29105312026857,
+          "R2": 0.7786895105111883,
+          "MAPE": 22.7622296506281,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 55.661635707892124,
+          "RMSE": 73.11796535282511,
+          "R2": 0.37121767374444425,
+          "MAPE": 19.156014448820127,
+          "n": 6006
+        }
+      },
+      "fire_feature_count": 45,
+      "val_mae_improved": false,
+      "test_mae_improved": false,
+      "n_train": 27868,
+      "n_val": 5907,
+      "n_test": 6006
+    },
+    "12": {
+      "baseline": {
+        "val": {
+          "MAE": 53.94620540895409,
+          "RMSE": 70.55748336639148,
+          "R2": 0.7538917472303125,
+          "MAPE": 28.09174287177075,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 52.47247421779669,
+          "RMSE": 69.64798046025251,
+          "R2": 0.4233273528034255,
+          "MAPE": 18.29106827079211,
+          "n": 6006
+        }
+      },
+      "fire_aware": {
+        "val": {
+          "MAE": 55.81696145239813,
+          "RMSE": 73.62065213741835,
+          "R2": 0.7320589016151833,
+          "MAPE": 25.55664782612092,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 57.89656004879773,
+          "RMSE": 77.5065515932481,
+          "R2": 0.28585051722342325,
+          "MAPE": 20.533788057104783,
+          "n": 6006
+        }
+      },
+      "fire_feature_count": 45,
+      "val_mae_improved": false,
+      "test_mae_improved": false,
+      "n_train": 27868,
+      "n_val": 5907,
+      "n_test": 6006
+    },
+    "24": {
+      "baseline": {
+        "val": {
+          "MAE": 55.47247411958675,
+          "RMSE": 72.29378045933215,
+          "R2": 0.7429825354965869,
+          "MAPE": 28.639408331182487,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 52.03703232599404,
+          "RMSE": 69.10143442784216,
+          "R2": 0.43380472981000473,
+          "MAPE": 18.228563698957856,
+          "n": 6006
+        }
+      },
+      "fire_aware": {
+        "val": {
+          "MAE": 55.259714572517304,
+          "RMSE": 72.45962011927226,
+          "R2": 0.7418020030263781,
+          "MAPE": 27.333968445564675,
+          "n": 5907
+        },
+        "test": {
+          "MAE": 54.53122944487765,
+          "RMSE": 72.44929860741483,
+          "R2": 0.37761304353962677,
+          "MAPE": 19.1235836136873,
+          "n": 6006
+        }
+      },
+      "fire_feature_count": 45,
+      "val_mae_improved": false,
+      "test_mae_improved": false,
+      "n_train": 27868,
+      "n_val": 5907,
+      "n_test": 6006
+    },
+    "48": {
+      "baseline": {
+        "val": {
+          "MAE": 63.993346492550714,
+          "RMSE": 82.55968737084136,
+          "R2": 0.6562770299357861,
+          "MAPE": 33.07761191488903,
+          "n": 5911
+        },
+        "test": {
+          "MAE": 56.11800175854664,
+          "RMSE": 72.47081829198063,
+          "R2": 0.3652034320108487,
+          "MAPE": 19.836905647063357,
+          "n": 6006
+        }
+      },
+      "fire_aware": {
+        "val": {
+          "MAE": 62.81940585519122,
+          "RMSE": 80.69185653453873,
+          "R2": 0.6716538776910774,
+          "MAPE": 31.500592158804697,
+          "n": 5911
+        },
+        "test": {
+          "MAE": 57.41125684807265,
+          "RMSE": 73.86103801667645,
+          "R2": 0.34061501512069314,
+          "MAPE": 20.27724782287046,
+          "n": 6006
+        }
+      },
+      "fire_feature_count": 45,
+      "val_mae_improved": true,
+      "test_mae_improved": false,
+      "n_train": 27868,
+      "n_val": 5911,
+      "n_test": 6006
+    },
+    "72": {
+      "baseline": {
+        "val": {
+          "MAE": 69.26440768766247,
+          "RMSE": 87.20528772449866,
+          "R2": 0.5969786606614803,
+          "MAPE": 35.34340825857177,
+          "n": 5914
+        },
+        "test": {
+          "MAE": 57.747433036779896,
+          "RMSE": 74.7610159447397,
+          "R2": 0.3299818717874313,
+          "MAPE": 20.58951200170189,
+          "n": 6006
+        }
+      },
+      "fire_aware": {
+        "val": {
+          "MAE": 70.05124463028437,
+          "RMSE": 87.09269648417386,
+          "R2": 0.5980186751059595,
+          "MAPE": 36.57911567902698,
+          "n": 5914
+        },
+        "test": {
+          "MAE": 59.253280977037456,
+          "RMSE": 75.51947357459345,
+          "R2": 0.316318116041962,
+          "MAPE": 20.730618964943975,
+          "n": 6006
+        }
+      },
+      "fire_feature_count": 45,
+      "val_mae_improved": false,
+      "test_mae_improved": false,
+      "n_train": 27868,
+      "n_val": 5914,
+      "n_test": 6006
+    }
+  },
+  "improved": false,
+  "improved_horizons": [
+    "48"
+  ],
+  "status": "complete",
+  "data": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\model_table.parquet",
+    "stations": [
+      "DEL_DWK",
+      "DEL_LOD",
+      "DEL_BAW",
+      "DEL_AV",
+      "DEL_PB",
+      "DEL_ALI"
+    ],
+    "max_rows": 40000,
+    "rows_after_station_filter": 368214,
+    "filter": "stubble_months_oct_nov",
+    "truncated_to_recent": 40000,
+    "rows_used": 40000,
+    "time_start": "2021-10-28 05:30:00+00:00",
+    "time_end": "2025-11-30 23:30:00+00:00",
+    "fire_columns": [
+      "fire_count_100km_24h",
+      "fire_count_200km_12h",
+      "fire_count_200km_24h",
+      "fire_count_200km_48h",
+      "fire_count_200km_6h",
+      "fire_count_200km_72h",
+      "fire_count_25km_24h",
+      "fire_count_500km_12h",
+      "fire_count_500km_24h",
+      "fire_count_500km_48h",
+      "fire_count_500km_6h",
+      "fire_count_500km_72h",
+      "fire_count_50km_24h",
+      "fire_frp_dist_wind_time_weighted_500km_24h",
+      "fire_frp_sum_100km_24h",
+      "fire_frp_sum_200km_12h",
+      "fire_frp_sum_200km_24h",
+      "fire_frp_sum_200km_48h",
+      "fire_frp_sum_200km_6h",
+      "fire_frp_sum_200km_72h",
+      "fire_frp_sum_25km_24h",
+      "fire_frp_sum_500km_12h",
+      "fire_frp_sum_500km_24h",
+      "fire_frp_sum_500km_48h",
+      "fire_frp_sum_500km_6h",
+      "fire_frp_sum_500km_72h",
+      "fire_frp_sum_50km_24h",
+      "fire_influence_index",
+      "fire_influence_index_lag_1h",
+      "fire_influence_index_lag_24h",
+      "fire_influence_index_lag_6h",
+      "fire_influence_index_roll_24h_mean",
+      "fire_x_upwind",
+      "fire_x_wind_speed",
+      "firms_coverage_flag",
+      "hours_since_nearest_fire",
+      "stubble_season_proxy",
+      "upwind_fire_count_200km_24h",
+      "upwind_fire_count_500km_24h",
+      "upwind_fire_frp_weighted_24h",
+      "upwind_fire_frp_weighted_24h_lag_1h",
+      "upwind_fire_frp_weighted_24h_lag_24h",
+      "upwind_fire_frp_weighted_24h_lag_6h",
+      "upwind_fire_frp_weighted_24h_roll_24h_mean",
+      "upwind_fire_frp_weighted_500km_24h"
+    ]
+  },
+  "feature_counts": {
+    "baseline": 81,
+    "fire_aware": 126,
+    "fire_only": 45
+  },
+  "recommendation": "Do NOT force fire features into production \u2014 offline validation did not show clear, consistent validation MAE improvement across horizons.",
+  "production_model_uses_live_nasa_fire_features": false
+}

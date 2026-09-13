@@ -22,7 +22,7 @@
   --aqi-right-w: clamp(280px, 24vw, 340px);
   --aqi-br-w: min(200px, 22vw);
   --aqi-br-custom-h: 112px; /* Custom Location Cancel/Save card */
-  --aqi-br-dock-h: 150px; /* legend + Stations/Heatmap stack */
+  --aqi-br-dock-h: 88px; /* compact India AQI legend only — NASA layers live in Layers FAB */
   --aqi-layers-size: 52px;
   --aqi-ctrl-gap: 12px;
   --aqi-zoom-w: 40px;
@@ -455,6 +455,233 @@ html.aqi-mode-active .layer-hover-control.layer-hover-control {
   background: rgba(14, 165, 233, 0.22);
 }
 
+.aqi-layer-toggles--fire button {
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  padding: 5px 6px;
+}
+
+.aqi-layer-toggles--fire button.is-on {
+  border-color: rgba(249, 115, 22, 0.55);
+  background: rgba(249, 115, 22, 0.18);
+}
+
+/* AQI-mode Layers FAB tray — sit to the RIGHT of the left dock (not under it) */
+html.aqi-mode-active .layer-expand-panel.is-aqi-mode,
+.layer-expand-panel.is-aqi-mode {
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  position: fixed !important;
+  left: var(--aqi-left-rail) !important;
+  bottom: var(--aqi-edge) !important;
+  top: auto !important;
+  width: min(300px, calc(100vw - var(--aqi-left-rail) - var(--aqi-right-rail) - 16px)) !important;
+  max-width: min(300px, 70vw) !important;
+  max-height: min(440px, calc(100vh - var(--aqi-edge) - var(--aqi-top-nav-h) - 24px)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding: 10px !important;
+  z-index: calc(var(--aqi-z-chrome) + 50) !important;
+  transform: translateY(8px) scale(0.96) !important;
+  pointer-events: none;
+}
+
+html.aqi-mode-active .layer-expand-panel.is-aqi-mode.is-open,
+.layer-expand-panel.is-aqi-mode.is-open {
+  transform: translateY(0) scale(1) !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  background: rgba(8, 15, 28, 0.96) !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+html.aqi-mode-active .layer-hover-control {
+  z-index: calc(var(--aqi-z-chrome) + 40) !important;
+}
+
+/* Keep left dock clear of the Layers FAB */
+html.aqi-mode-active .aqi-left-dock {
+  bottom: calc(var(--aqi-edge) + var(--aqi-layers-size) + 18px) !important;
+  max-height: calc(100vh - var(--aqi-edge) - var(--aqi-layers-size) - 28px - 12px) !important;
+}
+
+.aqi-layers-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  color: #e2e8f0;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.aqi-layers-panel__title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.aqi-layers-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aqi-layers-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.55);
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.aqi-layers-panel__row.is-on {
+  border-color: rgba(56, 189, 248, 0.5);
+  background: rgba(14, 165, 233, 0.18);
+}
+
+.aqi-layers-panel__row.is-accent.is-on {
+  border-color: rgba(249, 115, 22, 0.55);
+  background: rgba(249, 115, 22, 0.16);
+}
+
+.aqi-layers-panel__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: #64748b;
+  flex-shrink: 0;
+}
+
+.aqi-layers-panel__row.is-on .aqi-layers-panel__dot {
+  background: #38bdf8;
+}
+
+.aqi-layers-panel__row.is-accent.is-on .aqi-layers-panel__dot {
+  background: #f97316;
+}
+
+.aqi-layers-panel__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.aqi-layers-panel__label {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.aqi-layers-panel__hint {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.aqi-layers-panel__legend {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(249, 115, 22, 0.35);
+  background: rgba(67, 20, 7, 0.35);
+}
+
+.aqi-layers-panel__legend-title {
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: #fdba74;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.aqi-layers-panel__frp {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  color: #cbd5e1;
+  margin-bottom: 6px;
+}
+
+.aqi-layers-panel__frp i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.aqi-layers-panel__status {
+  font-size: 10px;
+  color: #e2e8f0;
+  margin-bottom: 4px;
+}
+
+.aqi-layers-panel__note {
+  font-size: 9px;
+  color: #a8a29e;
+  line-height: 1.35;
+}
+
+.aqi-fire-popup {
+  min-width: 180px;
+  max-width: 240px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(8, 15, 32, 0.94);
+  border: 1px solid rgba(249, 115, 22, 0.45);
+  color: #e2e8f0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.aqi-fire-popup-kicker {
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: #fdba74;
+  font-weight: 700;
+}
+
+.aqi-fire-popup-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin: 4px 0 8px;
+  color: #fff7ed;
+}
+
+.aqi-fire-popup-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  margin-bottom: 3px;
+  color: #94a3b8;
+}
+
+.aqi-fire-popup-row strong {
+  color: #e2e8f0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.aqi-fire-popup-note {
+  margin-top: 8px;
+  font-size: 9px;
+  color: #78716c;
+  line-height: 1.35;
+}
+
 /* legacy class kept as alias */
 .aqi-legend-stack {
   display: contents;
@@ -552,18 +779,11 @@ html.aqi-mode-active .aqi-custom-location {
   box-sizing: border-box !important;
 }
 
-/* Lat/Lng readout — left-aligned with Layers FAB, always above the layers tray */
+/* Lat/Lng readout — hidden in AQI Forecast (clutters Layers FAB) */
 html.aqi-mode-active .latlng-box {
-  position: fixed !important;
-  left: var(--aqi-edge) !important;
-  /* Layers FAB (52) + open tray (~70, vertically centered on FAB) + gap */
-  bottom: calc(var(--aqi-edge) + 96px) !important;
-  right: auto !important;
-  top: auto !important;
-  z-index: calc(var(--aqi-z-chrome) + 30) !important;
-  max-width: min(260px, calc(100vw - 2 * var(--aqi-edge)));
+  display: none !important;
+  visibility: hidden !important;
   pointer-events: none !important;
-  box-sizing: border-box !important;
 }
 
 @media (max-width: 1366px) {
@@ -571,7 +791,7 @@ html.aqi-mode-active .latlng-box {
     --aqi-left-w: clamp(200px, 20vw, 240px);
     --aqi-right-w: clamp(260px, 26vw, 320px);
     --aqi-br-custom-h: 108px;
-    --aqi-br-dock-h: 150px;
+    --aqi-br-dock-h: 88px;
   }
 }
 

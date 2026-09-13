@@ -86,6 +86,48 @@ def fire_activity(location: str | None = None, station: str | None = None):
     return handlers.fire_activity(location=location, station=station)
 
 
+@router.get("/nasa-fires")
+def nasa_fires(
+    day_range: int = Query(default=3, ge=1, le=10),
+    west: float | None = None,
+    south: float | None = None,
+    east: float | None = None,
+    north: float | None = None,
+):
+    """Live NASA FIRMS VIIRS detections (GeoJSON + normalized records)."""
+    return handlers.nasa_fire_detections(
+        day_range=day_range, west=west, south=south, east=east, north=north
+    )
+
+
+@router.get("/nasa-fire-impact")
+def nasa_fire_impact(
+    station: str | None = Query(default=None, description="Optional single station_id"),
+    day_range: int = Query(default=3, ge=1, le=10),
+    include_aerosol: bool = Query(default=True),
+):
+    """Station-specific fire influence, why-AQI panel, transport corridors."""
+    return handlers.nasa_fire_impact(
+        station=station, day_range=day_range, include_aerosol=include_aerosol
+    )
+
+
+@router.get("/nasa-aerosol")
+def nasa_aerosol(
+    station: str | None = Query(default=None),
+    latitude: float | None = Query(default=None),
+    longitude: float | None = Query(default=None),
+):
+    """NASA OMPS Aerosol Index (or supporting AOD proxy). Not PM2.5 / not AQI."""
+    return handlers.nasa_aerosol(station=station, latitude=latitude, longitude=longitude)
+
+
+@router.get("/fire-influence-validation")
+def fire_influence_validation(stations: str | None = Query(default=None)):
+    """Station-isolation validation for DEL_DWK / DEL_LOD / …"""
+    return handlers.fire_influence_validation(stations=stations)
+
+
 @router.get("/regional-transport")
 def regional_transport(location: str | None = None, station: str | None = None):
     return handlers.regional_transport(location=location, station=station)

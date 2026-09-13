@@ -54,6 +54,14 @@ export const createUiSlice = (set) => ({
   aqiMapHorizon: 'current',
   aqiMapShowHeatmap: true,
   aqiMapShowStations: true,
+  /** NASA fire-impact map layers (AQI mode only). */
+  aqiMapShowNasaFire: false,
+  aqiMapShowSmokeAerosol: false,
+  aqiMapShowWindTransport: false,
+  aqiMapShowFireInfluence: false,
+  aqiFireImpact: null,
+  aqiFireDetectionCount: null,
+  aqiFireLoadStatus: null, // 'idle' | 'loading' | 'ready' | 'empty' | 'error'
   aqiTimelineSummary: null,
   aqiSystemStatus: null,
   /** Focus hotspots panel when entering AQI mode from menu */
@@ -94,6 +102,13 @@ export const createUiSlice = (set) => ({
   setAqiIntelligenceOpen: (open) => set({ aqiIntelligenceOpen: !!open }),
   setAqiMapShowHeatmap: (on) => set({ aqiMapShowHeatmap: !!on }),
   setAqiMapShowStations: (on) => set({ aqiMapShowStations: !!on }),
+  setAqiMapShowNasaFire: (on) => set({ aqiMapShowNasaFire: !!on }),
+  setAqiMapShowSmokeAerosol: (on) => set({ aqiMapShowSmokeAerosol: !!on }),
+  setAqiMapShowWindTransport: (on) => set({ aqiMapShowWindTransport: !!on }),
+  setAqiMapShowFireInfluence: (on) => set({ aqiMapShowFireInfluence: !!on }),
+  setAqiFireImpact: (payload) => set({ aqiFireImpact: payload || null }),
+  setAqiFireDetectionCount: (n) => set({ aqiFireDetectionCount: Number.isFinite(Number(n)) ? Number(n) : null }),
+  setAqiFireLoadStatus: (status) => set({ aqiFireLoadStatus: status || null }),
   setAqiTimelineSummary: (summary) => set({ aqiTimelineSummary: summary }),
   setAqiSystemStatus: (status) => set({ aqiSystemStatus: status }),
   setAqiFocusHotspots: (on) => set({ aqiFocusHotspots: !!on }),

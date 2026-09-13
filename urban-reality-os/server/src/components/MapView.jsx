@@ -1176,7 +1176,7 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       />
       <BottomBar />
       <CitySuggestions map={mapRef.current} visible={showSuggestions} />
-      <CoordinateDisplay mapRef={mapRef} />
+      {!aqiMode && <CoordinateDisplay mapRef={mapRef} />}
       <FacilityListPanel facilityData={facilityData} layers={layers} mapRef={mapRef} />
       {layers.nasaEvents && (
         <div style={{ pointerEvents: 'auto' }}>
@@ -1248,6 +1248,7 @@ const PanelRoot = memo(function PanelRoot({
   setActivePanel, setAppMode, setBuildMode,
   mapReady, onLocationSelect, onFlyThrough, flyThroughActive,
 }) {
+  const aqiMode = useMapStore((s) => s.aqiMode);
   return (
     <>
       {/* Loading Overlay */}
@@ -1550,7 +1551,7 @@ const PanelRoot = memo(function PanelRoot({
       <EconomicPanel data={impactData} demographics={demographics} analysis={urbanAnalysis} analysisLoading={analysisLoading} />
       <CitySuggestions map={mapRef.current} visible={showSuggestions} />
       <FacilityStatsPanel facilityData={facilityData} layers={layers} facilityViewMode={facilityViewMode} />
-      <CoordinateDisplay mapRef={mapRef} />
+      {!aqiMode && <CoordinateDisplay mapRef={mapRef} />}
       <FacilityListPanel facilityData={facilityData} layers={layers} mapRef={mapRef} />
     </>
   );

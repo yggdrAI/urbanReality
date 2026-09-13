@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import useMapStore from '../../store/useMapStore';
 import { useEnvironmentLayerActions, useEnvironmentLayerStore } from '../../store/EnvironmentLayerStore';
 import { applyVisualPreset } from '../../engines/MapVisualPresets';
+import AqiLayersPanel from '../../components/AqiLayersPanel';
 
 const CLICK_DEBOUNCE_MS = 120;
 const ENV_RADIAL_ITEMS = Object.freeze([
@@ -727,6 +728,7 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   const [isOpen, setIsOpen] = useState(false);
   const [isTouch, setIsTouch] = useState(false);
   const visualPreset = useMapStore((s) => s.visualPreset) || 'reality';
+  const aqiMode = useMapStore((s) => s.aqiMode);
   const environmentMetric = useMapStore((s) => s.environmentMetric);
   const environmentLayer = useEnvironmentLayerStore();
   const {
@@ -780,7 +782,8 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
     { id: 'nasa', label: 'NASA Events', previewSrc: PREVIEWS.nasa },
   ]), []);
 
-  const finalOpen = isTouch ? isPinnedOpen : isOpen;
+  // AQI mode: click-to-pin only (ignore hover collapse) so NASA toggles stay usable.
+  const finalOpen = (isTouch || aqiMode) ? isPinnedOpen : isOpen;
 
   const applyLayer = useCallback((id) => {
     const now = performance.now();
@@ -1066,18 +1069,18 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   }, []);
 
   const openPanel = useCallback(() => {
-    if (isTouch) return;
+    if (isTouch || aqiMode) return;
     clearCollapseTimer();
     setIsOpen(true);
-  }, [clearCollapseTimer, isTouch]);
+  }, [aqiMode, clearCollapseTimer, isTouch]);
 
   const closePanel = useCallback(() => {
-    if (isTouch) return;
+    if (isTouch || aqiMode) return;
     clearCollapseTimer();
     collapseTimerRef.current = window.setTimeout(() => {
       setIsOpen(false);
     }, 180);
-  }, [clearCollapseTimer, isTouch]);
+  }, [aqiMode, clearCollapseTimer, isTouch]);
 
   const handleIconHover = useCallback(() => {
     openPanel();
@@ -1109,13 +1112,22 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
 
   const handleTriggerClick = useCallback(() => {
     clearCollapseTimer();
+    if (aqiMode || isTouch) {
+      setIsPinnedOpen((prev) => {
+        const next = !prev;
+        if (!next) setIsOpen(false);
+        else setIsOpen(true);
+        return next;
+      });
+      return;
+    }
     setIsPinnedOpen((prev) => {
       const next = !prev;
       if (!next) setIsOpen(false);
       return next;
     });
-    if (!isTouch) setIsOpen(true);
-  }, [clearCollapseTimer, isTouch]);
+    setIsOpen(true);
+  }, [aqiMode, clearCollapseTimer, isTouch]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1139,20 +1151,33 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
   }, []);
 
   useEffect(() => {
-    if (!isTouch || !isPinnedOpen) return;
+    // Outside-click closes pinned tray on touch only.
+    // AQI desktop uses explicit Layers click so NASA toggles are not cancelled mid-pointerdown.
+    if (!isPinnedOpen || !isTouch) return;
     const handleOutsidePointer = (event) => {
-      const root = document.querySelector('.layer-hover-control');
+      const root = layerControlRef.current;
       if (!root) return;
-      if (!root.contains(event.target)) {
-        setIsPinnedOpen(false);
-        closeEnvironmentRadial();
-      }
+      if (root.contains(event.target)) return;
+      setIsPinnedOpen(false);
+      setIsOpen(false);
+      closeEnvironmentRadial();
     };
     document.addEventListener('pointerdown', handleOutsidePointer);
     return () => document.removeEventListener('pointerdown', handleOutsidePointer);
   }, [closeEnvironmentRadial, isPinnedOpen, isTouch]);
 
   useEffect(() => () => clearCollapseTimer(), [clearCollapseTimer]);
+
+  useEffect(() => {
+    if (aqiMode) {
+      // Open Layers once in AQI mode so NASA Stubble Burning is discoverable for demos.
+      setIsPinnedOpen(true);
+      setIsOpen(true);
+    } else {
+      setIsPinnedOpen(false);
+      setIsOpen(false);
+    }
+  }, [aqiMode]);
 
   useEffect(() => {
     if (!finalOpen) {
@@ -1205,44 +1230,48 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
           </button>
 
           <div
-            className={`layer-expand-panel${finalOpen ? ' is-open' : ''}`}
+            className={`layer-expand-panel${finalOpen ? ' is-open' : ''}${aqiMode ? ' is-aqi-mode' : ''}`}
             onMouseEnter={handlePanelEnter}
             onMouseLeave={handlePanelLeave}
           >
-            {items.map((item) => {
-              if (item.id !== 'airQuality') {
-                return (
-                  <LayerCard
-                    key={item.id}
-                    id={item.id}
-                    label={item.label}
-                    previewSrc={item.previewSrc}
-                    active={isItemActive(item.id)}
-                    disabled={!!item.disabled}
-                    onSelect={handleSelect}
-                  />
-                );
-              }
+            {aqiMode ? (
+              <AqiLayersPanel />
+            ) : (
+              items.map((item) => {
+                if (item.id !== 'airQuality') {
+                  return (
+                    <LayerCard
+                      key={item.id}
+                      id={item.id}
+                      label={item.label}
+                      previewSrc={item.previewSrc}
+                      active={isItemActive(item.id)}
+                      disabled={!!item.disabled}
+                      onSelect={handleSelect}
+                    />
+                  );
+                }
 
-              return (
-                <div
-                  key={item.id}
-                  className="layer-card-stack"
-                  onMouseEnter={openEnvironmentMenu}
-                  onMouseLeave={closeEnvironmentMenu}
-                >
-                  <LayerCard
-                    id={item.id}
-                    label={item.label}
-                    previewSrc={item.previewSrc}
-                    active={isItemActive(item.id)}
-                    disabled={!!item.disabled}
-                    buttonRef={environmentButtonRef}
-                    onSelect={handleEnvironmentCardClick}
-                  />
-                </div>
-              );
-            })}
+                return (
+                  <div
+                    key={item.id}
+                    className="layer-card-stack"
+                    onMouseEnter={openEnvironmentMenu}
+                    onMouseLeave={closeEnvironmentMenu}
+                  >
+                    <LayerCard
+                      id={item.id}
+                      label={item.label}
+                      previewSrc={item.previewSrc}
+                      active={isItemActive(item.id)}
+                      disabled={!!item.disabled}
+                      buttonRef={environmentButtonRef}
+                      onSelect={handleEnvironmentCardClick}
+                    />
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

@@ -179,6 +179,46 @@ export async function fetchNcrMapSurface(opts = {}) {
   return data;
 }
 
+/**
+ * Live NASA FIRMS detections for the NASA FIRE map layer (GeoJSON).
+ * Server-side only — never sends NASA_FIRMS_MAP_KEY to the browser.
+ */
+export async function fetchNasaFires(opts = {}) {
+  const dayRange = Number.isFinite(Number(opts.dayRange)) ? Number(opts.dayRange) : 3;
+  const qs = new URLSearchParams({ day_range: String(dayRange) });
+  const url = `${baseUrl(opts)}/api/v1/nasa-fires?${qs.toString()}`;
+  const data = await fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 60000 });
+  if (!data || typeof data !== 'object') {
+    throw new Error('Malformed NASA fires response.');
+  }
+  return data;
+}
+
+/**
+ * Station-specific fire influence + why-AQI panel + transport corridors.
+ */
+export async function fetchNasaFireImpact(opts = {}) {
+  const qs = new URLSearchParams();
+  if (opts.station) qs.set('station', String(opts.station));
+  if (opts.dayRange != null) qs.set('day_range', String(opts.dayRange));
+  if (opts.includeAerosol === false) qs.set('include_aerosol', 'false');
+  const url = `${baseUrl(opts)}/api/v1/nasa-fire-impact?${qs.toString()}`;
+  const data = await fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 120000 });
+  if (!data || typeof data !== 'object') {
+    throw new Error('Malformed NASA fire-impact response.');
+  }
+  return data;
+}
+
+export async function fetchNasaAerosol(opts = {}) {
+  const qs = new URLSearchParams();
+  if (opts.station) qs.set('station', String(opts.station));
+  if (opts.latitude != null) qs.set('latitude', String(opts.latitude));
+  if (opts.longitude != null) qs.set('longitude', String(opts.longitude));
+  const url = `${baseUrl(opts)}/api/v1/nasa-aerosol?${qs.toString()}`;
+  return fetchJson(url, { ...opts, timeoutMs: opts.timeoutMs ?? 30000 });
+}
+
 export function aqiAtHorizon(stationRow, horizon = 'current') {
   if (!stationRow) return null;
   if (horizon === 'current' || horizon == null || horizon === '') {

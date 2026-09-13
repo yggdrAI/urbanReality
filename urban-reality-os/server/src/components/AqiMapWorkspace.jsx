@@ -7,10 +7,21 @@ import {
   categoryAtHorizon,
   categoryColorFromAqi,
   categoryNameFromAqi,
+  fetchNasaFireImpact,
+  fetchNasaFires,
   fetchNcrMapSurface,
   safeAqiNumber,
   surfaceToGeoJSON,
 } from '../adapters/aqiForecastAdapter';
+import {
+  FIRE_POINTS,
+  ensureFireLayers,
+  formatFirePopupHtml,
+  paintAerosol,
+  paintFireDetections,
+  paintInfluenceStations,
+  paintTransport,
+} from '../adapters/aqiFireMapLayers';
 import {
   alertSeverityColor,
   buildAlertFeed,
@@ -67,9 +78,15 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   const setIntelligenceOpen = useMapStore((s) => s.setAqiIntelligenceOpen);
   const mapHorizon = useMapStore((s) => s.aqiMapHorizon) || 'current';
   const showHeatmap = useMapStore((s) => s.aqiMapShowHeatmap !== false);
-  const setShowHeatmap = useMapStore((s) => s.setAqiMapShowHeatmap);
   const showStations = useMapStore((s) => s.aqiMapShowStations !== false);
-  const setShowStations = useMapStore((s) => s.setAqiMapShowStations);
+  const showNasaFire = useMapStore((s) => !!s.aqiMapShowNasaFire);
+  const fireDetectionCount = useMapStore((s) => s.aqiFireDetectionCount);
+  const showSmokeAerosol = useMapStore((s) => !!s.aqiMapShowSmokeAerosol);
+  const showWindTransport = useMapStore((s) => !!s.aqiMapShowWindTransport);
+  const showFireInfluence = useMapStore((s) => !!s.aqiMapShowFireInfluence);
+  const setFireImpact = useMapStore((s) => s.setAqiFireImpact);
+  const setFireDetectionCount = useMapStore((s) => s.setAqiFireDetectionCount);
+  const setFireLoadStatus = useMapStore((s) => s.setAqiFireLoadStatus);
   const setTimelineSummary = useMapStore((s) => s.setAqiTimelineSummary);
   const setSystemStatus = useMapStore((s) => s.setAqiSystemStatus);
   const setMapSurface = useMapStore((s) => s.setAqiMapSurface);
@@ -89,10 +106,16 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   const [hoverId, setHoverId] = useState(null);
   const [hotspotsOpen, setHotspotsOpen] = useState(true);
   const [statusOpen, setStatusOpen] = useState(false);
+  const [fireGeojson, setFireGeojson] = useState(null);
+  const [stationFireImpact, setStationFireImpact] = useState(null);
+  const [allFireStations, setAllFireStations] = useState([]);
   const popupRef = useRef(null);
+  const firePopupRef = useRef(null);
   const abortRef = useRef(null);
+  const fireAbortRef = useRef(null);
   const layersReady = useRef(false);
   const surfaceRef = useRef(null);
+  const fireLoadTimer = useRef(null);
 
   const overview = useMemo(() => buildCityOverview(surface, mapHorizon), [surface, mapHorizon]);
   const hotspots = useMemo(() => buildEnrichedHotspots(surface, mapHorizon, 5), [surface, mapHorizon]);
@@ -261,6 +284,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
       });
     }
     layersReady.current = true;
+    ensureFireLayers(map);
   }, []);
 
   const paintSurface = useCallback(() => {
@@ -278,6 +302,172 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
       /* style reload */
     }
   }, [surface, mapHorizon, stationId, showHeatmap, showStations]);
+
+  const paintFireLayers = useCallback(() => {
+    const map = MapEngine.getMap?.();
+    if (!map) return;
+    ensureFireLayers(map);
+    paintFireDetections(map, fireGeojson, { showFire: showNasaFire });
+    const selectedInf = stationFireImpact?.stations?.[0] || stationFireImpact;
+    paintAerosol(map, selectedInf || allFireStations, { showAerosol: showSmokeAerosol });
+    paintTransport(map, selectedInf, {
+      showTransport: showWindTransport,
+      showInfluence: showFireInfluence,
+    });
+    paintInfluenceStations(map, allFireStations.length ? allFireStations : (selectedInf ? [selectedInf] : []), {
+      showInfluence: showFireInfluence,
+    });
+  }, [
+    fireGeojson,
+    stationFireImpact,
+    allFireStations,
+    showNasaFire,
+    showSmokeAerosol,
+    showWindTransport,
+    showFireInfluence,
+  ]);
+
+  const loadFireData = useCallback(async () => {
+    const needFires = showNasaFire || showFireInfluence || showWindTransport || showSmokeAerosol;
+    if (!needFires) {
+      setFireLoadStatus?.('idle');
+      return;
+    }
+    fireAbortRef.current?.abort();
+    const controller = new AbortController();
+    fireAbortRef.current = controller;
+    setFireLoadStatus?.('loading');
+    try {
+      let nextGeo = null;
+      let detectionCount = 0;
+      // Prefer detections endpoint for map pins (cached); day_range=5 for demo coverage.
+      if (showNasaFire || showFireInfluence || showWindTransport) {
+        const fires = await fetchNasaFires({ dayRange: 5, signal: controller.signal, timeoutMs: 90000 });
+        if (controller.signal.aborted) return;
+        nextGeo = fires.geojson || { type: 'FeatureCollection', features: [] };
+        detectionCount = Number(fires.count) || (nextGeo.features?.length || 0);
+        setFireGeojson(nextGeo);
+        setFireDetectionCount?.(detectionCount);
+        setFireLoadStatus?.(detectionCount > 0 ? 'ready' : 'empty');
+
+        // Demo: zoom out enough to see North-India source fires + NCR together
+        if (showNasaFire && detectionCount > 0) {
+          const map = MapEngine.getMap?.();
+          const feats = nextGeo.features || [];
+          if (map?.fitBounds && feats.length) {
+            let minLng = Infinity;
+            let minLat = Infinity;
+            let maxLng = -Infinity;
+            let maxLat = -Infinity;
+            for (const f of feats) {
+              const [lng, lat] = f.geometry?.coordinates || [];
+              if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
+              minLng = Math.min(minLng, lng);
+              maxLng = Math.max(maxLng, lng);
+              minLat = Math.min(minLat, lat);
+              maxLat = Math.max(maxLat, lat);
+            }
+            // Always include Delhi NCR so AQI stations stay in frame
+            minLng = Math.min(minLng, 76.8);
+            maxLng = Math.max(maxLng, 77.5);
+            minLat = Math.min(minLat, 28.3);
+            maxLat = Math.max(maxLat, 28.9);
+            if (Number.isFinite(minLng) && Number.isFinite(maxLng)) {
+              try {
+                map.fitBounds(
+                  [[minLng, minLat], [maxLng, maxLat]],
+                  { padding: 60, maxZoom: 7.8, duration: 1100 },
+                );
+              } catch { /* style reload */ }
+            }
+          }
+        }
+      }
+
+      if (showFireInfluence) {
+        const bulk = await fetchNasaFireImpact({
+          dayRange: 5,
+          includeAerosol: false,
+          signal: controller.signal,
+          timeoutMs: 120000,
+        });
+        if (controller.signal.aborted) return;
+        setAllFireStations(bulk.stations || []);
+        if (!nextGeo && bulk.geojson) {
+          setFireGeojson(bulk.geojson);
+          detectionCount = bulk.geojson.features?.length || 0;
+          setFireDetectionCount?.(detectionCount);
+          setFireLoadStatus?.(detectionCount > 0 ? 'ready' : 'empty');
+        }
+        if (stationId) {
+          const selected = (bulk.stations || []).find((s) => String(s.station_id) === String(stationId));
+          if (selected) {
+            const wrapped = { ...bulk, stations: [selected] };
+            if (showSmokeAerosol) {
+              const impact = await fetchNasaFireImpact({
+                station: stationId,
+                dayRange: 5,
+                includeAerosol: true,
+                signal: controller.signal,
+                timeoutMs: 90000,
+              });
+              if (!controller.signal.aborted && impact?.stations?.[0]) {
+                setStationFireImpact(impact);
+                setFireImpact?.(impact);
+              } else {
+                setStationFireImpact(wrapped);
+                setFireImpact?.(wrapped);
+              }
+            } else {
+              setStationFireImpact(wrapped);
+              setFireImpact?.(wrapped);
+            }
+          }
+        }
+      } else if (stationId && (showWindTransport || showSmokeAerosol || showNasaFire)) {
+        const impact = await fetchNasaFireImpact({
+          station: stationId,
+          dayRange: 5,
+          includeAerosol: showSmokeAerosol,
+          signal: controller.signal,
+          timeoutMs: 90000,
+        });
+        if (controller.signal.aborted) return;
+        setStationFireImpact(impact);
+        setFireImpact?.(impact);
+        if (!nextGeo && impact.geojson) {
+          setFireGeojson(impact.geojson);
+          detectionCount = impact.geojson.features?.length || impact.firms?.count || 0;
+          setFireDetectionCount?.(detectionCount);
+          setFireLoadStatus?.(detectionCount > 0 ? 'ready' : 'empty');
+        }
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      console.warn('[AQI] NASA fire layer load failed', err);
+      setFireLoadStatus?.('error');
+    }
+  }, [
+    showNasaFire,
+    showFireInfluence,
+    showWindTransport,
+    showSmokeAerosol,
+    stationId,
+    setFireImpact,
+    setFireDetectionCount,
+    setFireLoadStatus,
+  ]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.dataset.aqiNasaFire = showNasaFire ? '1' : '0';
+    root.dataset.aqiFireCount = String(fireDetectionCount ?? 0);
+    return () => {
+      delete root.dataset.aqiNasaFire;
+      delete root.dataset.aqiFireCount;
+    };
+  }, [showNasaFire, fireDetectionCount]);
 
   const loadSurface = useCallback(async ({ warmBatch = 4 } = {}) => {
     abortRef.current?.abort();
@@ -418,6 +608,66 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   useEffect(() => {
     if (aqiMode) paintSurface();
   }, [aqiMode, paintSurface]);
+
+  // Debounced NASA fire / influence layer load
+  useEffect(() => {
+    if (!aqiMode) {
+      fireAbortRef.current?.abort();
+      return undefined;
+    }
+    const need = showNasaFire || showFireInfluence || showWindTransport || showSmokeAerosol;
+    if (!need) return undefined;
+    clearTimeout(fireLoadTimer.current);
+    fireLoadTimer.current = setTimeout(() => loadFireData(), 350);
+    return () => {
+      clearTimeout(fireLoadTimer.current);
+      fireAbortRef.current?.abort();
+    };
+  }, [aqiMode, loadFireData, showNasaFire, showFireInfluence, showWindTransport, showSmokeAerosol]);
+
+  useEffect(() => {
+    if (!aqiMode) return;
+    paintFireLayers();
+  }, [aqiMode, paintFireLayers]);
+
+  // Fire detection click → popup
+  useEffect(() => {
+    if (!aqiMode || !showNasaFire) return undefined;
+    const map = MapEngine.getMap?.();
+    if (!map) return undefined;
+
+    const onFireClick = (e) => {
+      const f = e?.features?.[0];
+      if (!f?.properties) return;
+      const coords = f.geometry?.coordinates;
+      if (!coords) return;
+      if (firePopupRef.current) {
+        firePopupRef.current.remove();
+        firePopupRef.current = null;
+      }
+      const el = document.createElement('div');
+      el.innerHTML = formatFirePopupHtml(f.properties);
+      const marker = new maplibregl.Marker({ element: el.firstElementChild || el, anchor: 'bottom', offset: [0, -8] })
+        .setLngLat(coords)
+        .addTo(map);
+      firePopupRef.current = marker;
+    };
+    const onEnter = () => { map.getCanvas().style.cursor = 'pointer'; };
+    const onLeave = () => { map.getCanvas().style.cursor = ''; };
+
+    map.on('click', FIRE_POINTS, onFireClick);
+    map.on('mouseenter', FIRE_POINTS, onEnter);
+    map.on('mouseleave', FIRE_POINTS, onLeave);
+    return () => {
+      map.off('click', FIRE_POINTS, onFireClick);
+      map.off('mouseenter', FIRE_POINTS, onEnter);
+      map.off('mouseleave', FIRE_POINTS, onLeave);
+      if (firePopupRef.current) {
+        firePopupRef.current.remove();
+        firePopupRef.current = null;
+      }
+    };
+  }, [aqiMode, showNasaFire]);
 
   // Selected / hover station card — custom Marker (no MapLibre Popup white chrome).
   useEffect(() => {
@@ -703,7 +953,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
         </aside>
       )}
 
-      <div className="aqi-br-dock" aria-label="AQI map layer controls">
+      <div className="aqi-br-dock" aria-label="AQI map legend">
         <div className="aqi-map-chrome-card aqi-legend-card" aria-label="India AQI legend">
           <div style={{ fontSize: 9, color: '#94a3b8', letterSpacing: '0.08em', marginBottom: 5 }}>INDIA AQI</div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -720,25 +970,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
             ))}
           </div>
           <div style={{ fontSize: 9, color: '#64748b', marginTop: 5, lineHeight: 1.3 }}>
-            Predicted surface from station forecasts
-          </div>
-        </div>
-        <div className="aqi-map-chrome-card" aria-label="Stations and heatmap toggles">
-          <div className="aqi-layer-toggles">
-            <button
-              type="button"
-              className={showStations ? 'is-on' : ''}
-              onClick={() => setShowStations(!showStations)}
-            >
-              Stations
-            </button>
-            <button
-              type="button"
-              className={showHeatmap ? 'is-on' : ''}
-              onClick={() => setShowHeatmap(!showHeatmap)}
-            >
-              Heatmap
-            </button>
+            Predicted surface · layers → bottom-left
           </div>
         </div>
       </div>

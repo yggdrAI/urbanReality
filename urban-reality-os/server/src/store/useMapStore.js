@@ -15,4 +15,8 @@ const useMapStore = create((set, get) => ({
   ...createAuthSlice(set, get),
 }));
 
+if (typeof window !== 'undefined') {
+  window.__UR_MAP_STORE__ = useMapStore;
+}
+
 export default useMapStore;

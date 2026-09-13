@@ -203,6 +203,19 @@ factors:
   download_firms_on_pipeline: false
   firms_years: [2018]
   # ERA5 Nov-2024 PBL is optional (joined in FE); primary weather remains yearly interim.
+  # Live NASA FIRMS map / influence features — NEVER inject into production LightGBM
+  # until offline experiment shows improvement and leakage tests pass.
+  use_live_nasa_fire_features_in_production: false
+  firms_live_day_range: 3
+  # North India analysis bbox: NCR + Punjab / Haryana / Rajasthan / UP source region.
+  fire_analysis_bbox:
+    west: 72.0
+    south: 24.5
+    east: 82.0
+    north: 34.0
+  omps:
+    endpoint: null
+    allow_aod_proxy: true
 
 ablation:
   enabled: true
@@ -227,6 +240,7 @@ cache:
     openweather_air_pollution: 1800
     openweather_current: 1800
     firms: 7200
+    omps_aerosol: 3600
     openaq: 3600
 
 dashboard:

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   alertSeverityColor,
   buildPriorityZones,
@@ -9,6 +9,7 @@ import {
 } from '../adapters/aqiIntelligence';
 import {
   categoryColorFromAqi,
+  fetchNasaFireImpact,
   safeAqiNumber,
 } from '../adapters/aqiForecastAdapter';
 import { buildAqiDecisionContext } from '../adapters/aqiDecisionContext';
@@ -72,16 +73,20 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
   onOpenSimulation,
 }) {
   const horizon = useMapStore((s) => s.aqiMapHorizon) || 'current';
+  const fireImpactStore = useMapStore((s) => s.aqiFireImpact);
   const [open, setOpen] = useState({
     why: true,
+    fireWhy: true,
     exposure: false,
     priority: false,
     reco: true,
     health: false,
+    sources: false,
   });
   const toggle = (id) => setOpen((s) => ({ ...s, [id]: !s[id] }));
   const [geminiBusy, setGeminiBusy] = useState(null);
   const [geminiCards, setGeminiCards] = useState({});
+  const [fireWhy, setFireWhy] = useState(null);
 
   const facilities = useMemo(() => {
     try {
@@ -127,6 +132,32 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
     }),
     [view, hotspot],
   );
+
+  // Station-specific NASA fire influence → WHY AQI IS HIGH panel
+  useEffect(() => {
+    const sid = view?.stationId || hotspot?.station_id;
+    if (!sid) {
+      setFireWhy(null);
+      return undefined;
+    }
+    const fromStore = fireImpactStore?.stations?.find((s) => s.station_id === sid)?.why_aqi_high
+      || fireImpactStore?.stations?.[0]?.why_aqi_high;
+    if (fromStore && fireImpactStore?.stations?.[0]?.station_id === sid) {
+      setFireWhy(fromStore);
+      return undefined;
+    }
+    let cancelled = false;
+    fetchNasaFireImpact({ station: sid, dayRange: 3, includeAerosol: true, timeoutMs: 90000 })
+      .then((data) => {
+        if (cancelled) return;
+        const panel = data?.stations?.[0]?.why_aqi_high || null;
+        setFireWhy(panel);
+      })
+      .catch(() => {
+        if (!cancelled) setFireWhy(null);
+      });
+    return () => { cancelled = true; };
+  }, [view?.stationId, hotspot?.station_id, fireImpactStore]);
 
   const exposure = useMemo(
     () => buildPopulationExposureEstimate(surface, 'current'),
@@ -312,6 +343,50 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
         {geminiBtn('EXPLAIN FORECAST', 'forecast', () => runGemini('forecast', explainForecastWithGemini))}
         {renderGeminiCard('why')}
         {renderGeminiCard('forecast')}
+      </Collapsible>
+
+      <Collapsible
+        id="fireWhy"
+        title="WHY AQI IS HIGH"
+        badge={fireWhy?.fire_influence || 'fire'}
+        open={open.fireWhy}
+        onToggle={toggle}
+      >
+        {!fireWhy ? (
+          <div style={{ fontSize: 11, color: '#64748b' }}>
+            Loading estimated fire influence from NASA FIRMS…
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 10 }}>
+              <div style={{ color: '#94a3b8' }}>Fire activity</div>
+              <div style={{ color: '#e2e8f0', fontWeight: 700, textAlign: 'right' }}>{fireWhy.fire_activity}</div>
+              <div style={{ color: '#94a3b8' }}>Upwind fire detections</div>
+              <div style={{ color: '#e2e8f0', fontWeight: 700, textAlign: 'right' }}>{fireWhy.upwind_fire_detections}</div>
+              <div style={{ color: '#94a3b8' }}>Weighted fire intensity</div>
+              <div style={{ color: '#e2e8f0', fontWeight: 700, textAlign: 'right' }}>
+                {fireWhy.weighted_fire_intensity != null ? Number(fireWhy.weighted_fire_intensity).toFixed(1) : '—'}
+              </div>
+              <div style={{ color: '#94a3b8' }}>Wind</div>
+              <div style={{ color: '#e2e8f0', fontWeight: 700, textAlign: 'right' }}>{fireWhy.wind}</div>
+              <div style={{ color: '#94a3b8' }}>NASA aerosol signal</div>
+              <div style={{ color: '#e2e8f0', fontWeight: 700, textAlign: 'right' }}>{fireWhy.nasa_aerosol_signal}</div>
+              <div style={{ color: '#94a3b8' }}>Fire influence</div>
+              <div style={{
+                color: fireWhy.fire_influence === 'HIGH' ? '#f87171' : fireWhy.fire_influence === 'MODERATE' ? '#fbbf24' : '#94a3b8',
+                fontWeight: 800,
+                textAlign: 'right',
+              }}
+              >
+                {fireWhy.fire_influence}
+              </div>
+            </div>
+            <div style={{ fontSize: 11, color: '#cbd5e1', marginTop: 8, lineHeight: 1.4 }}>
+              {fireWhy.explanation}
+            </div>
+            <div style={{ fontSize: 9, color: '#64748b', marginTop: 6 }}>{fireWhy.disclaimer}</div>
+          </>
+        )}
       </Collapsible>
 
       <Collapsible
@@ -515,6 +590,25 @@ const AqiIntelligenceHub = memo(function AqiIntelligenceHub({
         {health.note ? <div style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>{health.note}</div> : null}
         {geminiBtn('EXPLAIN RELIABILITY', 'health', () => runGemini('health', dataQualityWithGemini))}
         {renderGeminiCard('health')}
+      </Collapsible>
+
+      <Collapsible
+        id="sources"
+        title="DATA SOURCES"
+        badge="provenance"
+        open={open.sources}
+        onToggle={toggle}
+      >
+        <div style={{ fontSize: 10, color: '#94a3b8', lineHeight: 1.45 }}>
+          <div><strong style={{ color: '#e2e8f0' }}>OBSERVED</strong> — NASA FIRMS VIIRS fire detections · meteorological wind · NASA OMPS AI / AOD proxy</div>
+          <div style={{ marginTop: 4 }}><strong style={{ color: '#e2e8f0' }}>DERIVED</strong> — upwind fire count · Fire Influence Score · potential crop-residue classification</div>
+          <div style={{ marginTop: 4 }}><strong style={{ color: '#e2e8f0' }}>PREDICTED</strong> — LightGBM AQI forecast (production model does not yet use live NASA fire features)</div>
+          {(fireWhy?.data_sources || []).map((s) => (
+            <div key={`${s.field}-${s.source}`} style={{ marginTop: 4, color: '#64748b' }}>
+              {s.field}: {s.source} ({s.kind})
+            </div>
+          ))}
+        </div>
       </Collapsible>
     </div>
   );

@@ -31,6 +31,17 @@ factors:
       flag=0 = uncovered/failed period. No confidence threshold at interim ingest.
       Source region up to 500 km from NCR stations; rings 25/50/100/200/500 km retained.
       Raw India CSVs under data/raw/fires/ are never overwritten by the pipeline.
+      Live map layer: src/services/nasa_firms_live.py + /api/v1/nasa-fires (VIIRS 375m NRT).
+      Live NASA fire features are NOT injected into production LightGBM until
+      factors.use_live_nasa_fire_features_in_production=true after offline validation.
+
+  nasa_aerosol_index:
+    status: PARTIALLY_AVAILABLE
+    source: NASA OMPS Aerosol Index (optional endpoint) with Open-Meteo CAMS AOD supporting proxy
+    requires_env: NASA_OMPS_AI_URL
+    notes: >
+      Aerosol Index is NOT PM2.5 and is never converted to AQI. When OMPS is
+      unavailable, AOD proxy is labeled separately (kind=SUPPORTING_PROXY).
 
   traffic:
     status: PROXY

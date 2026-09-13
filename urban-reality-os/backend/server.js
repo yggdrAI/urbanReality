@@ -23,7 +23,29 @@ const start = async () => {
 
   const app = express();
   const FRONTEND = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
-  app.use(cors({ origin: FRONTEND, credentials: true }));
+  app.use(cors({
+    origin: (origin, callback) => {
+      if (!origin) return callback(null, true);
+      if (origin === FRONTEND) return callback(null, true);
+      // Same-Wi‑Fi demo: allow private LAN origins on Vite ports
+      try {
+        const u = new URL(origin);
+        const host = u.hostname;
+        const okPort = !u.port || u.port === '5173' || u.port === '3000';
+        const m = host.match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+        const lan = host === 'localhost' || host === '127.0.0.1' || (
+          m && (
+            Number(m[1]) === 10
+            || (Number(m[1]) === 192 && Number(m[2]) === 168)
+            || (Number(m[1]) === 172 && Number(m[2]) >= 16 && Number(m[2]) <= 31)
+          )
+        );
+        if (okPort && lan) return callback(null, true);
+      } catch { /* ignore */ }
+      return callback(new Error(`CORS blocked: ${origin}`));
+    },
+    credentials: true,
+  }));
   app.use(express.json());
 
   // Health check / root route
@@ -103,10 +125,11 @@ const start = async () => {
   app.use("/api/environment", environmentRoutes);
 
   const PORT = process.env.PORT || 5000;
-  app.listen(PORT, () => {
+  const HOST = process.env.HOST || '0.0.0.0';
+  app.listen(PORT, HOST, () => {
     console.log("=================================");
     console.log("🚀 Backend server is LIVE");
-    console.log("📡 Listening on http://localhost:" + PORT);
+    console.log(`📡 Listening on http://${HOST}:${PORT}`);
     console.log("=================================");
   });
 };

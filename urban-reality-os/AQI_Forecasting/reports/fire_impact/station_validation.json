@@ -1,0 +1,110 @@
+{
+  "mode": "live_firms",
+  "generated_at": "2026-09-13T05:20:38.752799+00:00",
+  "firms": {
+    "count": 104,
+    "sensors_used": [
+      "VIIRS_SNPP_NRT",
+      "VIIRS_NOAA20_NRT"
+    ],
+    "freshness": {
+      "source": "NASA_FIRMS",
+      "retrieved_at": "2026-09-13T10:50:38.718607+05:30",
+      "observation_time": "2026-09-13T05:20:33.984068+00:00",
+      "data_age_seconds": 0.0,
+      "ttl_seconds": 7200,
+      "expires_at": "2026-09-13T12:50:38.718607+05:30",
+      "status": "fresh",
+      "coverage": "count=104;sensors=VIIRS_SNPP_NRT,VIIRS_NOAA20_NRT",
+      "validation_status": "ok",
+      "note": null,
+      "cache_key": "811aff8af3dd7fdff404d9b860eb3b3706e941d5",
+      "namespace": "firms"
+    },
+    "errors": []
+  },
+  "stations": [
+    {
+      "station_id": "DEL_DWK",
+      "current_AQI": null,
+      "upwind_fire_count": 2,
+      "weighted_FRP": 0.135,
+      "nearest_upwind_fire": 177.54,
+      "wind_direction": 98.0,
+      "wind_speed": 1.72,
+      "fire_influence_score": 0.0609,
+      "aerosol_index": null,
+      "fire_influence_level": "LOW",
+      "explanation": "Multiple satellite fire detections (2) are currently located approximately upwind of this station. Current wind conditions (from 98\u00b0 at 1.7 m/s) favor estimated transport toward NCR. Estimated fire influence: LOW. Do not interpret as 'stubble burning caused this AQI' without a validated attribution model."
+    },
+    {
+      "station_id": "DEL_LOD",
+      "current_AQI": null,
+      "upwind_fire_count": 2,
+      "weighted_FRP": 0.156,
+      "nearest_upwind_fire": 162.22,
+      "wind_direction": 98.0,
+      "wind_speed": 1.72,
+      "fire_influence_score": 0.0702,
+      "aerosol_index": null,
+      "fire_influence_level": "LOW",
+      "explanation": "Multiple satellite fire detections (2) are currently located approximately upwind of this station. Current wind conditions (from 98\u00b0 at 1.7 m/s) favor estimated transport toward NCR. Estimated fire influence: LOW. Do not interpret as 'stubble burning caused this AQI' without a validated attribution model."
+    },
+    {
+      "station_id": "DEL_BAW",
+      "current_AQI": null,
+      "upwind_fire_count": 2,
+      "weighted_FRP": 0.155,
+      "nearest_upwind_fire": 176.22,
+      "wind_direction": 102.0,
+      "wind_speed": 1.69,
+      "fire_influence_score": 0.0701,
+      "aerosol_index": null,
+      "fire_influence_level": "LOW",
+      "explanation": "Multiple satellite fire detections (2) are currently located approximately upwind of this station. Current wind conditions (from 102\u00b0 at 1.7 m/s) favor estimated transport toward NCR. Estimated fire influence: LOW. Do not interpret as 'stubble burning caused this AQI' without a validated attribution model."
+    },
+    {
+      "station_id": "DEL_AV",
+      "current_AQI": null,
+      "upwind_fire_count": 2,
+      "weighted_FRP": 0.203,
+      "nearest_upwind_fire": 152.51,
+      "wind_direction": 95.0,
+      "wind_speed": 1.61,
+      "fire_influence_score": 0.0918,
+      "aerosol_index": null,
+      "fire_influence_level": "LOW",
+      "explanation": "Multiple satellite fire detections (2) are currently located approximately upwind of this station. Current wind conditions (from 95\u00b0 at 1.6 m/s) favor estimated transport toward NCR. Estimated fire influence: LOW. Do not interpret as 'stubble burning caused this AQI' without a validated attribution model."
+    },
+    {
+      "station_id": "DEL_PB",
+      "current_AQI": null,
+      "upwind_fire_count": 2,
+      "weighted_FRP": 0.166,
+      "nearest_upwind_fire": 169.79,
+      "wind_direction": 98.0,
+      "wind_speed": 1.51,
+      "fire_influence_score": 0.0748,
+      "aerosol_index": null,
+      "fire_influence_level": "LOW",
+      "explanation": "Multiple satellite fire detections (2) are currently located approximately upwind of this station. Current wind conditions (from 98\u00b0 at 1.5 m/s) favor estimated transport toward NCR. Estimated fire influence: LOW. Do not interpret as 'stubble burning caused this AQI' without a validated attribution model."
+    },
+    {
+      "station_id": "DEL_ALI",
+      "current_AQI": null,
+      "upwind_fire_count": 2,
+      "weighted_FRP": 0.161,
+      "nearest_upwind_fire": 165.99,
+      "wind_direction": 105.0,
+      "wind_speed": 1.92,
+      "fire_influence_score": 0.0729,
+      "aerosol_index": null,
+      "fire_influence_level": "LOW",
+      "explanation": "Multiple satellite fire detections (2) are currently located approximately upwind of this station. Current wind conditions (from 105\u00b0 at 1.9 m/s) favor estimated transport toward NCR. Estimated fire influence: LOW. Do not interpret as 'stubble burning caused this AQI' without a validated attribution model."
+    }
+  ],
+  "station_values_are_station_specific": true,
+  "unique_influence_scores": 6,
+  "disclaimer": "Station-isolation / pipeline validation \u2014 not scientific proof that fires caused a specific AQI value.",
+  "production_ml_uses_live_fire_features": false
+}

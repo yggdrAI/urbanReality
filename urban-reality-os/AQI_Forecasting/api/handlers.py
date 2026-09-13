@@ -1292,3 +1292,165 @@ def data_freshness_summary() -> dict[str, Any]:
             status="fresh" if (_age_seconds(mtime) or 0) < 86400 else "stale",
         ).model_dump()
     return summary
+
+
+# ---------------------------------------------------------------------------
+# NASA FIRMS live fire-impact map / intelligence endpoints
+# ---------------------------------------------------------------------------
+
+_VALIDATION_STATIONS = ("DEL_DWK", "DEL_LOD", "DEL_BAW", "DEL_AV", "DEL_PB", "DEL_ALI")
+
+
+def _weather_tip_for_station(station_id: str) -> dict[str, Any]:
+    """Best-effort live wind tip for a station (Open-Meteo / OpenWeather)."""
+    try:
+        weather, meta = fetch_live_weather_for_station(station_id, forecast_days=1, return_meta=True)
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("Weather tip failed for %s: %s", station_id, exc)
+        return {}
+    if weather is None:
+        return {}
+    if isinstance(weather, pd.DataFrame) and not weather.empty:
+        row = weather.iloc[0].to_dict()
+        return {
+            "wind_direction": row.get("wind_direction"),
+            "wind_speed": row.get("wind_speed"),
+            "temperature": row.get("temperature"),
+            "meta": meta,
+        }
+    if isinstance(weather, dict):
+        return {
+            "wind_direction": weather.get("wind_direction"),
+            "wind_speed": weather.get("wind_speed"),
+            "temperature": weather.get("temperature"),
+            "meta": meta,
+        }
+    return {}
+
+
+def nasa_fire_detections(
+    day_range: int = 3,
+    west: float | None = None,
+    south: float | None = None,
+    east: float | None = None,
+    north: float | None = None,
+) -> dict[str, Any]:
+    """Live NASA FIRMS detections (normalized) for the map layer."""
+    from src.factors.fire_impact_live import detections_to_geojson, enrich_detections_with_classification
+    from src.services.nasa_firms_live import getFireDetections
+
+    bbox = None
+    if None not in (west, south, east, north):
+        bbox = [float(west), float(south), float(east), float(north)]  # type: ignore[list-item]
+    raw = getFireDetections(bbox=bbox, day_range=day_range)
+    detections = enrich_detections_with_classification(raw.get("detections") or [])
+    return {
+        **{k: v for k, v in raw.items() if k != "detections"},
+        "detections": detections,
+        "geojson": detections_to_geojson(detections),
+        "count": len(detections),
+    }
+
+
+def nasa_fire_impact(
+    station: str | None = None,
+    day_range: int = 3,
+    include_aerosol: bool = True,
+) -> dict[str, Any]:
+    """Station-specific fire influence + GeoJSON for FIRE INFLUENCE / WIND layers."""
+    from src.factors.fire_impact_live import (
+        build_fire_impact_bundle,
+        influence_transport_geojson,
+        why_aqi_high_panel,
+    )
+
+    ids = [station] if station else list(station_index().keys())
+
+    def _wx(sid: str) -> tuple[str, dict[str, Any]]:
+        return sid, _weather_tip_for_station(sid)
+
+    weather_by_station: dict[str, dict[str, Any]] = {}
+    # Parallel weather tips (cached Open-Meteo) — keep map responsive.
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(ids)))) as pool:
+        for sid, wx in pool.map(lambda s: _wx(s), ids):
+            weather_by_station[sid] = wx
+
+    # Aerosol only for single-station requests by default to avoid stampeding Open-Meteo.
+    want_aerosol = include_aerosol and (station is not None or len(ids) <= 8)
+    bundle = build_fire_impact_bundle(
+        station_ids=ids,
+        day_range=day_range,
+        weather_by_station=weather_by_station,
+        include_aerosol=want_aerosol,
+    )
+
+    for inf in bundle.get("stations") or []:
+        aqi = None
+        if station is not None:
+            try:
+                cur = current(station=inf["station_id"])
+                if cur:
+                    aqi = getattr(cur[0], "aqi", None)
+            except Exception:  # noqa: BLE001
+                aqi = None
+        inf["why_aqi_high"] = why_aqi_high_panel(inf, current_aqi=aqi)
+        inf["current_aqi"] = aqi
+        inf["transport_geojson"] = influence_transport_geojson(inf)
+
+    bundle["production_ml_uses_live_fire_features"] = bool(
+        (cfg.get("factors") or {}).get("use_live_nasa_fire_features_in_production", False)
+    )
+    return bundle
+
+
+def nasa_aerosol(
+    station: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+) -> dict[str, Any]:
+    """NASA OMPS AI (or supporting AOD proxy) — never converted to AQI."""
+    from src.services.nasa_omps import get_aerosol_for_station, get_aerosol_index_for_point
+
+    if station:
+        return get_aerosol_for_station(station)
+    if latitude is not None and longitude is not None:
+        return get_aerosol_index_for_point(float(latitude), float(longitude))
+    raise HTTPException(status_code=400, detail="Provide station= or latitude=&longitude=")
+
+
+def fire_influence_validation(stations: str | None = None) -> dict[str, Any]:
+    """Validate station-specific fire influence for the required NCR stations."""
+    ids = [s.strip() for s in stations.split(",")] if stations else list(_VALIDATION_STATIONS)
+    payload = nasa_fire_impact(station=None, day_range=3, include_aerosol=True)
+    by_id = {s["station_id"]: s for s in payload.get("stations") or []}
+    rows = []
+    for sid in ids:
+        inf = by_id.get(sid)
+        if not inf:
+            rows.append({"station_id": sid, "error": "missing"})
+            continue
+        rows.append(
+            {
+                "station_id": sid,
+                "current_AQI": inf.get("current_aqi"),
+                "upwind_fire_count": inf.get("fire_count_upwind"),
+                "weighted_FRP": inf.get("weighted_frp_upwind"),
+                "nearest_upwind_fire": inf.get("nearest_upwind_fire_km"),
+                "wind_direction": inf.get("wind_direction"),
+                "wind_speed": inf.get("wind_speed"),
+                "fire_influence_score": inf.get("fire_influence_score"),
+                "aerosol_index": inf.get("aerosol_index"),
+            }
+        )
+    # Station isolation check: scores must not all be identical when winds/positions differ
+    scores = [r.get("fire_influence_score") for r in rows if r.get("fire_influence_score") is not None]
+    isolated = len(set(round(float(s), 4) for s in scores)) > 1 if len(scores) > 1 else True
+    return {
+        "stations": rows,
+        "station_values_are_station_specific": isolated,
+        "firms": payload.get("firms"),
+        "disclaimer": (
+            "Validation of station isolation and pipeline wiring — not scientific "
+            "proof of fire→AQI causation."
+        ),
+    }
