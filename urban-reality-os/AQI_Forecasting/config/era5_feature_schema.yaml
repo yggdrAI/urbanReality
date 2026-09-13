@@ -1,0 +1,75 @@
+# Frozen canonical ERA5 feature schema for the SIH ERA5-enhanced experiment.
+# Single source of naming truth for feature engineering / ablation / candidate training /
+# saved model metadata / inference.
+# Production LightGBM (Nov-2024 optional PBL) still uses legacy names in
+# models/trained/lightgbm_h*.joblib until an explicitly approved promotion of
+# models/trained/lightgbm_era5/ — see production_legacy_aliases and
+# reports/era5_readiness/LIGHTGBM_ERA5_PRODUCTION_RECOMMENDATION.md.
+schema_version: "1.0.0"
+era5_prefix: "era5_"
+
+# NetCDF short name → internal base column (pre-prefix)
+netcdf_to_base:
+  t2m: temperature
+  u10: wind_u
+  v10: wind_v
+  sp: surface_pressure
+  tcc: cloud_cover
+  blh: boundary_layer_height
+  tp: precipitation
+  ssrd: solar_radiation
+
+# d2m is UNAVAILABLE in this archive — do not fabricate dewpoint / RH
+unavailable_netcdf:
+  - d2m
+
+# Prefixed canonical base features (origin-time reanalysis only)
+canonical_base_features:
+  - era5_temperature
+  - era5_wind_u
+  - era5_wind_v
+  - era5_wind_speed
+  - era5_wind_direction
+  - era5_surface_pressure
+  - era5_cloud_cover
+  - era5_boundary_layer_height
+  - era5_precipitation
+  - era5_solar_radiation
+
+# Causal lags: value at t−h (shift)
+canonical_lag_features:
+  era5_wind_speed: [1, 3, 6, 24]
+  era5_boundary_layer_height: [1, 3, 6, 24]
+  era5_temperature: [3, 6, 24]
+  # short alias used in column names for BLH lags
+blh_lag_alias: era5_blh
+
+# Causal rolling windows (past-inclusive through t; no future)
+canonical_roll_features:
+  era5_wind_speed: [3, 6, 24]
+  era5_boundary_layer_height: [3, 6, 24]
+  era5_precipitation: [6, 24]
+
+# Coverage / meta (not meteorological invent)
+meta_features:
+  - era5_archive_coverage_flag
+  - era5_lat
+  - era5_lon
+
+# Derived (documented; not official Copernicus indices)
+derived_features:
+  - era5_stagnation_proxy
+
+# Explicit aliases for the existing production optional-PBL model ONLY.
+# Do NOT silently rewrite production feature_columns.json.
+production_legacy_aliases:
+  era5_pbl_height: era5_boundary_layer_height
+  era5_coverage_flag: era5_archive_coverage_flag
+
+# Historical internal names used by earlier archive builds (compat read path)
+archive_legacy_aliases:
+  era5_temperature_c: era5_temperature
+  era5_u10: era5_wind_u
+  era5_v10: era5_wind_v
+  era5_precipitation_mm: era5_precipitation
+  # old lag style: era5_wind_speed_3h → era5_wind_speed_lag_3h (handled in code)

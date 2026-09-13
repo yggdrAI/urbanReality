@@ -70,6 +70,9 @@ weather:
   # origin = weather at t (legacy train/serve mismatch with forecast injection at t+h)
   # target_horizon = archive weather at t+h on each direct-horizon fit (forecast proxy; still not true as-of forecast)
   training_alignment: target_horizon
+  # Experimental only — when true, feature builders MAY join forecast_vintage archive
+  # for W_future. Default false. Does not change production training/serving.
+  experimental_use_forecast_vintage: false
 
 aqi:
   standard: CPCB_NAQI

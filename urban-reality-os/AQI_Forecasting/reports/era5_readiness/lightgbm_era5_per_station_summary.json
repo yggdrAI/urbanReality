@@ -1,0 +1,353 @@
+{
+  "1": {
+    "horizon": 1,
+    "n_stations": 38,
+    "mean_improvement_pct": -0.6788122904096228,
+    "median_improvement_pct": -0.5864600713956793,
+    "worst_stations_by_era5_mae": [
+      {
+        "station_id": "GUR_51",
+        "baseline_mae": 31.666640875369083,
+        "era5_mae": 31.53825038833611,
+        "delta_mae": -0.1283904870329735,
+        "improvement_pct": 0.40544397348074285
+      },
+      {
+        "station_id": "GUR_NISE",
+        "baseline_mae": 22.61799602732659,
+        "era5_mae": 22.634281687450162,
+        "delta_mae": 0.016285660123571688,
+        "improvement_pct": -0.07200310807330453
+      },
+      {
+        "station_id": "FAR_11",
+        "baseline_mae": 22.074018221661994,
+        "era5_mae": 22.410056496651574,
+        "delta_mae": 0.33603827498957983,
+        "improvement_pct": -1.5223248962430134
+      },
+      {
+        "station_id": "GUR_TERI",
+        "baseline_mae": 22.472251424281353,
+        "era5_mae": 22.377699767069625,
+        "delta_mae": -0.09455165721172776,
+        "improvement_pct": 0.42074848410410864
+      },
+      {
+        "station_id": "NOIDA_125",
+        "baseline_mae": 22.087981318815242,
+        "era5_mae": 22.070777686129478,
+        "delta_mae": -0.017203632685763637,
+        "improvement_pct": 0.07788684913052257
+      }
+    ],
+    "best_improvement_stations": [
+      {
+        "station_id": "DEL_ITO",
+        "baseline_mae": 13.510169111422083,
+        "era5_mae": 13.34562874139034,
+        "delta_mae": -0.1645403700317427,
+        "improvement_pct": 1.2179001511730385
+      },
+      {
+        "station_id": "DEL_AV",
+        "baseline_mae": 19.028246245059282,
+        "era5_mae": 18.862509033049758,
+        "delta_mae": -0.16573721200952463,
+        "improvement_pct": 0.8710062392247977
+      },
+      {
+        "station_id": "DEL_PUS",
+        "baseline_mae": 18.074243972377804,
+        "era5_mae": 17.938575403371953,
+        "delta_mae": -0.13566856900585123,
+        "improvement_pct": 0.7506182234409831
+      },
+      {
+        "station_id": "GUR_VIK",
+        "baseline_mae": 19.731339923775078,
+        "era5_mae": 19.617764890175,
+        "delta_mae": -0.11357503360007826,
+        "improvement_pct": 0.57560730309667
+      },
+      {
+        "station_id": "DEL_RKP",
+        "baseline_mae": 14.92196785502758,
+        "era5_mae": 14.84628803662753,
+        "delta_mae": -0.07567981840004911,
+        "improvement_pct": 0.5071704961122182
+      }
+    ],
+    "worst_improvement_stations": [
+      {
+        "station_id": "FAR_NIT",
+        "baseline_mae": 15.644579700110862,
+        "era5_mae": 16.46703529964694,
+        "delta_mae": 0.8224555995360792,
+        "improvement_pct": -5.257128125533797
+      },
+      {
+        "station_id": "FAR_30",
+        "baseline_mae": 12.461988584935808,
+        "era5_mae": 12.86697630841398,
+        "delta_mae": 0.4049877234781718,
+        "improvement_pct": -3.24978409920649
+      },
+      {
+        "station_id": "DEL_SV",
+        "baseline_mae": 13.971056013639675,
+        "era5_mae": 14.304274785691113,
+        "delta_mae": 0.33321877205143835,
+        "improvement_pct": -2.385065035356835
+      },
+      {
+        "station_id": "DEL_PB",
+        "baseline_mae": 12.003700047253128,
+        "era5_mae": 12.199399019487208,
+        "delta_mae": 0.19569897223408006,
+        "improvement_pct": -1.6303220795563191
+      },
+      {
+        "station_id": "FAR_11",
+        "baseline_mae": 22.074018221661994,
+        "era5_mae": 22.410056496651574,
+        "delta_mae": 0.33603827498957983,
+        "improvement_pct": -1.5223248962430134
+      }
+    ]
+  },
+  "6": {
+    "horizon": 6,
+    "n_stations": 38,
+    "mean_improvement_pct": 4.0290373838350195,
+    "median_improvement_pct": 3.9207926542093787,
+    "worst_stations_by_era5_mae": [
+      {
+        "station_id": "GUR_51",
+        "baseline_mae": 79.30373282721219,
+        "era5_mae": 77.41049660479639,
+        "delta_mae": -1.8932362224157941,
+        "improvement_pct": 2.3873229606238047
+      },
+      {
+        "station_id": "FAR_11",
+        "baseline_mae": 64.3426469365761,
+        "era5_mae": 64.4806951770845,
+        "delta_mae": 0.1380482405083967,
+        "improvement_pct": -0.21455169639581934
+      },
+      {
+        "station_id": "GUR_TERI",
+        "baseline_mae": 60.92166838868381,
+        "era5_mae": 58.90368204335267,
+        "delta_mae": -2.0179863453311455,
+        "improvement_pct": 3.312427907351904
+      },
+      {
+        "station_id": "GUR_VIK",
+        "baseline_mae": 56.16552814933181,
+        "era5_mae": 56.21892222235674,
+        "delta_mae": 0.053394073024925603,
+        "improvement_pct": -0.0950655585094161
+      },
+      {
+        "station_id": "NOIDA_125",
+        "baseline_mae": 54.193550618856115,
+        "era5_mae": 52.68036934322478,
+        "delta_mae": -1.5131812756313323,
+        "improvement_pct": 2.792179619810398
+      }
+    ],
+    "best_improvement_stations": [
+      {
+        "station_id": "DEL_ALI",
+        "baseline_mae": 44.03080931932011,
+        "era5_mae": 40.93452730212847,
+        "delta_mae": -3.0962820171916405,
+        "improvement_pct": 7.032080638665514
+      },
+      {
+        "station_id": "DEL_ROH",
+        "baseline_mae": 41.855017070504516,
+        "era5_mae": 38.95471619557859,
+        "delta_mae": -2.900300874925925,
+        "improvement_pct": 6.929398380223777
+      },
+      {
+        "station_id": "DEL_JAH",
+        "baseline_mae": 47.466810615608615,
+        "era5_mae": 44.35424251548905,
+        "delta_mae": -3.1125681001195673,
+        "improvement_pct": 6.557356729369246
+      },
+      {
+        "station_id": "DEL_WAZ",
+        "baseline_mae": 45.79609696283522,
+        "era5_mae": 42.83770743103157,
+        "delta_mae": -2.958389531803654,
+        "improvement_pct": 6.459916298553712
+      },
+      {
+        "station_id": "DEL_VV",
+        "baseline_mae": 41.085107427568296,
+        "era5_mae": 38.51691292804878,
+        "delta_mae": -2.568194499519514,
+        "improvement_pct": 6.250913433893674
+      }
+    ],
+    "worst_improvement_stations": [
+      {
+        "station_id": "FAR_11",
+        "baseline_mae": 64.3426469365761,
+        "era5_mae": 64.4806951770845,
+        "delta_mae": 0.1380482405083967,
+        "improvement_pct": -0.21455169639581934
+      },
+      {
+        "station_id": "GUR_VIK",
+        "baseline_mae": 56.16552814933181,
+        "era5_mae": 56.21892222235674,
+        "delta_mae": 0.053394073024925603,
+        "improvement_pct": -0.0950655585094161
+      },
+      {
+        "station_id": "DEL_SV",
+        "baseline_mae": 41.7704664008864,
+        "era5_mae": 40.845839893614226,
+        "delta_mae": -0.9246265072721727,
+        "improvement_pct": 2.2135891383117317
+      },
+      {
+        "station_id": "GUR_NISE",
+        "baseline_mae": 47.20593435139366,
+        "era5_mae": 46.12162585695377,
+        "delta_mae": -1.0843084944398882,
+        "improvement_pct": 2.296974965834727
+      },
+      {
+        "station_id": "GZB_LON",
+        "baseline_mae": 48.147842434765785,
+        "era5_mae": 47.02770780456826,
+        "delta_mae": -1.1201346301975263,
+        "improvement_pct": 2.3264482343423105
+      }
+    ]
+  },
+  "24": {
+    "horizon": 24,
+    "n_stations": 38,
+    "mean_improvement_pct": 9.344717941112247,
+    "median_improvement_pct": 10.892785471613447,
+    "worst_stations_by_era5_mae": [
+      {
+        "station_id": "GUR_51",
+        "baseline_mae": 82.16956066610925,
+        "era5_mae": 80.24958908237112,
+        "delta_mae": -1.919971583738132,
+        "improvement_pct": 2.336597114763475
+      },
+      {
+        "station_id": "GUR_TERI",
+        "baseline_mae": 67.35848911749683,
+        "era5_mae": 68.36168678838006,
+        "delta_mae": 1.0031976708832246,
+        "improvement_pct": -1.4893411120509192
+      },
+      {
+        "station_id": "FAR_11",
+        "baseline_mae": 65.53135987128383,
+        "era5_mae": 67.31305669934305,
+        "delta_mae": 1.781696828059225,
+        "improvement_pct": -2.7188461090366807
+      },
+      {
+        "station_id": "GUR_VIK",
+        "baseline_mae": 68.83077977519211,
+        "era5_mae": 65.62354542811562,
+        "delta_mae": -3.2072343470764935,
+        "improvement_pct": 4.659593219126133
+      },
+      {
+        "station_id": "NOIDA_125",
+        "baseline_mae": 68.86933159905271,
+        "era5_mae": 60.663214910393876,
+        "delta_mae": -8.206116688658838,
+        "improvement_pct": 11.915487631611793
+      }
+    ],
+    "best_improvement_stations": [
+      {
+        "station_id": "DEL_ITO",
+        "baseline_mae": 47.59228704430988,
+        "era5_mae": 40.38506140725408,
+        "delta_mae": -7.207225637055799,
+        "improvement_pct": 15.14368416534732
+      },
+      {
+        "station_id": "DEL_PAT",
+        "baseline_mae": 48.846216968391225,
+        "era5_mae": 41.90990138092265,
+        "delta_mae": -6.936315587468577,
+        "improvement_pct": 14.200312773366097
+      },
+      {
+        "station_id": "DEL_JLN",
+        "baseline_mae": 48.864093873401266,
+        "era5_mae": 42.06841821901577,
+        "delta_mae": -6.795675654385498,
+        "improvement_pct": 13.907299032275034
+      },
+      {
+        "station_id": "DEL_ROH",
+        "baseline_mae": 52.271025117824216,
+        "era5_mae": 45.08678293566242,
+        "delta_mae": -7.184242182161796,
+        "improvement_pct": 13.744215205207441
+      },
+      {
+        "station_id": "DEL_DWK",
+        "baseline_mae": 52.07599417383946,
+        "era5_mae": 45.0505264002664,
+        "delta_mae": -7.025467773573062,
+        "improvement_pct": 13.490799138890619
+      }
+    ],
+    "worst_improvement_stations": [
+      {
+        "station_id": "FAR_11",
+        "baseline_mae": 65.53135987128383,
+        "era5_mae": 67.31305669934305,
+        "delta_mae": 1.781696828059225,
+        "improvement_pct": -2.7188461090366807
+      },
+      {
+        "station_id": "FAR_NIT",
+        "baseline_mae": 45.061794907207485,
+        "era5_mae": 45.947901788385714,
+        "delta_mae": 0.8861068811782289,
+        "improvement_pct": -1.9664260667000173
+      },
+      {
+        "station_id": "GUR_TERI",
+        "baseline_mae": 67.35848911749683,
+        "era5_mae": 68.36168678838006,
+        "delta_mae": 1.0031976708832246,
+        "improvement_pct": -1.4893411120509192
+      },
+      {
+        "station_id": "FAR_30",
+        "baseline_mae": 51.9532750661831,
+        "era5_mae": 51.1564165649186,
+        "delta_mae": -0.7968585012645022,
+        "improvement_pct": 1.5337983991372763
+      },
+      {
+        "station_id": "GUR_51",
+        "baseline_mae": 82.16956066610925,
+        "era5_mae": 80.24958908237112,
+        "delta_mae": -1.919971583738132,
+        "improvement_pct": 2.336597114763475
+      }
+    ]
+  }
+}

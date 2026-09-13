@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
 
 from src.era5.discovery import discover_era5_files, map_preferred_variables
+from src.era5.experiment import (
+    ERA5_EXPERIMENT_END,
+    ERA5_EXPERIMENT_START,
+    classify_year,
+    era5_experiment_month_range,
+    intentionally_excluded_years,
+)
 from src.era5.features import add_causal_era5_features, prefix_era5_columns
 from src.era5.grid import build_station_grid_map
-from src.era5.join import add_era5_archive_features, assert_era5_compatible
+from src.era5.join import assert_era5_compatible
 from src.era5.qc import run_era5_qc
 from src.factors.era5_optional import _nearest_grid_indices
 
@@ -60,16 +65,16 @@ def test_causal_lag_no_future_leakage():
             "station_id": "DEL_AV",
             "timestamp": ts,
             "wind_speed": np.arange(30, dtype=float),
-            "temperature_c": np.arange(30, dtype=float) + 10,
+            "temperature": np.arange(30, dtype=float) + 10,
             "boundary_layer_height": np.full(30, 400.0),
-            "precipitation_mm": np.ones(30),
+            "precipitation": np.ones(30),
         }
     )
     out = add_causal_era5_features(df)
-    assert out.loc[10, "wind_speed_3h"] == 7.0
-    assert pd.isna(out.loc[0, "wind_speed_1h"])
-    # rolling precip 6h at t=5 uses hours 0..5 → sum 6
-    assert abs(out.loc[5, "precipitation_6h"] - 6.0) < 1e-9
+    assert out.loc[10, "wind_speed_lag_3h"] == 7.0
+    assert pd.isna(out.loc[0, "wind_speed_lag_1h"])
+    assert abs(out.loc[5, "precipitation_roll_6h"] - 6.0) < 1e-9
+    assert "blh_lag_1h" in out.columns
     assert "stagnation_proxy" in out.columns
 
 
@@ -82,7 +87,7 @@ def test_prefix_and_merge_pollution():
                 "timestamp": ts,
                 "era5_lat": 28.5,
                 "era5_lon": 77.25,
-                "temperature_c": [20, 21, 22, 23, 24],
+                "temperature": [20, 21, 22, 23, 24],
                 "wind_speed": [1, 2, 3, 4, 5],
             }
         )
@@ -95,16 +100,14 @@ def test_prefix_and_merge_pollution():
             "temperature": [19, 20, 21, 22, 23],
         }
     )
-    # Simulate processed parquet presence via monkeypatch path would be heavy;
-    # test merge semantics directly.
     merged = poll.merge(
-        era[["station_id", "timestamp", "era5_temperature_c", "era5_wind_speed"]],
+        era[["station_id", "timestamp", "era5_temperature", "era5_wind_speed"]],
         on=["station_id", "timestamp"],
         how="left",
     )
-    assert "era5_temperature_c" in merged.columns
+    assert "era5_temperature" in merged.columns
     assert merged["temperature"].iloc[0] == 19
-    assert merged["era5_temperature_c"].iloc[0] == 20
+    assert merged["era5_temperature"].iloc[0] == 20
 
 
 def test_assert_era5_compatible_raises():
@@ -119,12 +122,12 @@ def test_era5_origin_ready_fails_without_fabrication():
         {
             "aqi": [100.0],
             "era5_wind_speed": [np.nan],
-            "era5_temperature_c": [np.nan],
+            "era5_temperature": [np.nan],
             "era5_archive_coverage_flag": [0.0],
         }
     )
     with pytest.raises(Era5OperationalUnavailable, match="Refusing to invent"):
-        assert_era5_origin_ready_for_inference(frame, ["aqi", "era5_wind_speed", "era5_temperature_c"])
+        assert_era5_origin_ready_for_inference(frame, ["aqi", "era5_wind_speed", "era5_temperature"])
 
 
 def test_horizon_align_never_lists_era5():
@@ -139,9 +142,9 @@ def test_qc_flags_duplicates_and_impossible():
         {
             "station_id": ["A", "A", "A"],
             "timestamp": [ts[0], ts[0], ts[1]],
-            "temperature_c": [20.0, 20.0, 99.0],
+            "temperature": [20.0, 20.0, 99.0],
             "wind_speed": [1.0, 1.0, -3.0],
-            "precipitation_mm": [0.0, 0.0, 0.0],
+            "precipitation": [0.0, 0.0, 0.0],
             "boundary_layer_height": [500.0, 500.0, 500.0],
         }
     )
@@ -156,4 +159,20 @@ def test_timestamp_alignment_utc_to_ist():
     utc = pd.Series(pd.to_datetime(["2024-01-01T00:00:00Z", "2024-01-01T01:00:00Z"]))
     ist = ensure_ist(utc)
     assert str(ist.dt.tz) == "Asia/Kolkata"
-    assert ist.iloc[0].hour == 5  # IST = UTC+5:30 → 05:30 floored later in pipeline
+    assert ist.iloc[0].hour == 5
+
+
+def test_experiment_window_excludes_2019_2020():
+    assert ERA5_EXPERIMENT_START == "2021-01-01"
+    assert ERA5_EXPERIMENT_END == "2025-12-31"
+    assert 2019 in intentionally_excluded_years()
+    assert 2020 in intentionally_excluded_years()
+    assert classify_year(2019) == "intentionally_excluded"
+    assert classify_year(2020) == "intentionally_excluded"
+    assert classify_year(2017) == "older_archive"
+    assert classify_year(2023) == "experiment_window"
+    months = [str(p) for p in era5_experiment_month_range()]
+    assert months[0] == "2021-01"
+    assert months[-1] == "2025-12"
+    assert "2019-01" not in months
+    assert "2020-06" not in months

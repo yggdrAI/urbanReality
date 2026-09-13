@@ -1,0 +1,12 @@
+{
+  "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\era5\\horizon_fair_table.parquet",
+  "n_model_table": 2272284,
+  "n_before_coverage": 1665281,
+  "n_fair": 1500209,
+  "n_stations": 38,
+  "timestamp_min": "2021-01-01 00:00:00+05:30",
+  "timestamp_max": "2025-12-31 23:00:00+05:30",
+  "n_columns": 436,
+  "weather_future_mode": "observed_at_target_as_forecast_proxy",
+  "weather_future_note": "No historical_forecast parquet; same observed\u2192t+h proxy as production (weather.training_alignment=target_horizon)."
+}

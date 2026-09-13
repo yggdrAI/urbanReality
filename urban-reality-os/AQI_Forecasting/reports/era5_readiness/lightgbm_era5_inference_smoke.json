@@ -1,0 +1,17 @@
+{
+  "family": "lightgbm_era5",
+  "ok": true,
+  "steps": [
+    {
+      "load_h24": true,
+      "n_features": 418
+    },
+    {
+      "predict_covered": true,
+      "pred": 339.66475602870645
+    },
+    {
+      "missing_era5_raises": true
+    }
+  ]
+}

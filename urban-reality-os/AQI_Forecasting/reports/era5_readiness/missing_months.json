@@ -1,16 +1,53 @@
 {
+  "era5_experiment": {
+    "start": "2021-01-01",
+    "end": "2025-12-31",
+    "intentionally_excluded_years": [
+      2019,
+      2020
+    ],
+    "required_complete": {
+      "start": "2021-01",
+      "end": "2024-12"
+    },
+    "allow_partial_trailing_year": 2025
+  },
   "pollution_span_ist": {
     "start": "2019-01-01 05:00:00+05:30",
     "end": "2026-01-01 05:00:00+05:30"
   },
   "required_window": {
-    "start": "2019-01",
+    "start": "2021-01",
     "end": "2025-12"
   },
-  "n_required_months": 84,
-  "n_present_months": 30,
-  "n_missing_months": 54,
+  "n_required_months": 60,
+  "n_present_months": 54,
+  "n_missing_months": 6,
   "present_months": [
+    "2021-01",
+    "2021-02",
+    "2021-03",
+    "2021-04",
+    "2021-05",
+    "2021-06",
+    "2021-07",
+    "2021-08",
+    "2021-09",
+    "2021-10",
+    "2021-11",
+    "2021-12",
+    "2022-01",
+    "2022-02",
+    "2022-03",
+    "2022-04",
+    "2022-05",
+    "2022-06",
+    "2022-07",
+    "2022-08",
+    "2022-09",
+    "2022-10",
+    "2022-11",
+    "2022-12",
     "2023-01",
     "2023-02",
     "2023-03",
@@ -43,54 +80,6 @@
     "2025-12"
   ],
   "missing_months": [
-    "2019-01",
-    "2019-02",
-    "2019-03",
-    "2019-04",
-    "2019-05",
-    "2019-06",
-    "2019-07",
-    "2019-08",
-    "2019-09",
-    "2019-10",
-    "2019-11",
-    "2019-12",
-    "2020-01",
-    "2020-02",
-    "2020-03",
-    "2020-04",
-    "2020-05",
-    "2020-06",
-    "2020-07",
-    "2020-08",
-    "2020-09",
-    "2020-10",
-    "2020-11",
-    "2020-12",
-    "2021-01",
-    "2021-02",
-    "2021-03",
-    "2021-04",
-    "2021-05",
-    "2021-06",
-    "2021-07",
-    "2021-08",
-    "2021-09",
-    "2021-10",
-    "2021-11",
-    "2021-12",
-    "2022-01",
-    "2022-02",
-    "2022-03",
-    "2022-04",
-    "2022-05",
-    "2022-06",
-    "2022-07",
-    "2022-08",
-    "2022-09",
-    "2022-10",
-    "2022-11",
-    "2022-12",
     "2025-01",
     "2025-02",
     "2025-03",
@@ -98,283 +87,61 @@
     "2025-05",
     "2025-06"
   ],
+  "missing_required_core_months": [],
+  "missing_trailing_optional_months": [
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06"
+  ],
+  "experiment_archive_complete": false,
+  "required_core_complete": true,
+  "intentionally_excluded_note": "2019\u20132020 are intentionally excluded from the ERA5-enhanced experiment. They are NOT listed as missing/required. Do not download them for this experiment.",
   "missing_download_requests": [
     {
-      "year": 2019,
-      "month": "01",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_01.nc"
-    },
-    {
-      "year": 2019,
-      "month": "02",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_02.nc"
-    },
-    {
-      "year": 2019,
-      "month": "03",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_03.nc"
-    },
-    {
-      "year": 2019,
-      "month": "04",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_04.nc"
-    },
-    {
-      "year": 2019,
-      "month": "05",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_05.nc"
-    },
-    {
-      "year": 2019,
-      "month": "06",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_06.nc"
-    },
-    {
-      "year": 2019,
-      "month": "07",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_07.nc"
-    },
-    {
-      "year": 2019,
-      "month": "08",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_08.nc"
-    },
-    {
-      "year": 2019,
-      "month": "09",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_09.nc"
-    },
-    {
-      "year": 2019,
-      "month": "10",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_10.nc"
-    },
-    {
-      "year": 2019,
-      "month": "11",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_11.nc"
-    },
-    {
-      "year": 2019,
-      "month": "12",
-      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_12.nc"
-    },
-    {
-      "year": 2020,
-      "month": "01",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_01.nc"
-    },
-    {
-      "year": 2020,
-      "month": "02",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_02.nc"
-    },
-    {
-      "year": 2020,
-      "month": "03",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_03.nc"
-    },
-    {
-      "year": 2020,
-      "month": "04",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_04.nc"
-    },
-    {
-      "year": 2020,
-      "month": "05",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_05.nc"
-    },
-    {
-      "year": 2020,
-      "month": "06",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_06.nc"
-    },
-    {
-      "year": 2020,
-      "month": "07",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_07.nc"
-    },
-    {
-      "year": 2020,
-      "month": "08",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_08.nc"
-    },
-    {
-      "year": 2020,
-      "month": "09",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_09.nc"
-    },
-    {
-      "year": 2020,
-      "month": "10",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_10.nc"
-    },
-    {
-      "year": 2020,
-      "month": "11",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_11.nc"
-    },
-    {
-      "year": 2020,
-      "month": "12",
-      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_12.nc"
-    },
-    {
-      "year": 2021,
-      "month": "01",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_01.nc"
-    },
-    {
-      "year": 2021,
-      "month": "02",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_02.nc"
-    },
-    {
-      "year": 2021,
-      "month": "03",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_03.nc"
-    },
-    {
-      "year": 2021,
-      "month": "04",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_04.nc"
-    },
-    {
-      "year": 2021,
-      "month": "05",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_05.nc"
-    },
-    {
-      "year": 2021,
-      "month": "06",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_06.nc"
-    },
-    {
-      "year": 2021,
-      "month": "07",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_07.nc"
-    },
-    {
-      "year": 2021,
-      "month": "08",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_08.nc"
-    },
-    {
-      "year": 2021,
-      "month": "09",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_09.nc"
-    },
-    {
-      "year": 2021,
-      "month": "10",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_10.nc"
-    },
-    {
-      "year": 2021,
-      "month": "11",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_11.nc"
-    },
-    {
-      "year": 2021,
-      "month": "12",
-      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_12.nc"
-    },
-    {
-      "year": 2022,
-      "month": "01",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_01.nc"
-    },
-    {
-      "year": 2022,
-      "month": "02",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_02.nc"
-    },
-    {
-      "year": 2022,
-      "month": "03",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_03.nc"
-    },
-    {
-      "year": 2022,
-      "month": "04",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_04.nc"
-    },
-    {
-      "year": 2022,
-      "month": "05",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_05.nc"
-    },
-    {
-      "year": 2022,
-      "month": "06",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_06.nc"
-    },
-    {
-      "year": 2022,
-      "month": "07",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_07.nc"
-    },
-    {
-      "year": 2022,
-      "month": "08",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_08.nc"
-    },
-    {
-      "year": 2022,
-      "month": "09",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_09.nc"
-    },
-    {
-      "year": 2022,
-      "month": "10",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_10.nc"
-    },
-    {
-      "year": 2022,
-      "month": "11",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_11.nc"
-    },
-    {
-      "year": 2022,
-      "month": "12",
-      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_12.nc"
-    },
-    {
       "year": 2025,
       "month": "01",
-      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_01.nc"
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_01.nc",
+      "tier": "trailing_optional"
     },
     {
       "year": 2025,
       "month": "02",
-      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_02.nc"
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_02.nc",
+      "tier": "trailing_optional"
     },
     {
       "year": 2025,
       "month": "03",
-      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_03.nc"
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_03.nc",
+      "tier": "trailing_optional"
     },
     {
       "year": 2025,
       "month": "04",
-      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_04.nc"
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_04.nc",
+      "tier": "trailing_optional"
     },
     {
       "year": 2025,
       "month": "05",
-      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_05.nc"
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_05.nc",
+      "tier": "trailing_optional"
     },
     {
       "year": 2025,
       "month": "06",
-      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_06.nc"
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_06.nc",
+      "tier": "trailing_optional"
     }
   ],
   "method": "Month marked present only if some archive file's valid_time overlaps >=80% of that UTC calendar month's hours (spill-only months excluded).",
-  "files_inspected": 42,
+  "files_inspected": 78,
   "file_time_coverage": [
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_01.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_01.nc",
       "n_times": 744,
       "time_first_utc": "2017-01-01 00:00:00+00:00",
       "time_last_utc": "2017-01-31 23:00:00+00:00",
@@ -383,7 +150,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_02.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_02.nc",
       "n_times": 672,
       "time_first_utc": "2017-02-01 00:00:00+00:00",
       "time_last_utc": "2017-02-28 23:00:00+00:00",
@@ -392,7 +159,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_03.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_03.nc",
       "n_times": 744,
       "time_first_utc": "2017-03-01 00:00:00+00:00",
       "time_last_utc": "2017-03-31 23:00:00+00:00",
@@ -401,7 +168,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_04.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_04.nc",
       "n_times": 720,
       "time_first_utc": "2017-04-01 00:00:00+00:00",
       "time_last_utc": "2017-04-30 23:00:00+00:00",
@@ -410,7 +177,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_05.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_05.nc",
       "n_times": 744,
       "time_first_utc": "2017-05-01 00:00:00+00:00",
       "time_last_utc": "2017-05-31 23:00:00+00:00",
@@ -419,7 +186,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_06.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_06.nc",
       "n_times": 720,
       "time_first_utc": "2017-06-01 00:00:00+00:00",
       "time_last_utc": "2017-06-30 23:00:00+00:00",
@@ -428,7 +195,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_07.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_07.nc",
       "n_times": 744,
       "time_first_utc": "2017-07-01 00:00:00+00:00",
       "time_last_utc": "2017-07-31 23:00:00+00:00",
@@ -437,7 +204,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_08.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_08.nc",
       "n_times": 744,
       "time_first_utc": "2017-08-01 00:00:00+00:00",
       "time_last_utc": "2017-08-31 23:00:00+00:00",
@@ -446,7 +213,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_09.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_09.nc",
       "n_times": 720,
       "time_first_utc": "2017-09-01 00:00:00+00:00",
       "time_last_utc": "2017-09-30 23:00:00+00:00",
@@ -455,7 +222,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_10.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_10.nc",
       "n_times": 744,
       "time_first_utc": "2017-10-01 00:00:00+00:00",
       "time_last_utc": "2017-10-31 23:00:00+00:00",
@@ -464,7 +231,7 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_11.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_11.nc",
       "n_times": 720,
       "time_first_utc": "2017-11-01 00:00:00+00:00",
       "time_last_utc": "2017-11-30 23:00:00+00:00",
@@ -473,12 +240,336 @@
       ]
     },
     {
-      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/ERA5_2017/era5_ncr_2017_12.nc",
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2017/era5_ncr_2017_12.nc",
       "n_times": 744,
       "time_first_utc": "2017-12-01 00:00:00+00:00",
       "time_last_utc": "2017-12-31 23:00:00+00:00",
       "calendar_months_utc": [
         "2017-12"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_01.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-01-01 00:00:00+00:00",
+      "time_last_utc": "2020-01-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-01"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_02.nc",
+      "n_times": 696,
+      "time_first_utc": "2020-02-01 00:00:00+00:00",
+      "time_last_utc": "2020-02-29 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-02"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_03.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-03-01 00:00:00+00:00",
+      "time_last_utc": "2020-03-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-03"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_04.nc",
+      "n_times": 720,
+      "time_first_utc": "2020-04-01 00:00:00+00:00",
+      "time_last_utc": "2020-04-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-04"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_05.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-05-01 00:00:00+00:00",
+      "time_last_utc": "2020-05-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-05"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_06.nc",
+      "n_times": 720,
+      "time_first_utc": "2020-06-01 00:00:00+00:00",
+      "time_last_utc": "2020-06-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-06"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_07.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-07-01 00:00:00+00:00",
+      "time_last_utc": "2020-07-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-07"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_08.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-08-01 00:00:00+00:00",
+      "time_last_utc": "2020-08-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-08"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_09.nc",
+      "n_times": 720,
+      "time_first_utc": "2020-09-01 00:00:00+00:00",
+      "time_last_utc": "2020-09-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-09"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_10.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-10-01 00:00:00+00:00",
+      "time_last_utc": "2020-10-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-10"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_11.nc",
+      "n_times": 720,
+      "time_first_utc": "2020-11-01 00:00:00+00:00",
+      "time_last_utc": "2020-11-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-11"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_12.nc",
+      "n_times": 744,
+      "time_first_utc": "2020-12-01 00:00:00+00:00",
+      "time_last_utc": "2020-12-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2020-12"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_01.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-01-01 00:00:00+00:00",
+      "time_last_utc": "2021-01-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-01"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_02.nc",
+      "n_times": 672,
+      "time_first_utc": "2021-02-01 00:00:00+00:00",
+      "time_last_utc": "2021-02-28 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-02"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_03.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-03-01 00:00:00+00:00",
+      "time_last_utc": "2021-03-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-03"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_04.nc",
+      "n_times": 720,
+      "time_first_utc": "2021-04-01 00:00:00+00:00",
+      "time_last_utc": "2021-04-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-04"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_05.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-05-01 00:00:00+00:00",
+      "time_last_utc": "2021-05-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-05"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_06.nc",
+      "n_times": 720,
+      "time_first_utc": "2021-06-01 00:00:00+00:00",
+      "time_last_utc": "2021-06-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-06"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_07.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-07-01 00:00:00+00:00",
+      "time_last_utc": "2021-07-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-07"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_08.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-08-01 00:00:00+00:00",
+      "time_last_utc": "2021-08-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-08"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_09.nc",
+      "n_times": 720,
+      "time_first_utc": "2021-09-01 00:00:00+00:00",
+      "time_last_utc": "2021-09-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-09"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_10.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-10-01 00:00:00+00:00",
+      "time_last_utc": "2021-10-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-10"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_11.nc",
+      "n_times": 720,
+      "time_first_utc": "2021-11-01 00:00:00+00:00",
+      "time_last_utc": "2021-11-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-11"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_12.nc",
+      "n_times": 744,
+      "time_first_utc": "2021-12-01 00:00:00+00:00",
+      "time_last_utc": "2021-12-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2021-12"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_01.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-01-01 00:00:00+00:00",
+      "time_last_utc": "2022-01-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-01"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_02.nc",
+      "n_times": 672,
+      "time_first_utc": "2022-02-01 00:00:00+00:00",
+      "time_last_utc": "2022-02-28 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-02"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_03.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-03-01 00:00:00+00:00",
+      "time_last_utc": "2022-03-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-03"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_04.nc",
+      "n_times": 720,
+      "time_first_utc": "2022-04-01 00:00:00+00:00",
+      "time_last_utc": "2022-04-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-04"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_05.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-05-01 00:00:00+00:00",
+      "time_last_utc": "2022-05-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-05"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_06.nc",
+      "n_times": 720,
+      "time_first_utc": "2022-06-01 00:00:00+00:00",
+      "time_last_utc": "2022-06-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-06"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_07.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-07-01 00:00:00+00:00",
+      "time_last_utc": "2022-07-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-07"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_08.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-08-01 00:00:00+00:00",
+      "time_last_utc": "2022-08-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-08"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_09.nc",
+      "n_times": 720,
+      "time_first_utc": "2022-09-01 00:00:00+00:00",
+      "time_last_utc": "2022-09-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-09"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_10.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-10-01 00:00:00+00:00",
+      "time_last_utc": "2022-10-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-10"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_11.nc",
+      "n_times": 720,
+      "time_first_utc": "2022-11-01 00:00:00+00:00",
+      "time_last_utc": "2022-11-30 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-11"
+      ]
+    },
+    {
+      "path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_12.nc",
+      "n_times": 744,
+      "time_first_utc": "2022-12-01 00:00:00+00:00",
+      "time_last_utc": "2022-12-31 23:00:00+00:00",
+      "calendar_months_utc": [
+        "2022-12"
       ]
     },
     {

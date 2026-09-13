@@ -1,0 +1,172 @@
+# Horizon-specific feature recipes for staged AQI candidates.
+# Production LightGBM is NOT modified by these recipes.
+
+schema_version: "1.0.0"
+experiment_window:
+  # Align with ERA5 SIH experiment for fair ERA5-containing runs
+  start: "2021-01-01"
+  end: "2025-12-31"
+
+# Weather future policy for this experiment:
+# - preferred: open_meteo_historical_forecast joined as W_future (train/serve same type)
+# - fallback: observed weather at t+h via training_alignment=target_horizon
+#   (same proxy as current production). Must be disclosed in reports.
+weather_future:
+  preferred_mode: historical_forecast
+  fallback_mode: observed_at_target_as_forecast_proxy
+  serving_mode: current_forecast_open_meteo
+  note: >
+    If historical_forecast parquet is absent, candidates use the same observed→t+h
+    proxy as production so A/B stays comparable; reports must flag residual
+    train/serve type mismatch until historical_forecast is wired.
+
+horizons:
+  12:
+    family: horizon_h12
+    include_era5: false
+    include_future_weather: true
+    include_spatial_selected: true
+    include_interactions: false
+    description: "P + T + W_future_12 + S_selected (no ERA5)"
+  48:
+    family: horizon_h48
+    include_era5: true
+    include_future_weather: true
+    include_spatial_selected: true
+    include_interactions: true
+    description: "P + T + E_origin + W_future_48 + S_selected (+ light interactions)"
+  72:
+    family: horizon_h72
+    include_era5: true
+    include_future_weather: true
+    include_spatial_selected: true
+    include_interactions: true
+    description: "P + T + E_origin + W_future_72 + S_selected + selected_interactions"
+
+# Feature group membership (column match rules)
+groups:
+  pollution_exact:
+    - aqi
+    - pm25
+    - pm10
+    - no2
+    - so2
+    - co
+    - o3
+    - nh3
+    - no
+    - nox
+  pollution_prefixes:
+    - aqi_lag_
+    - aqi_roll_
+    - pm25_lag_
+    - pm25_roll_
+    - pm10_lag_
+    - pm10_roll_
+    - no2_lag_
+    - no2_roll_
+    - so2_lag_
+    - so2_roll_
+    - co_lag_
+    - co_roll_
+    - o3_lag_
+    - o3_roll_
+    - nh3_lag_
+    - nh3_roll_
+  temporal_exact:
+    - hour
+    - dayofweek
+    - month
+    - dayofyear
+    - is_weekend
+    - is_stubble_season
+    - hour_sin
+    - hour_cos
+    - doy_sin
+    - doy_cos
+    - month_sin
+    - month_cos
+    - is_winter
+    - is_summer
+    - is_pre_monsoon
+    - is_monsoon
+    - is_post_monsoon
+    - is_wheat_burning_season_proxy
+    - holiday_proxy
+    - is_diwali_window
+    - is_holi
+    - is_central_gov_delhi_holiday
+    - central_gov_delhi_holiday_scope_limited
+    - applies_all_ncr_holiday
+    - days_to_central_gov_delhi_holiday
+    - days_after_central_gov_delhi_holiday
+  weather_exact:
+    - temperature
+    - humidity
+    - dew_point
+    - precipitation
+    - pressure
+    - surface_pressure
+    - cloud_cover
+    - visibility
+    - wind_speed
+    - wind_direction
+    - wind_gusts
+    - pbl_height
+    - is_day
+    - sunshine_duration
+    - wind_sin
+    - wind_cos
+    - heat_index
+    - wind_speed_925hPa
+    - wind_direction_925hPa
+    - wind_speed_850hPa
+    - wind_direction_850hPa
+  weather_prefixes:
+    - temperature_lag_
+    - temperature_roll_
+    - humidity_lag_
+    - humidity_roll_
+    - wind_speed_lag_
+    - wind_speed_roll_
+    - precipitation_lag_
+    - precipitation_roll_
+    - pressure_lag_
+    - pressure_roll_
+    - pbl_height_lag_
+    - pbl_height_roll_
+  spatial_selected_prefixes:
+    - neighbor_
+    - upwind_aqi
+    - upwind_pm25
+    - upwind_pm10
+    - pollution_gradient
+    - road_density
+    - road_length
+    - latitude
+    - longitude
+  spatial_selected_exact:
+    - neighbor_aqi_idw
+    - pollution_gradient_neighbor
+    - match_distance_km
+    - cell_id
+    - road_length_km
+    - road_density_km_per_km2
+    - n_road_segments
+    - dist_to_nearest_road_m
+  interaction_contains:
+    - _x_
+  # Exclude from all recipes (IDs / notes / status strings)
+  blocked_exact:
+    - timestamp
+    - station_id
+    - station_name
+    - location_id
+    - location_name
+    - quality_flags
+    - era5_archive_status
+    - era5_data_status
+    - weather_input_mode
+    - weather_training_alignment
+  blocked_prefixes:
+    - target_

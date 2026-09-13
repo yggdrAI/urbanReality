@@ -70,7 +70,16 @@ def origin_era5_coverage(frame: pd.DataFrame, required: list[str] | None = None)
         }
     non_null = int(frame[req].notna().any(axis=1).sum()) if len(frame) else 0
     # Row covered if at least one core physical field is present
-    core = [c for c in ("era5_temperature_c", "era5_wind_speed", "era5_boundary_layer_height") if c in req]
+    core = [
+        c
+        for c in (
+            "era5_temperature",
+            "era5_temperature_c",
+            "era5_wind_speed",
+            "era5_boundary_layer_height",
+        )
+        if c in req
+    ]
     check = core or req[:3]
     covered = bool(frame[check].notna().any(axis=None)) if check else False
     flag = None

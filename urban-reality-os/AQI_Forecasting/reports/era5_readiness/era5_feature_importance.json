@@ -1,0 +1,92 @@
+{
+  "method": "group_permutation_importance_HistGB_h24_validation_subsample",
+  "n_train_subsample": 200000,
+  "n_valid_subsample": 50000,
+  "baseline_mae": 49.75984642602096,
+  "group_importance": {
+    "boundary_layer_height": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.54853039118419,
+      "delta_mae": 0.78868396516323
+    },
+    "wind_speed": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.60281275579609,
+      "delta_mae": 0.8429663297751304
+    },
+    "wind_direction": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 49.82220979153965,
+      "delta_mae": 0.06236336551869215
+    },
+    "wind_u_v": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.22063013755698,
+      "delta_mae": 0.46078371153602404
+    },
+    "temperature": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.84703095553644,
+      "delta_mae": 1.0871845295154827
+    },
+    "precipitation": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.951565603759924,
+      "delta_mae": 1.1917191777389675
+    },
+    "solar_radiation": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 49.782863209015076,
+      "delta_mae": 0.023016782994119467
+    },
+    "surface_pressure": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.623433505953706,
+      "delta_mae": 0.8635870799327492
+    },
+    "cloud_cover": {
+      "baseline_mae": 49.75984642602096,
+      "permuted_mae": 50.243436578151545,
+      "delta_mae": 0.48359015213058854
+    }
+  },
+  "ranking_by_delta_mae": [
+    {
+      "group": "precipitation",
+      "delta_mae": 1.1917191777389675
+    },
+    {
+      "group": "temperature",
+      "delta_mae": 1.0871845295154827
+    },
+    {
+      "group": "surface_pressure",
+      "delta_mae": 0.8635870799327492
+    },
+    {
+      "group": "wind_speed",
+      "delta_mae": 0.8429663297751304
+    },
+    {
+      "group": "boundary_layer_height",
+      "delta_mae": 0.78868396516323
+    },
+    {
+      "group": "cloud_cover",
+      "delta_mae": 0.48359015213058854
+    },
+    {
+      "group": "wind_u_v",
+      "delta_mae": 0.46078371153602404
+    },
+    {
+      "group": "wind_direction",
+      "delta_mae": 0.06236336551869215
+    },
+    {
+      "group": "solar_radiation",
+      "delta_mae": 0.023016782994119467
+    }
+  ],
+  "note": "Directional importance for SIH report only; not SHAP. Do not claim production feature ranks."
+}

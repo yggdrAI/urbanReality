@@ -38,13 +38,23 @@ def _production_family(registry: dict[str, Any]) -> str:
 
 
 def _load_model(family: str, horizon: int):
+    """Load a horizon bundle.
+
+    Supports flat production paths (``lightgbm_h{h}.joblib``) and versioned
+    candidate directories (``trained/{family}/{family}_h{h}.joblib``) without
+    changing the default production family.
+    """
     cfg = load_config()
-    path = resolve_path(cfg["paths"]["models_dir"]) / "trained" / f"{family}_h{horizon}.joblib"
-    if not path.exists():
-        # Fall back to 1-hour model for recursive use.
-        path = resolve_path(cfg["paths"]["models_dir"]) / "trained" / f"{family}_h1.joblib"
-    if not path.exists():
-        raise FileNotFoundError(f"No trained model for {family} at {path.parent}")
+    trained = resolve_path(cfg["paths"]["models_dir"]) / "trained"
+    candidates = [
+        trained / family / f"{family}_h{horizon}.joblib",
+        trained / f"{family}_h{horizon}.joblib",
+        trained / family / f"{family}_h1.joblib",
+        trained / f"{family}_h1.joblib",
+    ]
+    path = next((p for p in candidates if p.exists()), None)
+    if path is None:
+        raise FileNotFoundError(f"No trained model for {family} under {trained}")
     return joblib.load(path)
 
 

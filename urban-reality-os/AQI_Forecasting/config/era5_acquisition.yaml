@@ -47,8 +47,30 @@ archive_root: data/raw/era5_Data
 folder_template: "era5_ncr_{year}"
 file_template: "era5_ncr_{year}_{month:02d}.nc"
 
-# Pollution training window target (IST pollution starts 2019-01; require ERA5 through 2025-12)
-target_year_month_start: "2019-01"
+# ---------------------------------------------------------------------------
+# ERA5 SIH experiment window (SINGLE SOURCE OF TRUTH)
+# Import via src.era5.experiment — do not hardcode these dates elsewhere.
+# ---------------------------------------------------------------------------
+era5_experiment:
+  # Primary ERA5-enhanced train/eval window
+  start: "2021-01-01"
+  end: "2025-12-31"
+  # Pollution data for 2019–2020 remains available for non-ERA5 / baseline analyses.
+  # ERA5 for those years is intentionally NOT required and must NOT be downloaded.
+  intentionally_excluded_years: [2019, 2020]
+  older_archive_years: [2017]  # retained on disk; not part of SIH ERA5 experiment
+  # Months that MUST validate before ready_to_rebuild_features (core SIH period)
+  required_complete_start: "2021-01"
+  required_complete_end: "2024-12"
+  # Trailing calendar year may be partial (report gaps; do not fabricate)
+  allow_partial_trailing_year: 2025
+  notes: >
+    Historical ERA5 is origin-time reanalysis only. Future meteorological forecasts
+    for operational serving remain Open-Meteo (apply_forecast_weather_to_features).
+    Never use historical ERA5 as fake future weather.
+
+# Download/missing-month planning uses the experiment window only (NOT 2019–2020).
+target_year_month_start: "2021-01"
 target_year_month_end: "2025-12"
 
 # Hours 00–23 UTC
@@ -62,3 +84,5 @@ fail_on_validation_error: true
 
 # Do not auto-run bulk download from pipeline; scripts require --execute
 require_execute_flag: true
+# Never plan downloads for intentionally excluded years
+never_download_years: [2019, 2020]

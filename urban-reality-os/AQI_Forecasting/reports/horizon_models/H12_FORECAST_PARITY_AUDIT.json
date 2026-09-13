@@ -1,0 +1,1443 @@
+{
+  "decision": "B",
+  "decision_label": "PROMISING BUT NEEDS MORE VALIDATION",
+  "promote_h12": false,
+  "production_untouched": true,
+  "n_features": 266,
+  "feature_list": [
+    "latitude",
+    "longitude",
+    "pm25",
+    "pm10",
+    "no2",
+    "so2",
+    "co",
+    "o3",
+    "nh3",
+    "nox",
+    "temperature",
+    "humidity",
+    "dew_point",
+    "precipitation",
+    "pressure",
+    "surface_pressure",
+    "cloud_cover",
+    "visibility",
+    "wind_speed",
+    "wind_direction",
+    "wind_gusts",
+    "pbl_height",
+    "is_day",
+    "sunshine_duration",
+    "wind_speed_925hPa",
+    "wind_direction_925hPa",
+    "wind_speed_850hPa",
+    "wind_direction_850hPa",
+    "aqi",
+    "wind_sin",
+    "wind_cos",
+    "heat_index",
+    "hour",
+    "dayofweek",
+    "month",
+    "dayofyear",
+    "is_weekend",
+    "is_stubble_season",
+    "hour_sin",
+    "hour_cos",
+    "doy_sin",
+    "doy_cos",
+    "month_sin",
+    "month_cos",
+    "is_winter",
+    "is_summer",
+    "is_pre_monsoon",
+    "is_monsoon",
+    "is_post_monsoon",
+    "is_wheat_burning_season_proxy",
+    "holiday_proxy",
+    "is_diwali_window",
+    "is_holi",
+    "is_central_gov_delhi_holiday",
+    "central_gov_delhi_holiday_scope_limited",
+    "applies_all_ncr_holiday",
+    "days_to_central_gov_delhi_holiday",
+    "days_after_central_gov_delhi_holiday",
+    "neighbor_aqi_idw",
+    "pollution_gradient_neighbor",
+    "upwind_aqi",
+    "upwind_pm25",
+    "upwind_pm10",
+    "road_density_proxy",
+    "match_distance_km",
+    "cell_id",
+    "road_length_km",
+    "road_density_km_per_km2",
+    "n_road_segments",
+    "dist_to_nearest_road_m",
+    "aqi_lag_1h",
+    "aqi_lag_2h",
+    "aqi_lag_3h",
+    "aqi_lag_6h",
+    "aqi_lag_12h",
+    "aqi_lag_24h",
+    "aqi_lag_48h",
+    "aqi_lag_72h",
+    "aqi_roll_3h_mean",
+    "aqi_roll_3h_std",
+    "aqi_roll_3h_min",
+    "aqi_roll_3h_max",
+    "aqi_roll_6h_mean",
+    "aqi_roll_6h_std",
+    "aqi_roll_6h_min",
+    "aqi_roll_6h_max",
+    "aqi_roll_12h_mean",
+    "aqi_roll_12h_std",
+    "aqi_roll_12h_min",
+    "aqi_roll_12h_max",
+    "aqi_roll_24h_mean",
+    "aqi_roll_24h_std",
+    "aqi_roll_24h_min",
+    "aqi_roll_24h_max",
+    "aqi_roll_48h_mean",
+    "aqi_roll_48h_std",
+    "aqi_roll_48h_min",
+    "aqi_roll_48h_max",
+    "aqi_roll_72h_mean",
+    "aqi_roll_72h_std",
+    "aqi_roll_72h_min",
+    "aqi_roll_72h_max",
+    "pm25_lag_1h",
+    "pm25_lag_2h",
+    "pm25_lag_3h",
+    "pm25_lag_6h",
+    "pm25_lag_12h",
+    "pm25_lag_24h",
+    "pm25_lag_48h",
+    "pm25_lag_72h",
+    "pm25_roll_3h_mean",
+    "pm25_roll_3h_std",
+    "pm25_roll_3h_min",
+    "pm25_roll_3h_max",
+    "pm25_roll_6h_mean",
+    "pm25_roll_6h_std",
+    "pm25_roll_6h_min",
+    "pm25_roll_6h_max",
+    "pm25_roll_12h_mean",
+    "pm25_roll_12h_std",
+    "pm25_roll_12h_min",
+    "pm25_roll_12h_max",
+    "pm25_roll_24h_mean",
+    "pm25_roll_24h_std",
+    "pm25_roll_24h_min",
+    "pm25_roll_24h_max",
+    "pm25_roll_48h_mean",
+    "pm25_roll_48h_std",
+    "pm25_roll_48h_min",
+    "pm25_roll_48h_max",
+    "pm25_roll_72h_mean",
+    "pm25_roll_72h_std",
+    "pm25_roll_72h_min",
+    "pm25_roll_72h_max",
+    "pm10_lag_1h",
+    "pm10_lag_2h",
+    "pm10_lag_3h",
+    "pm10_lag_6h",
+    "pm10_lag_12h",
+    "pm10_lag_24h",
+    "pm10_lag_48h",
+    "pm10_lag_72h",
+    "pm10_roll_3h_mean",
+    "pm10_roll_3h_std",
+    "pm10_roll_3h_min",
+    "pm10_roll_3h_max",
+    "pm10_roll_6h_mean",
+    "pm10_roll_6h_std",
+    "pm10_roll_6h_min",
+    "pm10_roll_6h_max",
+    "pm10_roll_12h_mean",
+    "pm10_roll_12h_std",
+    "pm10_roll_12h_min",
+    "pm10_roll_12h_max",
+    "pm10_roll_24h_mean",
+    "pm10_roll_24h_std",
+    "pm10_roll_24h_min",
+    "pm10_roll_24h_max",
+    "pm10_roll_48h_mean",
+    "pm10_roll_48h_std",
+    "pm10_roll_48h_min",
+    "pm10_roll_48h_max",
+    "pm10_roll_72h_mean",
+    "pm10_roll_72h_std",
+    "pm10_roll_72h_min",
+    "pm10_roll_72h_max",
+    "no2_lag_1h",
+    "no2_lag_6h",
+    "no2_lag_12h",
+    "no2_lag_24h",
+    "no2_roll_3h_mean",
+    "no2_roll_3h_std",
+    "no2_roll_24h_mean",
+    "no2_roll_24h_std",
+    "so2_lag_1h",
+    "so2_lag_6h",
+    "so2_lag_12h",
+    "so2_lag_24h",
+    "so2_roll_3h_mean",
+    "so2_roll_3h_std",
+    "so2_roll_24h_mean",
+    "so2_roll_24h_std",
+    "co_lag_1h",
+    "co_lag_6h",
+    "co_lag_12h",
+    "co_lag_24h",
+    "co_roll_3h_mean",
+    "co_roll_3h_std",
+    "co_roll_24h_mean",
+    "co_roll_24h_std",
+    "o3_lag_1h",
+    "o3_lag_6h",
+    "o3_lag_12h",
+    "o3_lag_24h",
+    "o3_roll_3h_mean",
+    "o3_roll_3h_std",
+    "o3_roll_24h_mean",
+    "o3_roll_24h_std",
+    "nh3_lag_1h",
+    "nh3_lag_6h",
+    "nh3_lag_12h",
+    "nh3_lag_24h",
+    "nh3_roll_3h_mean",
+    "nh3_roll_3h_std",
+    "nh3_roll_24h_mean",
+    "nh3_roll_24h_std",
+    "temperature_lag_1h",
+    "temperature_lag_6h",
+    "temperature_lag_12h",
+    "temperature_lag_24h",
+    "temperature_roll_3h_mean",
+    "temperature_roll_3h_std",
+    "temperature_roll_24h_mean",
+    "temperature_roll_24h_std",
+    "humidity_lag_1h",
+    "humidity_lag_6h",
+    "humidity_lag_12h",
+    "humidity_lag_24h",
+    "humidity_roll_3h_mean",
+    "humidity_roll_3h_std",
+    "humidity_roll_24h_mean",
+    "humidity_roll_24h_std",
+    "wind_speed_lag_1h",
+    "wind_speed_lag_6h",
+    "wind_speed_lag_12h",
+    "wind_speed_lag_24h",
+    "wind_speed_roll_3h_mean",
+    "wind_speed_roll_3h_std",
+    "wind_speed_roll_24h_mean",
+    "wind_speed_roll_24h_std",
+    "precipitation_lag_1h",
+    "precipitation_lag_6h",
+    "precipitation_lag_12h",
+    "precipitation_lag_24h",
+    "precipitation_roll_3h_mean",
+    "precipitation_roll_3h_std",
+    "precipitation_roll_24h_mean",
+    "precipitation_roll_24h_std",
+    "pressure_lag_1h",
+    "pressure_lag_6h",
+    "pressure_lag_12h",
+    "pressure_lag_24h",
+    "pressure_roll_3h_mean",
+    "pressure_roll_3h_std",
+    "pressure_roll_24h_mean",
+    "pressure_roll_24h_std",
+    "pbl_height_lag_1h",
+    "pbl_height_lag_6h",
+    "pbl_height_lag_12h",
+    "pbl_height_lag_24h",
+    "pbl_height_roll_3h_mean",
+    "pbl_height_roll_3h_std",
+    "pbl_height_roll_24h_mean",
+    "pbl_height_roll_24h_std",
+    "upwind_aqi_lag_1h",
+    "upwind_aqi_lag_6h",
+    "upwind_aqi_lag_24h",
+    "upwind_aqi_roll_24h_mean",
+    "upwind_pm25_lag_1h",
+    "upwind_pm25_lag_6h",
+    "upwind_pm25_lag_24h",
+    "upwind_pm25_roll_24h_mean",
+    "neighbor_aqi_idw_lag_1h",
+    "neighbor_aqi_idw_lag_6h",
+    "neighbor_aqi_idw_lag_24h",
+    "neighbor_aqi_idw_roll_24h_mean"
+  ],
+  "weather_features": [
+    {
+      "feature": "temperature",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "humidity",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "dew_point",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "precipitation",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "pressure",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "surface_pressure",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "cloud_cover",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "visibility",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_speed",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_direction",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_gusts",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "pbl_height",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "is_day",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "sunshine_duration",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_speed_925hPa",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_direction_925hPa",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_speed_850hPa",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_direction_850hPa",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_sin",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "wind_cos",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "heat_index",
+      "source": "observed_at_target_as_forecast_proxy (train) / open_meteo_current_forecast (serve)",
+      "timestamp": "TRAIN: observed weather at t+12 shifted onto origin; SERVE: Open-Meteo forecast for t+12",
+      "observed_or_forecast": "TRAIN=observed_future_proxy; SERVE=forecast",
+      "training_semantics": "weather.training_alignment=target_horizon \u2192 observed W(t+12)",
+      "serving_semantics": "apply_forecast_weather_to_features(..., target_ts=t+12)",
+      "future_leakage_risk": "high_for_train_serve_type_mismatch \u2014 not pollution leakage, but optimistic weather"
+    },
+    {
+      "feature": "temperature_lag_1h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_lag_6h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_lag_12h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_lag_24h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_roll_3h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_roll_3h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_roll_24h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "temperature_roll_24h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_lag_1h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_lag_6h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_lag_12h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_lag_24h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_roll_3h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_roll_3h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_roll_24h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "humidity_roll_24h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_lag_1h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_lag_6h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_lag_12h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_lag_24h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_roll_3h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_roll_3h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_roll_24h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "wind_speed_roll_24h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_lag_1h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_lag_6h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_lag_12h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_lag_24h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_roll_3h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_roll_3h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_roll_24h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "precipitation_roll_24h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_lag_1h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_lag_6h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_lag_12h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_lag_24h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_roll_3h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_roll_3h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_roll_24h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pressure_roll_24h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_lag_1h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_lag_6h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_lag_12h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_lag_24h",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_roll_3h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_roll_3h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_roll_24h_mean",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    },
+    {
+      "feature": "pbl_height_roll_24h_std",
+      "source": "historical_observation_as_of_origin_t",
+      "timestamp": "t or earlier (causal lag/roll)",
+      "observed_or_forecast": "observed_history",
+      "training_semantics": "as_of_origin_t (not shifted to t+12)",
+      "serving_semantics": "as_of_origin_t from live tip / history",
+      "future_leakage_risk": "low"
+    }
+  ],
+  "n_weather_features_flagged": 69,
+  "n_future_proxy_weather": 21,
+  "leakage_suite": {
+    "all_passed": true,
+    "horizon": 12,
+    "checks": [
+      {
+        "name": "no_era5_in_horizon_weather_columns",
+        "ok": true
+      },
+      {
+        "name": "target_is_t_plus_h",
+        "ok": true,
+        "stations_checked": 8,
+        "stations_ok": 8
+      },
+      {
+        "name": "era5_origin_only_contract",
+        "ok": true,
+        "n_era5": 0,
+        "note": "ERA5 features are origin-time columns; weather_horizon refuses to shift them.",
+        "features_sample": []
+      },
+      {
+        "name": "no_target_in_features",
+        "ok": true,
+        "detail": []
+      }
+    ]
+  },
+  "feature_hygiene": {
+    "target_cols_in_features": [],
+    "era5_in_h12": [],
+    "ok_no_targets": true,
+    "ok_no_era5": true,
+    "pollution_name_hits": []
+  },
+  "weather_inventory": {
+    "historical_forecast_archive_present": false,
+    "paths": [
+      {
+        "name": "historical_forecast_hourly_expected",
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\weather\\historical_forecast_hourly.parquet",
+        "exists": false,
+        "size_mb": null
+      },
+      {
+        "name": "weather_ncr_hourly",
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\weather\\weather_ncr_hourly.parquet",
+        "exists": true,
+        "size_mb": 15.41
+      },
+      {
+        "name": "open_meteo_ncr",
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\raw\\weather\\open_meteo_ncr.parquet",
+        "exists": true,
+        "size_mb": 2.28
+      },
+      {
+        "name": "api_cache",
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\cache\\api_cache.sqlite",
+        "exists": true,
+        "size_mb": 0.83
+      },
+      {
+        "name": "era5_station_hourly",
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\era5\\station_hourly.parquet",
+        "exists": true,
+        "size_mb": 302.15
+      },
+      {
+        "name": "forecast_aware_status",
+        "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\reports\\forecast_aware_weather_status.json",
+        "exists": true,
+        "size_mb": 0.0
+      }
+    ],
+    "api_probe": {
+      "generated_at": "2026-09-11T03:23:56.288532+05:30",
+      "location_id": "delhi",
+      "interim_pollution_span": {
+        "start": "2016-01-01",
+        "end": "2019-02-23"
+      },
+      "training_weather_mode_default": "historical_observation",
+      "apis": {
+        "previous_runs": {
+          "status": "AVAILABLE",
+          "url": "https://previous-runs-api.open-meteo.com/v1/forecast",
+          "probe_start": "2026-09-06",
+          "probe_end": "2026-09-08",
+          "n_rows": 72,
+          "columns": [
+            "timestamp",
+            "location_id",
+            "temperature",
+            "humidity",
+            "dew_point",
+            "precipitation",
+            "pressure",
+            "cloud_cover",
+            "wind_speed",
+            "wind_direction",
+            "weather_input_mode",
+            "forecast_lead_days"
+          ]
+        },
+        "historical_forecast": {
+          "status": "AVAILABLE",
+          "url": "https://historical-forecast-api.open-meteo.com/v1/forecast",
+          "probe_start": "2026-09-06",
+          "probe_end": "2026-09-08",
+          "n_rows": 72,
+          "columns": [
+            "timestamp",
+            "location_id",
+            "latitude",
+            "longitude",
+            "temperature",
+            "humidity",
+            "dew_point",
+            "precipitation",
+            "rain",
+            "pressure",
+            "surface_pressure",
+            "cloud_cover",
+            "visibility",
+            "wind_speed",
+            "wind_direction",
+            "wind_gusts",
+            "shortwave_radiation",
+            "weather_input_mode"
+          ]
+        }
+      },
+      "alignment_with_interim_pollution": {
+        "previous_runs": "UNAVAILABLE",
+        "historical_forecast": "UNAVAILABLE",
+        "reason": "Open-Meteo Previous Runs (~2024+) and Historical Forecast (~2021+) do not overlap the INTERIM pollution extract ending 2019-02-23. Forecast-aware training/validation requires a modern pollution archive."
+      },
+      "recommendation": "Keep training on historical_observation for the INTERIM extract. Use current_forecast at inference. When a post-2021 Delhi-NCR hourly archive is supplied, re-run this probe and train Model_fc with historical_forecast / previous_runs covariates."
+    }
+  },
+  "distribution_shift_origin_vs_train_proxy": {
+    "n_sample": 80000,
+    "variables": {
+      "temperature": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 24.344032287597656,
+          "std": 8.034256935119629,
+          "p10": 12.600000381469727,
+          "p50": 25.799999237060547,
+          "p90": 33.849998474121094
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 24.400829315185547,
+          "std": 8.013825416564941,
+          "p10": 12.649999618530273,
+          "p50": 25.850000381469727,
+          "p90": 33.900001525878906
+        },
+        "mean_delta_proxy_minus_origin": -0.01981521025300026,
+        "corr_origin_vs_proxy": 0.6892002798547441
+      },
+      "humidity": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 63.38072204589844,
+          "std": 23.63923454284668,
+          "p10": 28.006898880004883,
+          "p50": 66.70149230957031,
+          "p90": 92.56442260742188
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 63.278602600097656,
+          "std": 23.64095115661621,
+          "p10": 27.951740264892578,
+          "p50": 66.59616088867188,
+          "p90": 92.52261352539062
+        },
+        "mean_delta_proxy_minus_origin": -0.02681814320385456,
+        "corr_origin_vs_proxy": 0.4673081546164563
+      },
+      "dew_point": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 15.35988712310791,
+          "std": 7.23540735244751,
+          "p10": 6.400000095367432,
+          "p50": 14.25,
+          "p90": 25.200000762939453
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 15.38542366027832,
+          "std": 7.242606163024902,
+          "p10": 6.400000095367432,
+          "p50": 14.300000190734863,
+          "p90": 25.200000762939453
+        },
+        "mean_delta_proxy_minus_origin": -0.021322516724467278,
+        "corr_origin_vs_proxy": 0.7746461145627896
+      },
+      "wind_speed": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 9.078206062316895,
+          "std": 4.653932094573975,
+          "p10": 3.8939952850341797,
+          "p50": 8.287821769714355,
+          "p90": 15.315873146057129
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 9.077037811279297,
+          "std": 4.658730506896973,
+          "p10": 3.8939952850341797,
+          "p50": 8.287821769714355,
+          "p90": 15.315873146057129
+        },
+        "mean_delta_proxy_minus_origin": -0.02151843160390854,
+        "corr_origin_vs_proxy": 0.1086176970001643
+      },
+      "wind_direction": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 214.53659057617188,
+          "std": 103.77548217773438,
+          "p10": 64.79891967773438,
+          "p50": 263.41815185546875,
+          "p90": 324.6886901855469
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 214.64244079589844,
+          "std": 103.7358169555664,
+          "p10": 64.79891967773438,
+          "p50": 263.41815185546875,
+          "p90": 324.7823181152344
+        },
+        "mean_delta_proxy_minus_origin": -0.0034984173253178596,
+        "corr_origin_vs_proxy": 0.12303462024310888
+      },
+      "pressure": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 984.2233276367188,
+          "std": 6.540732383728027,
+          "p10": 975.443115234375,
+          "p50": 984.3077392578125,
+          "p90": 992.6154174804688
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 984.189697265625,
+          "std": 6.542153358459473,
+          "p10": 975.426025390625,
+          "p50": 984.212158203125,
+          "p90": 992.6181640625
+        },
+        "mean_delta_proxy_minus_origin": 0.012436600401997566,
+        "corr_origin_vs_proxy": 0.8156189578492864
+      },
+      "precipitation": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 0.09173020720481873,
+          "std": 0.6511743664741516,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 0.09182415902614594,
+          "std": 0.652660071849823,
+          "p10": 0.0,
+          "p50": 0.0,
+          "p90": 0.0
+        },
+        "mean_delta_proxy_minus_origin": 0.0021729948930442333,
+        "corr_origin_vs_proxy": 0.029793842504579143
+      },
+      "cloud_cover": {
+        "origin_t_observed": {
+          "n": 74754,
+          "missing_pct": 6.557499999999999,
+          "mean": 32.25537109375,
+          "std": 40.472412109375,
+          "p10": 0.0,
+          "p50": 7.0,
+          "p90": 100.0
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 74341,
+          "missing_pct": 7.0737499999999995,
+          "mean": 32.2385368347168,
+          "std": 40.50852966308594,
+          "p10": 0.0,
+          "p50": 7.0,
+          "p90": 100.0
+        },
+        "mean_delta_proxy_minus_origin": 0.12614350020885468,
+        "corr_origin_vs_proxy": 0.23551661849677305
+      },
+      "visibility": {
+        "origin_t_observed": {
+          "n": 0,
+          "missing_pct": 100.0,
+          "mean": null,
+          "std": null,
+          "p10": null,
+          "p50": null,
+          "p90": null
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 0,
+          "missing_pct": 100.0,
+          "mean": null,
+          "std": null,
+          "p10": null,
+          "p50": null,
+          "p90": null
+        },
+        "mean_delta_proxy_minus_origin": null,
+        "corr_origin_vs_proxy": null
+      },
+      "pbl_height": {
+        "origin_t_observed": {
+          "n": 66489,
+          "missing_pct": 16.888749999999998,
+          "mean": 475.6965026855469,
+          "std": 642.7024536132812,
+          "p10": 31.71435546875,
+          "p50": 195.0,
+          "p90": 1265.0
+        },
+        "train_proxy_observed_t_plus_12": {
+          "n": 66076,
+          "missing_pct": 17.405,
+          "mean": 477.05657958984375,
+          "std": 644.1483154296875,
+          "p10": 30.742679595947266,
+          "p50": 195.0,
+          "p90": 1270.0
+        },
+        "mean_delta_proxy_minus_origin": -1.8340785503387451,
+        "corr_origin_vs_proxy": 0.081517440119932
+      }
+    },
+    "note": "origin = observed weather at forecast origin t; proxy_t12 = observed weather at t+12 (what h12 training currently uses as W_future)"
+  },
+  "live_forecast_cache_distribution": {
+    "available": true,
+    "n_cache_payloads_parsed": 40,
+    "n_hourly_rows": 1608,
+    "variables": {
+      "temperature": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 28.079415422885575,
+        "std": 2.3436429992829666,
+        "p10": 25.2,
+        "p50": 27.6,
+        "p90": 31.7
+      },
+      "humidity": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 82.60012437810946,
+        "std": 11.181811392641738,
+        "p10": 65.0,
+        "p50": 87.0,
+        "p90": 94.0
+      },
+      "dew_point": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 24.651554726368158,
+        "std": 0.7979033326031829,
+        "p10": 23.7,
+        "p50": 24.8,
+        "p90": 25.5
+      },
+      "wind_speed": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 2.0441728855721393,
+        "std": 0.8093912452510942,
+        "p10": 0.8170000000000002,
+        "p50": 2.09,
+        "p90": 3.01
+      },
+      "wind_direction": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 118.22823383084577,
+        "std": 69.98274851061679,
+        "p10": 68.0,
+        "p50": 95.0,
+        "p90": 236.29999999999995
+      },
+      "pressure": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 1009.2197761194029,
+        "std": 1.627832578743903,
+        "p10": 1006.9,
+        "p50": 1009.4,
+        "p90": 1011.1
+      },
+      "precipitation": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 0.09987562189054727,
+        "std": 0.3401745361932405,
+        "p10": 0.0,
+        "p50": 0.0,
+        "p90": 0.2
+      },
+      "cloud_cover": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 54.791666666666664,
+        "std": 36.89735175429239,
+        "p10": 2.0,
+        "p50": 60.5,
+        "p90": 100.0
+      },
+      "visibility": {
+        "n": 1608,
+        "missing_pct": 0.0,
+        "mean": 6305.373134328358,
+        "std": 1771.7741269734968,
+        "p10": 3740.0,
+        "p50": 6640.0,
+        "p90": 8306.0
+      }
+    },
+    "lead_approx_12h": {
+      "temperature": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 31.9375,
+        "std": 0.2761340254296818,
+        "p10": 31.6,
+        "p50": 31.9,
+        "p90": 32.21
+      },
+      "humidity": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 64.25,
+        "std": 1.9839096340048947,
+        "p10": 61.0,
+        "p50": 64.0,
+        "p90": 67.0
+      },
+      "dew_point": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 24.359999999999996,
+        "std": 0.3432872759747351,
+        "p10": 23.99,
+        "p50": 24.3,
+        "p90": 24.71
+      },
+      "wind_speed": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 2.8114999999999997,
+        "std": 0.2841230322164985,
+        "p10": 2.559,
+        "p50": 2.7,
+        "p90": 3.3049999999999997
+      },
+      "wind_direction": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 93.575,
+        "std": 6.713505332250348,
+        "p10": 85.0,
+        "p50": 93.0,
+        "p90": 100.30000000000001
+      },
+      "pressure": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 1010.2524999999999,
+        "std": 0.1960997914459086,
+        "p10": 1010.0,
+        "p50": 1010.3,
+        "p90": 1010.42
+      },
+      "precipitation": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 0.1375,
+        "std": 0.15638135504313871,
+        "p10": 0.0,
+        "p50": 0.1,
+        "p90": 0.3
+      },
+      "cloud_cover": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 82.85,
+        "std": 14.669958837968576,
+        "p10": 67.0,
+        "p50": 87.0,
+        "p90": 100.0
+      },
+      "visibility": {
+        "n": 40,
+        "missing_pct": 0.0,
+        "mean": 6576.5,
+        "std": 1564.371832643771,
+        "p10": 4820.0,
+        "p50": 6320.0,
+        "p90": 8244.000000000002
+      }
+    },
+    "lead_note": "Approximate: 12th hourly step in each live forecast payload (not guaranteed exact lead from issuance time)."
+  },
+  "historical_forecast_like_validation": {
+    "ran": false,
+    "reason": "HISTORICAL FORECAST DATA GAP \u2014 data/processed/weather/historical_forecast_hourly.parquet absent"
+  }
+}

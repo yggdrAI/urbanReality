@@ -1,0 +1,6 @@
+year,pollution_rows,era5_rows,overlap_rows,coverage_pct,era5_role
+2021,332880,332880,332880,100.0,experiment_window
+2022,332880,332880,332880,100.0,experiment_window
+2023,332880,332880,332880,100.0,experiment_window
+2024,333792,333792,333792,100.0,experiment_window
+2025,332849,167808,167777,50.41,experiment_window

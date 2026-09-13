@@ -1,4 +1,18 @@
 {
+  "schema_version": "1.0.0",
+  "canonical_schema_path": "F:/urbanReality/urban-reality-os/AQI_Forecasting/config/era5_feature_schema.yaml",
+  "canonical_base_features": [
+    "era5_temperature",
+    "era5_wind_u",
+    "era5_wind_v",
+    "era5_wind_speed",
+    "era5_wind_direction",
+    "era5_surface_pressure",
+    "era5_cloud_cover",
+    "era5_boundary_layer_height",
+    "era5_precipitation",
+    "era5_solar_radiation"
+  ],
   "production_feature_columns_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\feature_columns.json",
   "production_n_features": 387,
   "production_era5_features": [
@@ -6,48 +20,78 @@
     "era5_coverage_flag"
   ],
   "production_requires_era5": true,
+  "production_legacy_aliases": {
+    "era5_pbl_height": "era5_boundary_layer_height",
+    "era5_coverage_flag": "era5_archive_coverage_flag"
+  },
+  "archive_legacy_aliases": {
+    "era5_temperature_c": "era5_temperature",
+    "era5_u10": "era5_wind_u",
+    "era5_v10": "era5_wind_v",
+    "era5_precipitation_mm": "era5_precipitation"
+  },
+  "production_vs_canonical": {
+    "era5_pbl_height": {
+      "canonical": "era5_boundary_layer_height",
+      "in_production_feature_columns": true,
+      "canonical_in_processed_archive": true
+    },
+    "era5_coverage_flag": {
+      "canonical": "era5_archive_coverage_flag",
+      "in_production_feature_columns": true,
+      "canonical_in_processed_archive": false
+    }
+  },
   "processed_era5_feature_names": [
     "era5_lat",
     "era5_lon",
-    "era5_temperature_c",
-    "era5_u10",
-    "era5_v10",
+    "era5_temperature",
+    "era5_wind_u",
+    "era5_wind_v",
     "era5_boundary_layer_height",
     "era5_surface_pressure",
     "era5_cloud_cover",
-    "era5_precipitation_mm",
+    "era5_precipitation",
     "era5_solar_radiation",
     "era5_wind_speed",
     "era5_wind_direction",
-    "era5_relative_humidity",
-    "era5_dewpoint_temperature_c",
-    "era5_wind_speed_1h",
-    "era5_wind_speed_3h",
-    "era5_wind_speed_6h",
-    "era5_wind_speed_24h",
-    "era5_temperature_3h",
-    "era5_temperature_6h",
-    "era5_temperature_24h",
-    "era5_boundary_layer_height_1h",
-    "era5_boundary_layer_height_3h",
-    "era5_boundary_layer_height_6h",
-    "era5_boundary_layer_height_24h",
-    "era5_precipitation_6h",
-    "era5_precipitation_24h",
+    "era5_wind_speed_lag_1h",
+    "era5_wind_speed_lag_3h",
+    "era5_wind_speed_lag_6h",
+    "era5_wind_speed_lag_24h",
+    "era5_temperature_lag_3h",
+    "era5_temperature_lag_6h",
+    "era5_temperature_lag_24h",
+    "era5_blh_lag_1h",
+    "era5_blh_lag_3h",
+    "era5_blh_lag_6h",
+    "era5_blh_lag_24h",
+    "era5_wind_speed_roll_3h",
+    "era5_wind_speed_roll_6h",
+    "era5_wind_speed_roll_24h",
+    "era5_blh_roll_3h",
+    "era5_blh_roll_6h",
+    "era5_blh_roll_24h",
+    "era5_precipitation_roll_6h",
+    "era5_precipitation_roll_24h",
     "era5_stagnation_proxy"
   ],
+  "n_processed_era5_features": 32,
   "era5_names_deterministic_prefix": true,
   "horizon_align_excludes_era5": true,
   "future_met_integration_point": "src.weather_modes.apply_forecast_weather_to_features (primary WEATHER_SCHEMA_COLUMNS at target hour t+h). ERA5 archive features (era5_*) are NOT updated for future hours. If a model requires contemporaneous meteorology at t+h under era5_* names, add an explicit forecast\u2192era5_* mapper here \u2014 do not invent reanalysis.",
   "training_table_exists": true,
   "inference_guard": "src.era5.modes.assert_era5_origin_ready_for_inference + forecast._predict_frame",
+  "schema_frozen": true,
+  "archive_has_canonical_core": true,
   "compatible_for_optional_era5_experiment": true,
   "compatible_for_production_retrain_with_required_era5": false,
-  "reason_not_ready": "Archive incomplete and/or production feature_columns.json does not yet include a frozen era5_* schema from a validated rebuild. Complete missing months \u2192 validate \u2192 rebuild_era5_after_validation \u2192 rebuild features \u2192 then freeze schema.",
+  "reason_not_ready": "Production feature_columns.json still lists legacy optional PBL names (era5_pbl_height / era5_coverage_flag). SIH experiment uses frozen canonical names (era5_boundary_layer_height, era5_temperature, \u2026). Do NOT silently rewrite production schema. Approve an explicit production retrain after full A/B/C ablation.",
   "catalog_exists": true,
+  "d2m_policy": "UNAVAILABLE \u2014 do not fabricate dewpoint or relative humidity",
   "production_era5_missing_from_processed": [
-    "era5_pbl_height",
     "era5_coverage_flag"
   ],
-  "schema_match": false
+  "schema_match": false,
+  "schema_match_note": "Legacy production names may map via production_legacy_aliases; exact string match is not required until production retrain freezes canonical names."
 }

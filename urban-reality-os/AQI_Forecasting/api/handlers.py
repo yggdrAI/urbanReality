@@ -836,6 +836,54 @@ def ncr_map_surface(
     }
 
 
+def _atmospheric_dispersion_for_station(
+    station: str,
+    origin_ts: str | None,
+    *,
+    weather: dict[str, Any] | None = None,
+    diagnostics: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Value-gated ERA5/weather dispersion note for the forecast panel."""
+    from src.era5.dispersion_explain import atmospheric_dispersion_explanation
+    from src.era5.join import era5_station_hourly_path
+    from src.utils import ensure_ist
+
+    row: dict[str, Any] = {}
+    if weather:
+        row.update(weather)
+    if diagnostics and isinstance(diagnostics, dict):
+        for k, v in (diagnostics.get("feature_weather_values") or {}).items():
+            row.setdefault(k, v)
+        for k, v in (diagnostics.get("origin_era5_values") or {}).items():
+            row[k] = v
+
+    # Prefer archive ERA5 at forecast origin when available (origin-time only).
+    try:
+        path = era5_station_hourly_path()
+        if path.exists() and origin_ts:
+            ts = ensure_ist(pd.to_datetime(origin_ts)).floor("h")
+            era = pd.read_parquet(path)
+            era["timestamp"] = ensure_ist(era["timestamp"]).dt.floor("h")
+            hit = era[(era["station_id"].astype(str) == str(station)) & (era["timestamp"] == ts)]
+            if hit.empty:
+                # nearest prior hour within 6h
+                sub = era[era["station_id"].astype(str) == str(station)]
+                sub = sub[sub["timestamp"] <= ts].sort_values("timestamp")
+                if len(sub) and (ts - sub["timestamp"].iloc[-1]) <= pd.Timedelta(hours=6):
+                    hit = sub.iloc[[-1]]
+            if len(hit):
+                for c in hit.columns:
+                    if str(c).startswith("era5_"):
+                        val = hit.iloc[0][c]
+                        if pd.notna(val):
+                            row[c] = float(val) if hasattr(val, "item") else val
+                row["era5_archive_coverage_flag"] = 1.0
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.debug("atmospheric ERA5 lookup skipped: %s", exc)
+
+    return atmospheric_dispersion_explanation(row)
+
+
 def station_card(station: str) -> dict[str, Any]:
     """Compact payload for Urban Reality UI: current + 1/6/12/24h (+ optional bounds)."""
     key_hours = (1, 6, 12, 24)
@@ -959,6 +1007,10 @@ def station_card(station: str) -> dict[str, Any]:
             if weather.get(k) is None and v is not None:
                 weather[k] = v
 
+    atmospheric_dispersion = _atmospheric_dispersion_for_station(
+        requested, forecast_origin_timestamp, weather=weather, diagnostics=diagnostics
+    )
+
     # Identity fields are the validated requested station — never echo a foreign payload id.
     return {
         "station": requested,
@@ -974,6 +1026,7 @@ def station_card(station: str) -> dict[str, Any]:
         "current_age_minutes": (cur.current_age_minutes if cur else None),
         "pollutants": (dict(cur.pollutants) if cur and getattr(cur, "pollutants", None) else {}),
         "weather": weather,
+        "atmospheric_dispersion": atmospheric_dispersion,
         "dominant_pollutant": (cur.dominant_pollutant if cur else None),
         "freshness": freshness,
         "forecasts": forecasts,
@@ -1035,6 +1088,74 @@ def factor_availability():
         "factors": availability_table(),
         "note": "PROXY means scientifically labelled stand-ins, not observed measurements.",
     }
+
+
+def experimental_horizon_forecast(
+    station: str = Query(..., description="Station id"),
+    horizon: int = Query(..., description="12, 48, or 72"),
+    enable_experimental: bool = Query(
+        False,
+        description="Must be true to load staged horizon candidates (never production default).",
+    ),
+):
+    """Staging endpoint for horizon-specific candidates. Production traffic stays on lightgbm."""
+    from src.aqi_calculator import category_from_aqi
+    from src.horizon_models.selector import load_horizon_candidate, staging_forecast_payload
+
+    if horizon not in (12, 48, 72):
+        raise HTTPException(status_code=400, detail="horizon must be 12, 48, or 72")
+    if not enable_experimental:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                "Experimental horizon candidates are disabled by default. "
+                "Pass enable_experimental=true. Production forecasts remain on /api/v1/forecast."
+            ),
+        )
+    loaded = load_horizon_candidate(horizon, enabled=True)
+    if loaded is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No staged candidate for h{horizon}. Train via scripts/train_horizon_candidates.py",
+        )
+    meta = loaded["metadata"]
+    bundle = loaded["bundle"]
+    # Use last model_table row for station as origin tip (same pattern as offline tips)
+    path = resolve_path(cfg["paths"]["processed_dir"]) / "model_table.parquet"
+    if not path.exists():
+        raise HTTPException(status_code=503, detail="model_table missing")
+    tip = pd.read_parquet(path)
+    tip = tip[tip["station_id"].astype(str) == str(station)].sort_values("timestamp")
+    if tip.empty:
+        raise HTTPException(status_code=404, detail=f"No rows for station {station}")
+    row = tip.iloc[[-1]].copy()
+    feats = list(bundle.get("features") or [])
+    for c in feats:
+        if c not in row.columns:
+            row[c] = pd.NA
+    try:
+        from src.era5.modes import assert_era5_origin_ready_for_inference
+
+        assert_era5_origin_ready_for_inference(row, feats)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    X = row[feats].apply(pd.to_numeric, errors="coerce")
+    pred = float(bundle["model"].predict(X)[0])
+    cat, _ = category_from_aqi(pred)
+    payload = staging_forecast_payload(
+        horizon=horizon,
+        predicted_aqi=round(pred, 2),
+        category=cat,
+        model_version=f"{meta.get('family')}:{meta.get('version')}",
+        dominant_factors=[
+            {"feature": k, "importance": v}
+            for k, v in list((meta.get("feature_importance") or {}).get("top_30") or {}).items())[:8]
+        ],
+    )
+    payload["station"] = station
+    payload["origin_timestamp"] = str(row["timestamp"].iloc[0])
+    payload["note"] = "EXPERIMENTAL candidate — not production traffic."
+    return payload
 
 
 def explainability_groups():

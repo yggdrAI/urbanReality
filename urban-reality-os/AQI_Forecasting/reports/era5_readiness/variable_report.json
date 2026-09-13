@@ -13,7 +13,7 @@
     "mapping": {
       "t2m": {
         "preferred_key": "t2m",
-        "output_feature": "temperature_c",
+        "output_feature": "temperature",
         "netcdf_variable": "t2m",
         "units": "K",
         "long_name": "2 metre temperature",
@@ -21,13 +21,13 @@
       },
       "d2m": {
         "preferred_key": "d2m",
-        "output_feature": "dewpoint_temperature_c",
+        "output_feature": "dewpoint_temperature",
         "netcdf_variable": null,
         "status": "UNAVAILABLE"
       },
       "u10": {
         "preferred_key": "u10",
-        "output_feature": "u10",
+        "output_feature": "wind_u",
         "netcdf_variable": "u10",
         "units": "m s**-1",
         "long_name": "10 metre U wind component",
@@ -35,7 +35,7 @@
       },
       "v10": {
         "preferred_key": "v10",
-        "output_feature": "v10",
+        "output_feature": "wind_v",
         "netcdf_variable": "v10",
         "units": "m s**-1",
         "long_name": "10 metre V wind component",
@@ -59,7 +59,7 @@
       },
       "tp": {
         "preferred_key": "tp",
-        "output_feature": "precipitation_mm",
+        "output_feature": "precipitation",
         "netcdf_variable": "tp",
         "units": "m",
         "long_name": "Total precipitation",
@@ -86,7 +86,7 @@
       "d2m"
     ]
   },
-  "n_files": 42,
+  "n_files": 78,
   "coverage_utc": {
     "start": "2017-01-01 00:00:00+00:00",
     "end": "2025-12-31 23:00:00+00:00"
@@ -100,5 +100,6 @@
     "n_lon": 25,
     "dlat_deg": 0.25,
     "dlon_deg": 0.25
-  }
+  },
+  "d2m": "UNAVAILABLE \u2014 do not fabricate dewpoint/RH"
 }

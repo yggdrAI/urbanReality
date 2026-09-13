@@ -1,0 +1,72 @@
+{
+  "generated_at": "2026-09-13T20:42:38.820163+00:00",
+  "data": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\era5\\horizon_fair_table.parquet",
+    "n_model_table": 2272284,
+    "n_before_coverage": 1665281,
+    "n_fair": 1500209,
+    "n_stations": 38,
+    "timestamp_min": "2021-01-01 00:00:00+05:30",
+    "timestamp_max": "2025-12-31 23:00:00+05:30",
+    "n_columns": 436,
+    "weather_future_mode": "observed_at_target_as_forecast_proxy",
+    "weather_future_note": "No historical_forecast parquet; same observed\u2192t+h proxy as production (weather.training_alignment=target_horizon)."
+  },
+  "horizons": {
+    "12": {
+      "baseline_mae": 49.55287603052496,
+      "candidate_mae": 45.87419596283155,
+      "mae_improvement_pct": 7.423746838482831,
+      "baseline_rmse": 67.82717034247827,
+      "candidate_rmse": 63.6832009847302,
+      "rmse_improvement_pct": 6.109600823422257,
+      "baseline_high_aqi_f1": 0.908435403592296,
+      "candidate_high_aqi_f1": 0.9106403270957886,
+      "n": 207905
+    },
+    "48": {
+      "baseline_mae": 55.066552655881175,
+      "candidate_mae": 55.714026845241975,
+      "mae_improvement_pct": -1.1758030204050711,
+      "baseline_rmse": 75.30277511308674,
+      "candidate_rmse": 75.88443420144236,
+      "rmse_improvement_pct": -0.7724271615250685,
+      "baseline_high_aqi_f1": 0.8964769601247762,
+      "candidate_high_aqi_f1": 0.8957530301316464,
+      "n": 206750
+    },
+    "72": {
+      "baseline_mae": 59.07937312420913,
+      "candidate_mae": 59.88046171383535,
+      "mae_improvement_pct": -1.3559530971021099,
+      "baseline_rmse": 79.92620540826627,
+      "candidate_rmse": 79.63525320611795,
+      "rmse_improvement_pct": 0.36402604209986306,
+      "baseline_high_aqi_f1": 0.8929929524985628,
+      "candidate_high_aqi_f1": 0.8943041993444424,
+      "n": 205979
+    }
+  },
+  "recommended": {
+    "12": "horizon_h12",
+    "48": "production_lightgbm",
+    "72": "production_lightgbm"
+  },
+  "production_untouched": true,
+  "leakage": {
+    "12": true,
+    "48": true,
+    "72": true
+  },
+  "artifact_locations": {
+    "12": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\models\\trained\\horizon_candidates\\h12",
+    "48": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\models\\trained\\horizon_candidates\\h48",
+    "72": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\models\\trained\\horizon_candidates\\h72"
+  },
+  "promote_commands": {
+    "12": "python scripts/promote_horizon_candidate.py --horizon 12 --i-approve-promote --dry-run",
+    "48": "python scripts/promote_horizon_candidate.py --horizon 48 --i-approve-promote --dry-run",
+    "72": "python scripts/promote_horizon_candidate.py --horizon 72 --i-approve-promote --dry-run"
+  },
+  "note": "Weather future uses observed\u2192t+h proxy (same as production) because historical_forecast parquet is not yet available."
+}

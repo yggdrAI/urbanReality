@@ -1,0 +1,2235 @@
+[
+  {
+    "feature": "latitude",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "longitude",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nox",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dew_point",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "surface_pressure",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "cloud_cover",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "visibility",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_direction",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_gusts",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_day",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "sunshine_duration",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_925hPa",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_direction_925hPa",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_850hPa",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_direction_850hPa",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_sin",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_cos",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "heat_index",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "hour",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dayofweek",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "month",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dayofyear",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_weekend",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_stubble_season",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "hour_sin",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "hour_cos",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "doy_sin",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "doy_cos",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "month_sin",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "month_cos",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_winter",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_summer",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_pre_monsoon",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_monsoon",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_post_monsoon",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_wheat_burning_season_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "holiday_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_diwali_window",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_holi",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "is_central_gov_delhi_holiday",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "central_gov_delhi_holiday_scope_limited",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "applies_all_ncr_holiday",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "days_to_central_gov_delhi_holiday",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "days_after_central_gov_delhi_holiday",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pollution_x_pbl",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "neighbor_aqi_idw",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pollution_gradient_neighbor",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_aqi",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_pm25",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_pm10",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "road_density_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "traffic_x_road_density_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "traffic_x_wind_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "traffic_x_humidity_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "traffic_x_pbl_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "match_distance_km",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "cell_id",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "road_length_km",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "road_density_km_per_km2",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "n_road_segments",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dist_to_nearest_road_m",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "industry_x_wind_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "construction_x_wind_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dust_wind_x_dry_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dust_x_road_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "dust_x_construction_proxy",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_x_humidity",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_x_wind_speed",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_x_pbl",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "fire_x_wind_speed",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "fire_x_upwind",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "traffic_intensity_x_wind",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "industry_x_upwind",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "rainfall_x_dust",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "regional_x_wind",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "construction_x_wind",
+    "source": "feature_table",
+    "timestamp_semantics": "origin_t",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_2h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_3h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_48h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_lag_72h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_3h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_3h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_6h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_6h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_6h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_6h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_12h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_12h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_12h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_12h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_24h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_24h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_48h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_48h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_48h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_48h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_72h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_72h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_72h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "aqi_roll_72h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_2h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_3h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_48h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_lag_72h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_3h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_3h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_6h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_6h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_6h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_6h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_12h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_12h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_12h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_12h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_24h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_24h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_48h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_48h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_48h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_48h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_72h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_72h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_72h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm25_roll_72h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_2h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_3h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_48h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_lag_72h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_3h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_3h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_6h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_6h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_6h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_6h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_12h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_12h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_12h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_12h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_24h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_24h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_48h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_48h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_48h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_48h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_72h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_72h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_72h_min",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pm10_roll_72h_max",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "no2_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "so2_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "co_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "o3_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_lag_12h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_roll_3h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_roll_3h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "nh3_roll_24h_std",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_lag_1h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_lag_6h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_lag_12h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_lag_24h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_roll_3h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_roll_3h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_roll_24h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "temperature_roll_24h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_lag_1h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_lag_6h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_lag_12h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_lag_24h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_roll_3h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_roll_3h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_roll_24h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "humidity_roll_24h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_lag_1h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_lag_6h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_lag_12h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_lag_24h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_roll_3h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_roll_3h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_roll_24h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "wind_speed_roll_24h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_lag_1h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_lag_6h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_lag_12h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_lag_24h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_roll_3h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_roll_3h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_roll_24h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "precipitation_roll_24h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_lag_1h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_lag_6h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_lag_12h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_lag_24h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_roll_3h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_roll_3h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_roll_24h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pressure_roll_24h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_lag_1h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_lag_6h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_lag_12h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_lag_24h",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_roll_3h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_roll_3h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_roll_24h_mean",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "pbl_height_roll_24h_std",
+    "source": "observed_at_target_as_forecast_proxy",
+    "timestamp_semantics": "forecast_or_proxy_at_t_plus_48",
+    "future_forecast": true,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_aqi_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_aqi_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_aqi_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_aqi_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_pm25_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_pm25_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_pm25_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "upwind_pm25_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "neighbor_aqi_idw_lag_1h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "neighbor_aqi_idw_lag_6h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "neighbor_aqi_idw_lag_24h",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "neighbor_aqi_idw_roll_24h_mean",
+    "source": "history_as_of_origin",
+    "timestamp_semantics": "origin_t_or_past",
+    "future_forecast": false,
+    "missing_policy": "leave_nan_lightgbm_native"
+  },
+  {
+    "feature": "era5_lat",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_lon",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_temperature",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_u",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_v",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_boundary_layer_height",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_surface_pressure",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_cloud_cover",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_precipitation",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_solar_radiation",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_direction",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_lag_1h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_lag_3h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_lag_6h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_lag_24h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_temperature_lag_3h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_temperature_lag_6h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_temperature_lag_24h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_lag_1h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_lag_3h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_lag_6h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_lag_24h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_roll_3h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_roll_6h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_wind_speed_roll_24h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_roll_3h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_roll_6h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_blh_roll_24h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_precipitation_roll_6h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_precipitation_roll_24h",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_stagnation_proxy",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  },
+  {
+    "feature": "era5_archive_coverage_flag",
+    "source": "era5_reanalysis_archive",
+    "timestamp_semantics": "origin_t_only",
+    "future_forecast": false,
+    "missing_policy": "Era5OperationalUnavailable \u2014 never invent"
+  }
+]

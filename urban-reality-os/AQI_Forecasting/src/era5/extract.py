@@ -29,35 +29,31 @@ def _relative_humidity(temp_c: np.ndarray, dewpoint_c: np.ndarray) -> np.ndarray
 
 
 def _convert_series(name: str, values: np.ndarray, units: str | None) -> tuple[str, np.ndarray]:
-    """Convert raw NetCDF values to project feature units."""
+    """Convert raw NetCDF values to project feature units (canonical base names)."""
     units = (units or "").strip()
     if name == "t2m":
         out = values - 273.15 if (not units or units == "K" or "kelvin" in units.lower()) else values
-        return "temperature_c", out.astype(float)
+        return "temperature", out.astype(float)
     if name == "d2m":
+        # Only emitted when d2m exists — never fabricated.
         out = values - 273.15 if (not units or units == "K" or "kelvin" in units.lower()) else values
-        return "dewpoint_temperature_c", out.astype(float)
+        return "dewpoint_temperature", out.astype(float)
     if name == "u10":
-        return "u10", values.astype(float)
+        return "wind_u", values.astype(float)
     if name == "v10":
-        return "v10", values.astype(float)
+        return "wind_v", values.astype(float)
     if name == "blh":
         return "boundary_layer_height", values.astype(float)
     if name == "sp":
-        # keep Pa; also expose hPa-friendly raw
         return "surface_pressure", values.astype(float)
     if name == "tp":
-        # metres → mm
         scale = 1000.0 if (not units or units == "m" or units.lower().startswith("m")) else 1.0
-        return "precipitation_mm", (values * scale).astype(float)
+        return "precipitation", (values * scale).astype(float)
     if name == "ssrd":
-        # J m**-2 over hour → W m**-2 average
         if "J" in (units or "J"):
             return "solar_radiation", (values / 3600.0).astype(float)
         return "solar_radiation", values.astype(float)
     if name == "tcc":
-        # fraction 0-1 → percent to align with primary weather cloud_cover scale when useful;
-        # store as fraction*100 for consistency with Open-Meteo % in this project.
         if units in ("(0 - 1)", "1", "") or "0 - 1" in (units or ""):
             return "cloud_cover", (values * 100.0).astype(float)
         return "cloud_cover", values.astype(float)
@@ -126,7 +122,9 @@ def extract_station_hourly(
     }
     LOGGER.info("ERA5 extract variable map: %s", var_map)
     if "d2m" not in var_map:
-        LOGGER.warning("ERA5 dewpoint (d2m) unavailable — relative_humidity will be NaN")
+        LOGGER.warning(
+            "ERA5 dewpoint (d2m) unavailable — dewpoint/RH will NOT be fabricated"
+        )
 
     grid_map = build_station_grid_map(archive_root, write=True)
     files = discover_era5_files(archive_root)
@@ -181,23 +179,27 @@ def extract_station_hourly(
     out = pd.concat(parts, ignore_index=True)
     out["timestamp"] = ensure_ist(out["timestamp"]).dt.floor("h")
 
-    # Derived meteorology
-    if "u10" in out.columns and "v10" in out.columns:
-        out["wind_speed"] = np.sqrt(out["u10"] ** 2 + out["v10"] ** 2)
-        out["wind_direction"] = (np.degrees(np.arctan2(-out["u10"], -out["v10"])) + 360) % 360
+    # Derived meteorology (canonical wind_u / wind_v)
+    if "wind_u" in out.columns and "wind_v" in out.columns:
+        out["wind_speed"] = np.sqrt(out["wind_u"] ** 2 + out["wind_v"] ** 2)
+        out["wind_direction"] = (np.degrees(np.arctan2(-out["wind_u"], -out["wind_v"])) + 360) % 360
     else:
         out["wind_speed"] = np.nan
         out["wind_direction"] = np.nan
 
-    if "temperature_c" in out.columns and "dewpoint_temperature_c" in out.columns:
+    # Never fabricate dewpoint / RH when d2m is absent
+    if "temperature" in out.columns and "dewpoint_temperature" in out.columns:
         out["relative_humidity"] = _relative_humidity(
-            out["temperature_c"].to_numpy(dtype=float),
-            out["dewpoint_temperature_c"].to_numpy(dtype=float),
+            out["temperature"].to_numpy(dtype=float),
+            out["dewpoint_temperature"].to_numpy(dtype=float),
         )
     else:
-        out["relative_humidity"] = np.nan
-        if "dewpoint_temperature_c" not in out.columns:
-            out["dewpoint_temperature_c"] = np.nan
+        LOGGER.info("Skipping RH — dewpoint unavailable (do not fabricate)")
+
+    # Drop all-NaN optional columns if somehow present empty
+    for optional in ("dewpoint_temperature", "relative_humidity"):
+        if optional in out.columns and out[optional].isna().all():
+            out.drop(columns=[optional], inplace=True)
 
     # Deterministic duplicate resolution: sort by source path then keep first
     out = out.sort_values(["station_id", "timestamp", "_source_file"]).drop_duplicates(

@@ -1,0 +1,31 @@
+{
+  "horizon": 48,
+  "predicted_aqi": 329.22,
+  "category": "Very Poor",
+  "confidence_or_interval": null,
+  "model_version": "horizon_h48:20260913T203707Z",
+  "dominant_factors": [
+    {
+      "feature": "doy_sin",
+      "importance": 730
+    },
+    {
+      "feature": "days_to_central_gov_delhi_holiday",
+      "importance": 692
+    },
+    {
+      "feature": "days_after_central_gov_delhi_holiday",
+      "importance": 629
+    },
+    {
+      "feature": "dayofyear",
+      "importance": 542
+    },
+    {
+      "feature": "temperature_roll_24h_mean",
+      "importance": 405
+    }
+  ],
+  "experimental": true,
+  "production_traffic": false
+}

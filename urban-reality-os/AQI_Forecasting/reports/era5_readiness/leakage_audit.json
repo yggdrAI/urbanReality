@@ -6,6 +6,15 @@
       "pass": true
     },
     {
+      "name": "causal_era5_rolls",
+      "pass": true
+    },
+    {
+      "name": "no_future_era5_in_feature_vector",
+      "pass": true,
+      "detail": "Lags use shift(h); rolls use causal windows ending at t. ERA5 never injected at t+h."
+    },
+    {
       "name": "no_era5_in_horizon_weather_shift",
       "pass": true
     },

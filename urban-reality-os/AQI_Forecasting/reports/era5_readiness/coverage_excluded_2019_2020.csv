@@ -1,0 +1,3 @@
+year,pollution_rows,era5_rows,overlap_rows,coverage_pct,era5_role,note
+2019,280676,0,0,0.0,intentionally_excluded,ERA5 intentionally excluded from SIH experiment
+2020,326105,333602,325940,99.95,intentionally_excluded,ERA5 intentionally excluded from SIH experiment

@@ -620,6 +620,10 @@ export function buildStationForecastView(card, seriesPayload) {
     currentAgeMinutes: safeAqiNumber(card.current_age_minutes),
     pollutants: card.pollutants && typeof card.pollutants === 'object' ? card.pollutants : {},
     weather: card.weather && typeof card.weather === 'object' ? card.weather : {},
+    atmosphericDispersion:
+      card.atmospheric_dispersion && typeof card.atmospheric_dispersion === 'object'
+        ? card.atmospheric_dispersion
+        : null,
     dominantPollutant: card.dominant_pollutant ?? null,
     isLive: live,
     currentLabel,

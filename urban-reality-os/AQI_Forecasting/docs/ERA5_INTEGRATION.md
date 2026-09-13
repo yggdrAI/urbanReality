@@ -2,127 +2,110 @@
 
 Authoritative raw source: `data/raw/era5_Data/`
 
-Place monthly NetCDF files in year folders, for example:
-
 ```text
 data/raw/era5_Data/
-  ERA5_2017/era5_ncr_2017_01.nc … _12.nc
+  era5_ncr_2017/…   # older archive (retained; not SIH experiment)
+  era5_ncr_2020/…   # on disk if present; INTENTIONALLY EXCLUDED from ERA5 experiment
+  era5_ncr_2021/…   # SIH experiment window
+  era5_ncr_2022/…
   era5_ncr_2023/…
   era5_ncr_2024/…
-  era5_ncr_2025/…   # partial years OK
+  era5_ncr_2025/…   # may be partial (e.g. Jul–Dec)
 ```
 
-Do **not** move or rename raw files. CDS downloads may be ZIP containers with a `.nc` extension; the pipeline unwraps them into `data/cache/era5_unwrap/` without touching originals.
+**2019–2020 are intentionally excluded** from the ERA5-enhanced experiment because
+ERA5 coverage is not required for those years in the current SIH design. The
+historical pollution dataset remains available for the baseline and other
+non-ERA5 analyses. **Do not download 2019 or 2020 ERA5 for this experiment.**
+
+Do **not** move, rename, delete, or modify raw NetCDF files. CDS downloads may be
+ZIP containers with a `.nc` extension; the pipeline unwraps them into
+`data/cache/era5_unwrap/` without touching originals.
+
+## Experiment window (single source of truth)
+
+Configured in `config/era5_acquisition.yaml` → `era5_experiment` and loaded via
+`src.era5.experiment`:
+
+| Constant | Value |
+|----------|-------|
+| `ERA5_EXPERIMENT_START` | `2021-01-01` |
+| `ERA5_EXPERIMENT_END` | `2025-12-31` |
+| Required complete core | `2021-01` … `2024-12` |
+| Intentionally excluded | 2019, 2020 |
+| Older archive | 2017 |
+
+- Historical ERA5 = **origin-time reanalysis only** (as-of forecast origin `t`)
+- Future meteorology for operational forecasting remains **Open-Meteo**
+  (`apply_forecast_weather_to_features`)
+- Never use historical ERA5 as fake future weather
+
+## Canonical feature schema
+
+Frozen in `config/era5_feature_schema.yaml`:
+
+| NetCDF | Canonical feature |
+|--------|-------------------|
+| `t2m` | `era5_temperature` |
+| `u10` / `v10` | `era5_wind_u` / `era5_wind_v` (+ speed/dir) |
+| `blh` | `era5_boundary_layer_height` |
+| `sp` | `era5_surface_pressure` |
+| `tcc` | `era5_cloud_cover` |
+| `tp` | `era5_precipitation` |
+| `ssrd` | `era5_solar_radiation` |
+| `d2m` | **UNAVAILABLE** — do not fabricate dewpoint / RH |
+
+Causal lags / rolls (past-only):
+
+- `era5_wind_speed_lag_{1,3,6,24}h`, `era5_blh_lag_{1,3,6,24}h`, …
+- `era5_wind_speed_roll_{3,6,24}h`, `era5_blh_roll_{3,6,24}h`
+- `era5_precipitation_roll_{6,24}h`
+
+Production LightGBM may still list legacy optional names `era5_pbl_height` /
+`era5_coverage_flag`. Those are documented aliases only — **do not silently
+rewrite** `feature_columns.json` until an explicitly approved production retrain.
 
 ## Commands
 
 ```bash
 cd AQI_Forecasting
 
-# 1) Discover archive, map stations→grid, extract station-hour Parquet + QC
-python scripts/build_era5_features.py
+# Coverage (experiment window; 2019–2020 never required)
+python scripts/report_era5_missing_months.py
+python scripts/validate_era5_archive_coverage.py
+python scripts/download_missing_era5.py          # dry-run; never plans 2019/2020
 
-# 2) Merge ERA5 onto hourly pollution/weather table (does not retrain)
-python scripts/build_training_dataset.py
+# Rebuild after validation (raw NetCDF untouched)
+python scripts/rebuild_era5_after_validation.py --also-training-table
 
-# Optional expensive full feature rebuild (updates model_table via FE):
-python scripts/build_training_dataset.py --rebuild-features
+# Leakage + schema checks
+python scripts/audit_era5_leakage.py
+python scripts/check_era5_feature_compatibility.py
 
-# 3) Lightweight ablation: pollution-only vs +ERA5 vs +ERA5+spatial/temporal
-python scripts/evaluate_era5_ablation.py --horizons 1 6 24 --max-rows 250000
+# Fair A/B/C ablation on common ERA5-covered rows in 2021–2025
+python scripts/prepare_era5_ablation.py
+python scripts/evaluate_era5_ablation.py --horizons 1 6 24 --max-rows 0 --common-era5-rows
 ```
 
-## Discovery
+## Fair ablation rule
 
-`src/era5/discovery.py` recursively finds `*.nc` / `*.nc4` under `data/raw/era5_Data`, inspects each file (including ZIP members), and writes:
+A (baseline), B (+ERA5), and C (+ERA5+spatial) must use:
 
-- `data/processed/era5/inventory.json`
-- `data/processed/era5/variable_mapping.json`
+- identical stations, timestamps, horizons
+- identical train/validation/test chronological cutoffs
+- **common ERA5-covered rows inside 2021–2025 only**
 
-Overlapping month files are listed; duplicates are resolved later by sorting on source path and keeping the first `(station_id, timestamp)`.
+Do **not** compare A on 2019–2025 against B on 2021–2025.
 
-## Variable mapping
+## Leakage policy
 
-Preferred features are mapped from NetCDF short names / CF metadata:
+For forecast origin `t`:
 
-| Preferred | Typical NetCDF | Output column (after prefix) |
-|-----------|----------------|------------------------------|
-| 2m temperature | `t2m` (K→°C) | `era5_temperature_c` |
-| 2m dewpoint | `d2m` | `era5_dewpoint_temperature_c` |
-| 10m U/V wind | `u10` / `v10` | `era5_u10` / `era5_v10` (+ speed/dir) |
-| Boundary layer height | `blh` | `era5_boundary_layer_height` |
-| Surface pressure | `sp` (Pa) | `era5_surface_pressure` |
-| Total precipitation | `tp` (m→mm) | `era5_precipitation_mm` |
-| Surface solar radiation | `ssrd` (J m⁻²→W m⁻²) | `era5_solar_radiation` |
-| Total cloud cover | `tcc` (0–1→%) | `era5_cloud_cover` |
+- ERA5 features ≤ `t` only
+- Never ERA5(t+1), ERA5(t+6), ERA5(t+24) in the origin feature vector
+- Future weather = Open-Meteo primary schema columns at t+h
 
-If a preferred variable is absent (e.g. `d2m` in the current archive), it is reported as `UNAVAILABLE` and left as NaN — never invented. Relative humidity is computed only when both temperature and dewpoint exist.
+## Inference
 
-## Station → grid matching
-
-Uses `config/locations.yaml` stations and the same nearest-index helper as `src/factors/era5_optional.py`. Mapping is cached at:
-
-- `data/processed/era5/station_grid_map.parquet`
-
-## Temporal alignment
-
-- ERA5 `valid_time` is treated as **UTC**
-- Converted to `Asia/Kolkata` via `ensure_ist`, then floored to the hour
-- Joined to pollution on `(station_id, timestamp)`
-- Causal lags/rolling never use future hours relative to origin time `t`
-
-## Derived features
-
-Causal (see `src/era5/features.py`):
-
-- Lags: `era5_wind_speed_{1,3,6,24}h`, `era5_temperature_{3,6,24}h`, `era5_boundary_layer_height_{1,3,6,24}h`
-- Rolling sum: `era5_precipitation_{6,24}h`
-- `era5_stagnation_proxy` — project-derived from wind + BLH; **not** an official ERA5/Copernicus index
-
-## Merge with pollution pipeline
-
-`assemble_multifactor_features` calls `add_era5_archive_features` when the processed parquet exists. Primary Open-Meteo / yearly weather columns stay intact; ERA5 is additive (`era5_*`).
-
-If archive BLH is present, the Nov-2024 optional PBL NetCDF join is skipped. When archive features are missing, status is `UNAVAILABLE` and the rest of the pipeline continues.
-
-## Training / inference
-
-- Existing production models (no `era5_*` in `feature_columns.json`) keep working.
-- If a **future** trained model lists `era5_*` features but processed ERA5 data is missing, inference raises a clear `RuntimeError` (see `src/forecast.py` / `assert_era5_compatible`).
-- Do **not** retrain the full production LightGBM stack unless explicitly requested.
-
-## Ablation
-
-`scripts/evaluate_era5_ablation.py` compares:
-
-1. Pollution-only  
-2. Pollution + ERA5  
-3. Pollution + ERA5 + spatial/temporal extras (when columns exist)
-
-Reports: `reports/era5_ablation_comparison.csv`, `reports/era5_ablation_selection.json`.
-
-Metrics are from that lightweight HistGradientBoosting run only — do not claim production accuracy gains until a full retrain is run and measured.
-
-## Missing data / imputation
-
-- Extract stage does **not** fill multi-hour gaps.
-- QC report: `data/processed/era5/qc_report.json`
-- Train-time median fill (existing `train.py`) may still apply to residual NaNs during experimental training.
-
-## Tests
-
-```bash
-pytest tests/test_era5_archive.py -q
-pytest -q
-```
-
-See also: [`docs/ERA5_PRODUCTION_READINESS.md`](ERA5_PRODUCTION_READINESS.md) (coverage gaps, inference policy, retrain verdict).
-
-## Reproduce
-
-1. Ensure raw files under `data/raw/era5_Data/`  
-2. `python scripts/build_era5_features.py`  
-3. `python scripts/build_training_dataset.py`  
-4. `python scripts/evaluate_era5_ablation.py`  
-5. `python scripts/audit_era5_coverage.py`  
-6. (Optional) `python scripts/build_training_dataset.py --rebuild-features` then train only if instructed  
+If a model requires ERA5 at origin `t` and it is unavailable:
+`Era5OperationalUnavailable` — refuse zero/mean/forward fill.

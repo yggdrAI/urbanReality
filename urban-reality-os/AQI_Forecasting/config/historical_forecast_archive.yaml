@@ -1,0 +1,117 @@
+# Historical / as-of forecast archive configuration
+# Schema version for on-disk rows
+schema_version: "1.1.0"
+
+timezone_internal: "UTC"
+# Display/docs may also show Asia/Kolkata; storage is UTC.
+
+paths:
+  archive_parquet: data/processed/weather/forecast_vintage_hourly.parquet
+  shards_dir: data/processed/weather/forecast_vintage_shards
+  request_log: reports/horizon_models/forecast_vintage_request_log.jsonl
+  coverage_report: reports/horizon_models/forecast_vintage_coverage.json
+
+# Collection modes (mutually exclusive per run)
+# - going_forward: capture live Open-Meteo current_forecast at collection time
+#   → genuine forecast_origin = collection origin (UTC hour floor)
+# - previous_runs: Open-Meteo Previous Runs (day-level leads ≈24h*N)
+#   → approximate vintage; NOT certified for exact lead_hours=12
+# - historical_forecast_api: Open-Meteo Historical Forecast (valid-time series)
+#   → does NOT expose reliable issuance time → DO NOT write as genuine vintage
+
+modes:
+  going_forward:
+    provider: open_meteo_current_forecast
+    vintage_quality: genuine_as_of_collection
+    description: >
+      At collection time T, store each forecast hour H with
+      forecast_origin=floor_hour(T_utc), target_timestamp=H,
+      lead_hours=(H-origin).hours. This is genuine as-of data.
+  previous_runs:
+    provider: open_meteo_previous_runs
+    vintage_quality: approximate_day_lead
+    default_lead_day: 1
+    description: >
+      previous_dayN values at valid time T approximate a forecast issued ~N days
+      earlier. Suitable for exploratory day-ahead studies; NOT exact h12 vintage.
+  historical_forecast_api:
+    provider: open_meteo_historical_forecast
+    vintage_quality: issuance_unknown
+    write_to_main_archive: false
+    description: >
+      Returns historical forecast valid-time fields without reliable forecast_origin.
+      Refused for main archive rows that claim lead_hours semantics.
+
+pilot:
+  # Representative NCR stations (from station_index); override via CLI
+  station_ids:
+    - DEL_AV
+    - DEL_RKP
+    - GUR_NISE
+    - NOIDA_62
+    - FAR_11
+    - GZB_LON
+  forecast_days: 4
+  # For going_forward pilot: one collection snapshot
+  # For previous_runs pilot: require --start/--end (max 7 days)
+
+canonical_columns:
+  - station_id
+  - location_id
+  - latitude
+  - longitude
+  - forecast_origin          # UTC
+  - target_timestamp         # UTC
+  - lead_hours
+  - temperature
+  - humidity                 # relative humidity %
+  - dew_point
+  - precipitation
+  - pressure                 # pressure_msl
+  - surface_pressure
+  - cloud_cover
+  - visibility
+  - wind_speed               # m/s
+  - wind_direction
+  - wind_gusts
+  - shortwave_radiation
+  - forecast_provider
+  - forecast_source
+  - vintage_quality
+  - weather_input_mode
+  - schema_version
+  - retrieved_at             # UTC ISO
+
+dedupe_keys:
+  - station_id
+  - forecast_origin
+  - target_timestamp
+  - lead_hours
+  - forecast_provider
+
+invariants:
+  - forecast_origin <= target_timestamp
+  - lead_hours == round((target_timestamp - forecast_origin).total_seconds() / 3600)
+  - lead_hours >= 0
+  - never_confuse_with_observed_weather
+
+rate_limits:
+  sleep_seconds: 1.0
+  max_retries: 3
+  backoff_base_seconds: 2.0
+  timeout_seconds: 120
+  max_days_per_request: 7
+  max_stations_per_run: 8
+  require_execute_flag: true
+
+experimental_training_join:
+  # Off by default — does not change production feature pipeline
+  enabled: false
+  config_key: weather.experimental_use_forecast_vintage
+  select_lead_hours: 12
+  archive_path: data/processed/weather/forecast_vintage_hourly.parquet
+
+join_to_training_eventual:
+  note: >
+    H12 W_future must come from rows where forecast_origin=t and lead_hours=12.
+    Never substitute observed weather at t+12 when vintage archive coverage exists.

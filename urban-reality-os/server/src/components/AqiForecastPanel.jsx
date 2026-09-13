@@ -650,6 +650,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const peakHi = peak?.upper;
   const pollutants = displayView?.pollutants || {};
   const weather = displayView?.weather || {};
+  const atmospheric = displayView?.atmosphericDispersion;
   const localExplain = displayView?.localExplain;
   const drivers = (displayView?.forecastDrivers?.rows || []).slice(0, 6);
   const metrics = displayView?.modelMetrics;
@@ -1022,6 +1023,30 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               <div style={{ fontSize: 9, color: '#64748b', marginBottom: 6 }}>
                 Model feature contributions — predictive associations, not causal effects.
               </div>
+              {atmospheric?.available && atmospheric?.summary ? (
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: '#cbd5e1',
+                    lineHeight: 1.45,
+                    marginBottom: 8,
+                    padding: '6px 8px',
+                    background: 'rgba(15,23,42,0.35)',
+                    borderLeft: `2px solid ${
+                      atmospheric.tone === 'unfavorable'
+                        ? '#f87171'
+                        : atmospheric.tone === 'favorable'
+                          ? '#4ade80'
+                          : '#94a3b8'
+                    }`,
+                  }}
+                >
+                  <div style={{ fontSize: 9, color: '#94a3b8', marginBottom: 2, letterSpacing: 0.4 }}>
+                    ATMOSPHERIC CONDITIONS
+                  </div>
+                  {atmospheric.summary}
+                </div>
+              ) : null}
               {localExplain?.rows?.length ? (
                 <>
                   {localExplain.rows.map((row) => (

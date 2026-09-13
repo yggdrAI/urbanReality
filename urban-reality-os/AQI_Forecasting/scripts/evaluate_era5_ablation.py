@@ -152,8 +152,10 @@ def _prepare_lightweight_table(max_rows: int | None, horizons: list[int]) -> pd.
     era_bases = [
         c
         for c in [
+            "era5_temperature",
             "era5_temperature_c",
             "era5_wind_speed",
+            "era5_precipitation",
             "era5_precipitation_mm",
             "era5_boundary_layer_height",
             "era5_surface_pressure",
@@ -161,7 +163,7 @@ def _prepare_lightweight_table(max_rows: int | None, horizons: list[int]) -> pd.
         ]
         if c in df.columns
     ]
-    # Causal ERA5 lags already in station_hourly; keep as-is
+    del era_bases  # kept for readability of expected columns; lags already in parquet
     df = add_targets(df, horizons)
     return df
 
@@ -173,7 +175,6 @@ def _xy(df: pd.DataFrame, cols: list[str], horizon: int):
         if c not in use.columns:
             use[c] = np.nan
     X = use[cols].apply(pd.to_numeric, errors="coerce")
-    # train-only median fill applied by caller after split — here just float
     y = use[target].astype(float)
     return use, X, y
 
@@ -182,6 +183,7 @@ def run_era5_ablation(
     horizons: list[int] | None = None,
     max_rows: int | None = 250_000,
     by_station: bool = False,
+    common_era5_rows: bool = True,
 ) -> pd.DataFrame:
     if not era5_features_available():
         raise FileNotFoundError(
@@ -189,7 +191,10 @@ def run_era5_ablation(
             "Run: python scripts/build_era5_features.py && python scripts/build_training_dataset.py"
         )
 
+    from src.era5.experiment import filter_experiment_window, load_era5_experiment_config
+
     cfg = load_config()
+    exp = load_era5_experiment_config()
     horizons = horizons or [1, 6, 24]
     model_table = resolve_path(cfg["paths"]["processed_dir"]) / "model_table.parquet"
     if model_table.exists():
@@ -211,6 +216,29 @@ def run_era5_ablation(
             "Run build_era5_features.py then build_training_dataset.py."
         )
 
+    n_before = len(df)
+    if common_era5_rows:
+        df = filter_experiment_window(df)
+        if "era5_archive_coverage_flag" in df.columns:
+            df = df[df["era5_archive_coverage_flag"].fillna(0) > 0.5].copy()
+        elif "era5_temperature" in df.columns:
+            df = df[df["era5_temperature"].notna()].copy()
+        elif "era5_temperature_c" in df.columns:
+            df = df[df["era5_temperature_c"].notna()].copy()
+        else:
+            df = df[df["era5_wind_speed"].notna()].copy()
+        LOGGER.info(
+            "Common ERA5 rows %s→%s: %s / %s",
+            exp["start_date"],
+            exp["end_date"],
+            f"{len(df):,}",
+            f"{n_before:,}",
+        )
+        if len(df) < 1000:
+            raise RuntimeError(
+                f"Too few common ERA5-covered rows ({len(df)}). Rebuild ERA5 features for 2021–2025."
+            )
+
     split = chronological_split(df)
     all_cols = [c for c in df.columns if df[c].dtype.kind in "biufc" and not str(c).startswith("target_")]
     rows: list[dict[str, Any]] = []
@@ -226,15 +254,19 @@ def run_era5_ablation(
             va, X_va, y_va = _xy(split.valid, cols, h)
             te, X_te, y_te = _xy(split.test, cols, h)
             med = X_tr.median(numeric_only=True)
-            X_tr = X_tr.fillna(med)
-            X_va = X_va.fillna(med)
-            X_te = X_te.fillna(med)
+            era5_in = [c for c in cols if str(c).startswith("era5_")]
+            fill_cols = [c for c in cols if c not in era5_in]
+            X_tr_f, X_va_f, X_te_f = X_tr.copy(), X_va.copy(), X_te.copy()
+            if fill_cols:
+                X_tr_f[fill_cols] = X_tr_f[fill_cols].fillna(med.reindex(fill_cols))
+                X_va_f[fill_cols] = X_va_f[fill_cols].fillna(med.reindex(fill_cols))
+                X_te_f[fill_cols] = X_te_f[fill_cols].fillna(med.reindex(fill_cols))
             model = HistGradientBoostingRegressor(
                 max_depth=8, max_iter=120, learning_rate=0.08, l2_regularization=0.1, random_state=42
             )
-            model.fit(X_tr, y_tr)
-            pred_va = np.asarray(model.predict(X_va), dtype=float)
-            pred_te = np.asarray(model.predict(X_te), dtype=float)
+            model.fit(X_tr_f, y_tr)
+            pred_va = np.asarray(model.predict(X_va_f), dtype=float)
+            pred_te = np.asarray(model.predict(X_te_f), dtype=float)
             m_va = regression_metrics(y_va.to_numpy(), pred_va)
             m_te = regression_metrics(y_te.to_numpy(), pred_te)
             rows.append(
@@ -254,13 +286,16 @@ def run_era5_ablation(
                     "n_train": int(len(y_tr)),
                     "n_valid": int(len(y_va)),
                     "n_test": int(len(y_te)),
+                    "cutoff_train": str(split.cutoff_train),
+                    "cutoff_valid": str(split.cutoff_valid),
+                    "common_era5_rows": bool(common_era5_rows),
                 }
             )
             if by_station and "station_id" in te.columns:
-                te = te.copy()
-                te["_pred"] = pred_te
-                te["_yt"] = y_te.to_numpy()
-                for sid, g in te.groupby("station_id"):
+                te2 = te.copy()
+                te2["_pred"] = pred_te
+                te2["_yt"] = y_te.to_numpy()
+                for sid, g in te2.groupby("station_id"):
                     sm = regression_metrics(g["_yt"].to_numpy(), g["_pred"].to_numpy())
                     rows.append(
                         {
@@ -278,7 +313,6 @@ def run_era5_ablation(
                     )
 
     result = pd.DataFrame(rows)
-    # Separate overall vs optional per-station rows
     if "station_id" in result.columns:
         overall = result[result["station_id"].isna()].copy()
         if overall.empty:
@@ -286,10 +320,10 @@ def run_era5_ablation(
     else:
         overall = result.copy()
 
-    cfg = load_config()
     out_dir = resolve_path(ERA5_PROCESSED_REL)
     reports = resolve_path(cfg["paths"]["reports_dir"])
     reports.mkdir(parents=True, exist_ok=True)
+    (reports / "era5_readiness").mkdir(parents=True, exist_ok=True)
     csv_path = reports / "era5_ablation_comparison.csv"
     result.to_csv(csv_path, index=False)
 
@@ -298,21 +332,42 @@ def run_era5_ablation(
         if not overall.empty and "valid_mae" in overall.columns
         else pd.DataFrame()
     )
+    improvements = {}
+    if not overall.empty and "test_mae" in overall.columns:
+        base = overall[overall["ablation_set"] == "1_pollution_only"]
+        for other in ("2_pollution_plus_era5", "3_pollution_era5_spatial_temporal"):
+            alt = overall[overall["ablation_set"] == other]
+            if len(base) and len(alt):
+                b_mae = float(base["test_mae"].mean())
+                a_mae = float(alt["test_mae"].mean())
+                improvements[other] = {
+                    "baseline_mean_test_mae": b_mae,
+                    "model_mean_test_mae": a_mae,
+                    "pct_improvement_mae": round(100.0 * (b_mae - a_mae) / b_mae, 3) if b_mae else None,
+                }
+
     selection = {
         "selection_rule": "lowest mean validation MAE across horizons (this script only)",
         "winner_ablation_set": str(ranking.iloc[0]["ablation_set"]) if len(ranking) else None,
         "ranking": ranking.to_dict(orient="records"),
+        "improvements_vs_baseline": improvements,
         "horizons": horizons,
         "max_rows": max_rows,
         "n_era5_columns": len(era_cols),
+        "n_common_rows": int(len(df)),
+        "common_era5_rows": bool(common_era5_rows),
+        "experiment_window": {"start": exp["start_date"], "end": exp["end_date"]},
+        "split_cutoffs": {"cutoff_train": str(split.cutoff_train), "cutoff_valid": str(split.cutoff_valid)},
         "csv": str(csv_path),
         "disclaimer": (
-            "Metrics are from this lightweight HistGradientBoosting run only. "
-            "Do not claim production LightGBM improvement until a full retrain is executed."
+            "Metrics are from HistGradientBoosting on common ERA5-covered rows within "
+            "2021–2025 only. Do not claim production LightGBM improvement until an "
+            "explicitly approved production retrain."
         ),
     }
     save_json(selection, reports / "era5_ablation_selection.json")
     save_json(selection, out_dir / "era5_ablation_selection.json")
+    save_json(selection, reports / "era5_readiness" / "ablation_results_summary.json")
     LOGGER.info("ERA5 ablation complete → %s winner=%s", csv_path, selection["winner_ablation_set"])
     return result
 
@@ -320,11 +375,22 @@ def run_era5_ablation(
 def main() -> None:
     parser = argparse.ArgumentParser(description="ERA5 vs pollution-only ablation")
     parser.add_argument("--horizons", type=int, nargs="+", default=[1, 6, 24])
-    parser.add_argument("--max-rows", type=int, default=250000, help="Cap rows for faster SIH runs (0=all)")
+    parser.add_argument("--max-rows", type=int, default=250000, help="Cap rows (0=all)")
     parser.add_argument("--by-station", action="store_true")
+    parser.add_argument(
+        "--common-era5-rows",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Evaluate A/B/C on identical ERA5-covered rows in 2021–2025 (default: on)",
+    )
     args = parser.parse_args()
     max_rows = None if args.max_rows == 0 else args.max_rows
-    run_era5_ablation(horizons=args.horizons, max_rows=max_rows, by_station=args.by_station)
+    run_era5_ablation(
+        horizons=args.horizons,
+        max_rows=max_rows,
+        by_station=args.by_station,
+        common_era5_rows=args.common_era5_rows,
+    )
 
 
 if __name__ == "__main__":

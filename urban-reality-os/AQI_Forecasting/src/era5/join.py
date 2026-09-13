@@ -99,7 +99,15 @@ def add_era5_archive_features(df: pd.DataFrame) -> pd.DataFrame:
             merged[base] = merged[base].combine_first(merged[c])
             merged.drop(columns=[c], inplace=True)
 
-    cov = merged["era5_temperature_c"].notna() if "era5_temperature_c" in merged.columns else merged["era5_wind_speed"].notna()
+    cov = (
+        merged["era5_temperature"].notna()
+        if "era5_temperature" in merged.columns
+        else (
+            merged["era5_temperature_c"].notna()
+            if "era5_temperature_c" in merged.columns
+            else merged["era5_wind_speed"].notna()
+        )
+    )
     if "era5_boundary_layer_height" in merged.columns and "pbl_height" in merged.columns:
         merged["pbl_height"] = merged["pbl_height"].where(
             ~merged["era5_boundary_layer_height"].notna(),

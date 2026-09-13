@@ -193,7 +193,12 @@ def plan_missing() -> list[dict]:
             f"{miss_path} missing. Run: python scripts/report_era5_missing_months.py"
         )
     payload = json.loads(miss_path.read_text(encoding="utf-8"))
-    return payload.get("missing_download_requests") or []
+    cfg = _load_cfg()
+    never = set(int(y) for y in (cfg.get("never_download_years") or [2019, 2020]))
+    planned = payload.get("missing_download_requests") or []
+    # Hard filter: never download intentionally excluded years
+    filtered = [p for p in planned if int(p["year"]) not in never]
+    return filtered
 
 
 def main() -> None:
@@ -209,6 +214,13 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = _load_cfg()
+    never = set(int(y) for y in (cfg.get("never_download_years") or [2019, 2020]))
+    if args.year is not None and args.year in never:
+        raise SystemExit(
+            f"Refusing to download {args.year}: intentionally excluded from ERA5 experiment "
+            f"(never_download_years={sorted(never)})."
+        )
+
     planned = plan_missing()
     if args.year is not None:
         planned = [p for p in planned if p["year"] == args.year]
@@ -222,13 +234,25 @@ def main() -> None:
         "execute": bool(args.execute),
         "n_planned": len(planned),
         "planned": planned,
+        "never_download_years": sorted(never),
+        "note": (
+            "2019–2020 are intentionally excluded from the ERA5-enhanced experiment "
+            "and are never planned for download by this script."
+        ),
         "config": "config/era5_acquisition.yaml",
         "results": [],
     }
 
+    if not planned:
+        print("ERA5 experiment archive complete.")
+        print(json.dumps({"dry_run": not args.execute, "n_planned": 0, "never_download_years": sorted(never)}, indent=2))
+        save_json(manifest, ROOT / "reports/era5_readiness/download_plan_dry_run.json")
+        return
+
     if not args.execute:
-        print(json.dumps({"dry_run": True, "n_planned": len(planned), "planned": planned}, indent=2))
+        print(json.dumps({"dry_run": True, "n_planned": len(planned), "planned": planned, "never_download_years": sorted(never)}, indent=2))
         print("\nNo download performed. Re-run with --execute when ready.")
+        print("Note: 2019/2020 are never required/downloaded for this experiment.")
         save_json(manifest, ROOT / "reports/era5_readiness/download_plan_dry_run.json")
         return
 
@@ -241,6 +265,9 @@ def main() -> None:
     client = _cds_client()
     for item in planned:
         year, month = int(item["year"]), int(item["month"])
+        if year in never:
+            LOGGER.warning("Skipping excluded year %s", year)
+            continue
         try:
             result = download_one(cfg, year, month, client)
             manifest["results"].append(result)

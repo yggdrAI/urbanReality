@@ -5,52 +5,70 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src.era5 import CAUSAL_LAG_SPEC
+from src.era5 import CAUSAL_LAG_SPEC, CAUSAL_ROLL_SPEC
 from src.utils import setup_logging
 
 LOGGER = setup_logging("era5.features")
 
 
 def _lag_column_name(base: str, h: int) -> str:
-    if base == "temperature_c":
-        return f"temperature_{h}h"
+    """Canonical lag name: wind_speed_lag_1h; BLH short alias blh_lag_1h."""
     if base == "boundary_layer_height":
-        return f"boundary_layer_height_{h}h"
-    if base == "wind_speed":
-        return f"wind_speed_{h}h"
-    if base == "precipitation_mm":
-        return f"precipitation_{h}h"
-    return f"{base}_{h}h"
+        return f"blh_lag_{h}h"
+    return f"{base}_lag_{h}h"
+
+
+def _roll_column_name(base: str, h: int) -> str:
+    if base == "boundary_layer_height":
+        return f"blh_roll_{h}h"
+    return f"{base}_roll_{h}h"
 
 
 def add_causal_era5_features(df: pd.DataFrame) -> pd.DataFrame:
     """Add lag / rolling features using only past-or-present observations.
 
-    - wind / temperature / BLH ``*_Xh`` → ``groupby.shift(X)`` (value at t−X)
-    - precipitation ``*_Xh`` → causal rolling **sum** over the last X hours (includes t)
+    - ``*_lag_Xh`` → ``groupby.shift(X)`` (value at t−X)
+    - ``*_roll_Xh`` → causal rolling mean (wind/BLH) or sum (precip) over last X hours
+      (includes t; no future)
 
     ``stagnation_proxy`` is project-derived from wind + BLH — **not** an official
     ERA5/Copernicus index.
     """
     out = df.sort_values(["station_id", "timestamp"]).copy()
+
+    # Compat: accept legacy internal names if a prior extract is passed in
+    rename_legacy = {}
+    if "temperature_c" in out.columns and "temperature" not in out.columns:
+        rename_legacy["temperature_c"] = "temperature"
+    if "u10" in out.columns and "wind_u" not in out.columns:
+        rename_legacy["u10"] = "wind_u"
+    if "v10" in out.columns and "wind_v" not in out.columns:
+        rename_legacy["v10"] = "wind_v"
+    if "precipitation_mm" in out.columns and "precipitation" not in out.columns:
+        rename_legacy["precipitation_mm"] = "precipitation"
+    if rename_legacy:
+        out = out.rename(columns=rename_legacy)
+
     g = out.groupby("station_id", sort=False)
 
     for base, lags in CAUSAL_LAG_SPEC.items():
         if base not in out.columns:
-            LOGGER.warning("Skipping causal features for missing base column %s", base)
+            LOGGER.warning("Skipping causal lags for missing base column %s", base)
             continue
-        if base == "precipitation_mm":
-            for h in lags:
-                col = _lag_column_name(base, h)
-                out[col] = (
-                    g[base]
-                    .rolling(window=h, min_periods=max(1, h // 2))
-                    .sum()
-                    .reset_index(level=0, drop=True)
-                )
-        else:
-            for h in lags:
-                out[_lag_column_name(base, h)] = g[base].shift(h)
+        for h in lags:
+            out[_lag_column_name(base, h)] = g[base].shift(h)
+
+    for base, windows in CAUSAL_ROLL_SPEC.items():
+        if base not in out.columns:
+            LOGGER.warning("Skipping causal rolls for missing base column %s", base)
+            continue
+        for h in windows:
+            col = _roll_column_name(base, h)
+            roller = g[base].rolling(window=h, min_periods=max(1, h // 2))
+            if base == "precipitation":
+                out[col] = roller.sum().reset_index(level=0, drop=True)
+            else:
+                out[col] = roller.mean().reset_index(level=0, drop=True)
 
     if "wind_speed" in out.columns and "boundary_layer_height" in out.columns:
         wind = out["wind_speed"]

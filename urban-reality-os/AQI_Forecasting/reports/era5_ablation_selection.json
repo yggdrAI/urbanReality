@@ -4,24 +4,46 @@
   "ranking": [
     {
       "ablation_set": "2_pollution_plus_era5",
-      "mean_valid_mae": 41.471199770575076
+      "mean_valid_mae": 38.15476796227295
     },
     {
       "ablation_set": "3_pollution_era5_spatial_temporal",
-      "mean_valid_mae": 41.471199770575076
+      "mean_valid_mae": 38.15476796227295
     },
     {
       "ablation_set": "1_pollution_only",
-      "mean_valid_mae": 42.4866162546341
+      "mean_valid_mae": 39.34429380172193
     }
   ],
+  "improvements_vs_baseline": {
+    "2_pollution_plus_era5": {
+      "baseline_mean_test_mae": 36.60894494957784,
+      "model_mean_test_mae": 35.236173232836954,
+      "pct_improvement_mae": 3.75
+    },
+    "3_pollution_era5_spatial_temporal": {
+      "baseline_mean_test_mae": 36.60894494957784,
+      "model_mean_test_mae": 35.236173232836954,
+      "pct_improvement_mae": 3.75
+    }
+  },
   "horizons": [
     1,
     6,
     24
   ],
-  "max_rows": 150000,
-  "n_era5_columns": 30,
+  "max_rows": null,
+  "n_era5_columns": 34,
+  "n_common_rows": 1500209,
+  "common_era5_rows": true,
+  "experiment_window": {
+    "start": "2021-01-01",
+    "end": "2025-12-31"
+  },
+  "split_cutoffs": {
+    "cutoff_train": "2024-02-26 11:00:00+05:30",
+    "cutoff_valid": "2024-10-30 05:00:00+05:30"
+  },
   "csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\reports\\era5_ablation_comparison.csv",
-  "disclaimer": "Metrics are from this lightweight HistGradientBoosting run only. Do not claim production LightGBM improvement until a full retrain is executed."
+  "disclaimer": "Metrics are from HistGradientBoosting on common ERA5-covered rows within 2021\u20132025 only. Do not claim production LightGBM improvement until an explicitly approved production retrain."
 }

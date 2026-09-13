@@ -1,0 +1,53 @@
+{
+  "mode": "going_forward",
+  "dry_run": true,
+  "network_calls": 0,
+  "planned_api_calls": 6,
+  "stations": [
+    "DEL_AV",
+    "DEL_RKP",
+    "GUR_NISE",
+    "NOIDA_62",
+    "FAR_11",
+    "GZB_LON"
+  ],
+  "n_stations": 6,
+  "forecast_days": 4,
+  "forecast_origins": 1,
+  "note_origins": "One forecast_origin per station snapshot (UTC hour floor at collection).",
+  "expected_rows_upper_bound": 576,
+  "expected_lead_hours_range": [
+    0,
+    95
+  ],
+  "h12_rows_expected_per_station": 1,
+  "output_path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\weather\\forecast_vintage_hourly.parquet",
+  "shards_dir": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\weather\\forecast_vintage_shards",
+  "estimated_storage_mb": 0.111,
+  "sleep_seconds_between_calls": 1.0,
+  "vintage_quality": "genuine_as_of_collection",
+  "provider_limitation": "Going-forward only creates genuine vintages from the collection time onward. It does not backfill historical issuance archives.",
+  "status": "DRY_RUN_ONLY",
+  "capabilities": {
+    "going_forward_current_forecast": {
+      "genuine_forecast_origin": true,
+      "exact_lead_hours_12": true,
+      "historical_backfill": false,
+      "notes": "Only accumulates vintages from each collection time forward."
+    },
+    "open_meteo_previous_runs": {
+      "genuine_forecast_origin": "approximate (day-level)",
+      "exact_lead_hours_12": false,
+      "historical_backfill": "partial (~2024+), day leads only",
+      "notes": "previous_dayN \u2248 24h*N lead; not certified for h12."
+    },
+    "open_meteo_historical_forecast_api": {
+      "genuine_forecast_origin": false,
+      "exact_lead_hours_12": false,
+      "historical_backfill": "valid-time series only; issuance not exposed",
+      "notes": "Must NOT be written to main archive as genuine vintage.",
+      "write_to_main_archive": false
+    },
+    "recommendation": "Use going_forward collection on a schedule to build a genuine as-of archive. Do not label previous_runs or historical_forecast_api rows as exact h12 vintage."
+  }
+}

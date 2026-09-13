@@ -1,4 +1,7 @@
-"""Determine missing ERA5 months from NetCDF valid_time (not filenames alone).
+"""Determine missing ERA5 months inside the SIH experiment window (valid_time based).
+
+Uses ``config/era5_acquisition.yaml`` → ``era5_experiment`` / ``target_year_month_*``.
+Does NOT treat 2019–2020 as required (intentionally excluded).
 
 Writes:
   reports/era5_readiness/missing_months.json
@@ -20,6 +23,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from src.era5.discovery import discover_era5_files  # noqa: E402
+from src.era5.experiment import (  # noqa: E402
+    era5_experiment_month_range,
+    era5_required_complete_months,
+    intentionally_excluded_years,
+    load_era5_experiment_config,
+)
 from src.era5.io import close_all, open_era5_datasets  # noqa: E402
 from src.utils import ensure_ist, save_json  # noqa: E402
 
@@ -63,16 +72,14 @@ def _pollution_month_span() -> tuple[pd.Timestamp, pd.Timestamp]:
 
 def main() -> None:
     cfg = yaml.safe_load((ROOT / "config/era5_acquisition.yaml").read_text(encoding="utf-8"))
-    target_start = pd.Period(cfg["target_year_month_start"], freq="M")
-    target_end = pd.Period(cfg["target_year_month_end"], freq="M")
+    exp = load_era5_experiment_config()
+    never = set(int(y) for y in (cfg.get("never_download_years") or intentionally_excluded_years()))
+
+    # Experiment window months only (2021-01 … 2025-12) — NOT 2019–2020
+    required = era5_experiment_month_range()
+    required_complete = set(str(p) for p in era5_required_complete_months())
 
     poll_min, poll_max = _pollution_month_span()
-    # Intersect target with pollution span (month precision, IST)
-    poll_start = pd.Period(poll_min.to_period("M"))
-    poll_end = min(pd.Period(poll_max.to_period("M")), target_end)
-    req_start = max(target_start, poll_start)
-    req_end = min(target_end, poll_end)
-    required = pd.period_range(req_start, req_end, freq="M")
 
     files = discover_era5_files()
     file_reports = []
@@ -81,12 +88,9 @@ def main() -> None:
         try:
             rep = _file_month_coverage_utc(path)
             file_reports.append(rep)
-            # A month counts as present if file contributes >= 80% of expected hours
-            # (avoids counting pure timezone spill as a covered month).
             for ym in rep["calendar_months_utc"]:
                 y, m = int(ym[:4]), int(ym[5:7])
                 expected_hours = calendar.monthrange(y, m)[1] * 24
-                # Approximate: if this file's primary coverage is this month
                 t0 = pd.Timestamp(rep["time_first_utc"])
                 t1 = pd.Timestamp(rep["time_last_utc"])
                 month_start = pd.Timestamp(f"{ym}-01", tz="UTC")
@@ -101,8 +105,12 @@ def main() -> None:
             file_reports.append({"path": str(path), "error": str(exc)})
 
     required_ym = [str(p) for p in required]
+    # Filter never-download years from any residual list
+    required_ym = [ym for ym in required_ym if int(ym[:4]) not in never]
     missing = [ym for ym in required_ym if ym not in covered_months]
     present = [ym for ym in required_ym if ym in covered_months]
+    missing_required_core = [ym for ym in missing if ym in required_complete]
+    missing_trailing = [ym for ym in missing if ym not in required_complete]
 
     rows = []
     for ym in required_ym:
@@ -111,6 +119,7 @@ def main() -> None:
             {
                 "year_month": ym,
                 "status": "present" if ym in covered_months else "missing",
+                "tier": "required_core" if ym in required_complete else "experiment_window",
                 "expected_hours_utc": calendar.monthrange(y, m)[1] * 24,
                 "download_year": y,
                 "download_month": f"{m:02d}",
@@ -122,21 +131,44 @@ def main() -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows).to_csv(out_dir / "missing_months.csv", index=False)
 
+    complete = len(missing) == 0
+    core_complete = len(missing_required_core) == 0
+
     payload = {
+        "era5_experiment": {
+            "start": exp["start_date"],
+            "end": exp["end_date"],
+            "intentionally_excluded_years": list(never),
+            "required_complete": {
+                "start": str(exp["required_complete_start"]),
+                "end": str(exp["required_complete_end"]),
+            },
+            "allow_partial_trailing_year": exp["allow_partial_trailing_year"],
+        },
         "pollution_span_ist": {"start": str(poll_min), "end": str(poll_max)},
-        "required_window": {"start": str(req_start), "end": str(req_end)},
+        "required_window": {"start": required_ym[0] if required_ym else None, "end": required_ym[-1] if required_ym else None},
         "n_required_months": len(required_ym),
         "n_present_months": len(present),
         "n_missing_months": len(missing),
         "present_months": present,
         "missing_months": missing,
+        "missing_required_core_months": missing_required_core,
+        "missing_trailing_optional_months": missing_trailing,
+        "experiment_archive_complete": complete,
+        "required_core_complete": core_complete,
+        "intentionally_excluded_note": (
+            "2019–2020 are intentionally excluded from the ERA5-enhanced experiment. "
+            "They are NOT listed as missing/required. Do not download them for this experiment."
+        ),
         "missing_download_requests": [
             {
                 "year": int(ym[:4]),
                 "month": ym[5:7],
                 "output": f"data/raw/era5_Data/era5_ncr_{ym[:4]}/era5_ncr_{ym[:4]}_{ym[5:7]}.nc",
+                "tier": "required_core" if ym in required_complete else "trailing_optional",
             }
             for ym in missing
+            if int(ym[:4]) not in never
         ],
         "method": (
             "Month marked present only if some archive file's valid_time overlaps "
@@ -146,7 +178,23 @@ def main() -> None:
         "file_time_coverage": file_reports,
     }
     save_json(payload, out_dir / "missing_months.json")
-    print(json.dumps({k: payload[k] for k in ("n_required_months", "n_present_months", "n_missing_months", "missing_months")}, indent=2))
+    summary = {
+        "n_required_months": payload["n_required_months"],
+        "n_present_months": payload["n_present_months"],
+        "n_missing_months": payload["n_missing_months"],
+        "missing_months": payload["missing_months"],
+        "missing_required_core_months": missing_required_core,
+        "experiment_archive_complete": complete,
+        "required_core_complete": core_complete,
+    }
+    if complete:
+        print("ERA5 experiment archive complete.")
+    elif core_complete:
+        print(
+            "ERA5 required core (2021–2024) complete; "
+            f"trailing gaps in experiment window: {missing_trailing}"
+        )
+    print(json.dumps(summary, indent=2))
     print("Wrote", out_dir / "missing_months.json")
 
 

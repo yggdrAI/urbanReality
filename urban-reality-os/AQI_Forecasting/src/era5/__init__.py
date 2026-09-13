@@ -14,28 +14,28 @@ ERA5_CACHE_REL = "data/cache/era5_unwrap"
 # Preferred meteorological features → candidate NetCDF short names / CF hints.
 PREFERRED_VARIABLES: dict[str, dict] = {
     "t2m": {
-        "feature": "temperature_c",
+        "feature": "temperature",
         "candidates": ["t2m", "2t"],
         "long_name_substrings": ["2 metre temperature", "2m temperature"],
         "standard_names": ["air_temperature"],
         "expected_units": ["K"],
     },
     "d2m": {
-        "feature": "dewpoint_temperature_c",
+        "feature": "dewpoint_temperature",
         "candidates": ["d2m", "2d"],
         "long_name_substrings": ["2 metre dewpoint", "dewpoint"],
         "standard_names": ["dew_point_temperature"],
         "expected_units": ["K"],
     },
     "u10": {
-        "feature": "u10",
+        "feature": "wind_u",
         "candidates": ["u10", "10u"],
         "long_name_substrings": ["10 metre u", "10m u"],
         "standard_names": ["eastward_wind"],
         "expected_units": ["m s**-1", "m/s"],
     },
     "v10": {
-        "feature": "v10",
+        "feature": "wind_v",
         "candidates": ["v10", "10v"],
         "long_name_substrings": ["10 metre v", "10m v"],
         "standard_names": ["northward_wind"],
@@ -56,7 +56,7 @@ PREFERRED_VARIABLES: dict[str, dict] = {
         "expected_units": ["Pa"],
     },
     "tp": {
-        "feature": "precipitation_mm",
+        "feature": "precipitation",
         "candidates": ["tp"],
         "long_name_substrings": ["total precipitation"],
         "standard_names": ["precipitation_amount", "lwe_thickness_of_precipitation_amount"],
@@ -83,24 +83,28 @@ OUTPUT_BASE_COLUMNS = [
     "timestamp",
     "era5_lat",
     "era5_lon",
-    "temperature_c",
-    "dewpoint_temperature_c",
-    "relative_humidity",
+    "temperature",
+    "wind_u",
+    "wind_v",
     "wind_speed",
     "wind_direction",
-    "u10",
-    "v10",
     "boundary_layer_height",
     "surface_pressure",
-    "precipitation_mm",
+    "precipitation",
     "solar_radiation",
     "cloud_cover",
 ]
 
-# Causal lag hours (past-only; column named era5_<var>_<h>h meaning shift(h)).
+# Causal lag hours (past-only). Column style: <base>_lag_<h>h after prefix → era5_wind_speed_lag_1h
 CAUSAL_LAG_SPEC: dict[str, list[int]] = {
     "wind_speed": [1, 3, 6, 24],
-    "temperature_c": [3, 6, 24],
+    "temperature": [3, 6, 24],
     "boundary_layer_height": [1, 3, 6, 24],
-    "precipitation_mm": [6, 24],
+}
+
+# Causal rolling windows (past-inclusive through t). Column: <base>_roll_<h>h
+CAUSAL_ROLL_SPEC: dict[str, list[int]] = {
+    "wind_speed": [3, 6, 24],
+    "boundary_layer_height": [3, 6, 24],
+    "precipitation": [6, 24],
 }

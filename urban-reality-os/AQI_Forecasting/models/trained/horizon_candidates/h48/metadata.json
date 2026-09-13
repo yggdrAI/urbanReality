@@ -1,0 +1,345 @@
+{
+  "horizon": 48,
+  "family": "horizon_h48",
+  "version": "20260913T203707Z",
+  "trained_at": "2026-09-13T20:37:07.211461+00:00",
+  "promoted_to_production": false,
+  "recipe_flags": {
+    "include_era5": true,
+    "include_future_weather": true,
+    "include_spatial": true,
+    "include_interactions": true
+  },
+  "best_validation_ablation": {
+    "name": "E_PT_ERA5_W_S",
+    "ok": true,
+    "n_features": 299,
+    "valid_mae": 45.184887483906216,
+    "valid_rmse": 64.27335320197601,
+    "valid_r2": 0.5676436344227412,
+    "flags": {
+      "include_era5": true,
+      "include_future_weather": true,
+      "include_spatial": true,
+      "include_interactions": false
+    },
+    "production_baseline": false
+  },
+  "ablations_valid": [
+    {
+      "name": "A_PT",
+      "ok": true,
+      "n_features": 171,
+      "valid_mae": 48.5398126388954,
+      "valid_rmse": 69.18504824736561,
+      "valid_r2": 0.4990383996755773,
+      "flags": {
+        "include_era5": false,
+        "include_future_weather": false,
+        "include_spatial": false,
+        "include_interactions": false
+      },
+      "production_baseline": false
+    },
+    {
+      "name": "B_PT_ERA5",
+      "ok": true,
+      "n_features": 204,
+      "valid_mae": 46.80477252868909,
+      "valid_rmse": 67.18409122086555,
+      "valid_r2": 0.5275967951220899,
+      "flags": {
+        "include_era5": true,
+        "include_future_weather": false,
+        "include_spatial": false,
+        "include_interactions": false
+      },
+      "production_baseline": false
+    },
+    {
+      "name": "C_PT_W",
+      "ok": true,
+      "n_features": 240,
+      "valid_mae": 46.09175732651736,
+      "valid_rmse": 66.11509210122803,
+      "valid_r2": 0.5425104736549391,
+      "flags": {
+        "include_era5": false,
+        "include_future_weather": true,
+        "include_spatial": false,
+        "include_interactions": false
+      },
+      "production_baseline": false
+    },
+    {
+      "name": "D_PT_ERA5_W",
+      "ok": true,
+      "n_features": 273,
+      "valid_mae": 45.36789784668387,
+      "valid_rmse": 65.25500676796294,
+      "valid_r2": 0.5543359327444686,
+      "flags": {
+        "include_era5": true,
+        "include_future_weather": true,
+        "include_spatial": false,
+        "include_interactions": false
+      },
+      "production_baseline": false
+    },
+    {
+      "name": "E_PT_ERA5_W_S",
+      "ok": true,
+      "n_features": 299,
+      "valid_mae": 45.184887483906216,
+      "valid_rmse": 64.27335320197601,
+      "valid_r2": 0.5676436344227412,
+      "flags": {
+        "include_era5": true,
+        "include_future_weather": true,
+        "include_spatial": true,
+        "include_interactions": false
+      },
+      "production_baseline": false
+    },
+    {
+      "name": "F_full_recipe",
+      "ok": true,
+      "n_features": 299,
+      "valid_mae": 45.184887483906216,
+      "valid_rmse": 64.27335320197601,
+      "valid_r2": 0.5676436344227412,
+      "flags": {
+        "include_era5": true,
+        "include_future_weather": true,
+        "include_spatial": true,
+        "include_interactions": false
+      },
+      "production_baseline": false
+    }
+  ],
+  "n_features": 319,
+  "split": {
+    "train_end": "2024-02-26 11:00:00+05:30",
+    "valid_end": "2024-10-30 05:00:00+05:30",
+    "n_train_fit": 441108,
+    "n_valid": 115850,
+    "n_test": 206750,
+    "n_fair_common": 206750
+  },
+  "data": {
+    "path": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\era5\\horizon_fair_table.parquet",
+    "n_model_table": 2272284,
+    "n_before_coverage": 1665281,
+    "n_fair": 1500209,
+    "n_stations": 38,
+    "timestamp_min": "2021-01-01 00:00:00+05:30",
+    "timestamp_max": "2025-12-31 23:00:00+05:30",
+    "n_columns": 436,
+    "weather_future_mode": "observed_at_target_as_forecast_proxy",
+    "weather_future_note": "No historical_forecast parquet; same observed\u2192t+h proxy as production (weather.training_alignment=target_horizon).",
+    "n_final": 1500209,
+    "fingerprint": "afa8049d4c6756ec",
+    "weather_training_alignment": "target_horizon",
+    "era5_schema_version": "1.0.0",
+    "source": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\era5\\horizon_fair_table.parquet",
+    "rows_dropped_missing_era5": 0
+  },
+  "hyperparameters": {
+    "boosting_type": "gbdt",
+    "class_weight": null,
+    "colsample_bytree": 0.8,
+    "importance_type": "split",
+    "learning_rate": 0.05,
+    "max_depth": -1,
+    "min_child_samples": 20,
+    "min_child_weight": 0.001,
+    "min_split_gain": 0.0,
+    "n_estimators": 400,
+    "n_jobs": -1,
+    "num_leaves": 48,
+    "objective": null,
+    "random_state": 42,
+    "reg_alpha": 0.0,
+    "reg_lambda": 0.0,
+    "subsample": 0.8,
+    "subsample_for_bin": 200000,
+    "subsample_freq": 0,
+    "verbose": -1
+  },
+  "metrics_valid": {
+    "n": 115850,
+    "mae": 45.154622204443974,
+    "rmse": 64.31440297805084,
+    "r2": 0.5670911877632769,
+    "category_accuracy": 0.4860047507622492
+  },
+  "metrics_test": {
+    "n": 206750,
+    "mae": 55.714026845241975,
+    "rmse": 75.88443420144236,
+    "r2": 0.7187871649917402,
+    "category_accuracy": 0.48404344606270056
+  },
+  "fair_comparison_test": {
+    "baseline_mae": 55.066552655881175,
+    "candidate_mae": 55.714026845241975,
+    "mae_improvement_pct": -1.1758030204050711,
+    "baseline_rmse": 75.30277511308674,
+    "candidate_rmse": 75.88443420144236,
+    "rmse_improvement_pct": -0.7724271615250685,
+    "baseline_high_aqi_f1": 0.8964769601247762,
+    "candidate_high_aqi_f1": 0.8957530301316464,
+    "n": 206750
+  },
+  "leakage": {
+    "all_passed": true,
+    "horizon": 48,
+    "checks": [
+      {
+        "name": "no_era5_in_horizon_weather_columns",
+        "ok": true
+      },
+      {
+        "name": "target_is_t_plus_h",
+        "ok": true,
+        "stations_checked": 8,
+        "stations_ok": 8
+      },
+      {
+        "name": "era5_origin_only_contract",
+        "ok": true,
+        "n_era5": 33,
+        "note": "ERA5 features are origin-time columns; weather_horizon refuses to shift them.",
+        "features_sample": [
+          "era5_lat",
+          "era5_lon",
+          "era5_temperature",
+          "era5_wind_u",
+          "era5_wind_v",
+          "era5_boundary_layer_height",
+          "era5_surface_pressure",
+          "era5_cloud_cover",
+          "era5_precipitation",
+          "era5_solar_radiation",
+          "era5_wind_speed",
+          "era5_wind_direction"
+        ]
+      },
+      {
+        "name": "no_target_in_features",
+        "ok": true,
+        "detail": []
+      }
+    ]
+  },
+  "feature_importance": {
+    "top_30": {
+      "doy_sin": 730,
+      "days_to_central_gov_delhi_holiday": 692,
+      "days_after_central_gov_delhi_holiday": 629,
+      "dayofyear": 542,
+      "temperature_roll_24h_mean": 405,
+      "doy_cos": 357,
+      "pbl_height_roll_24h_std": 356,
+      "dayofweek": 325,
+      "pressure_roll_24h_mean": 309,
+      "dew_point": 298,
+      "pbl_height": 252,
+      "humidity_roll_24h_mean": 251,
+      "era5_temperature_lag_6h": 250,
+      "era5_blh_roll_24h": 249,
+      "wind_speed_roll_24h_std": 245,
+      "temperature_roll_24h_std": 229,
+      "humidity_roll_24h_std": 226,
+      "pressure_roll_24h_std": 224,
+      "era5_wind_speed_roll_24h": 220,
+      "wind_speed_roll_24h_mean": 205,
+      "fire_x_wind_speed": 200,
+      "humidity": 199,
+      "pbl_height_roll_24h_mean": 175,
+      "cell_id": 173,
+      "era5_wind_u": 168,
+      "hour": 167,
+      "neighbor_aqi_idw_roll_24h_mean": 157,
+      "era5_precipitation_roll_24h": 152,
+      "era5_cloud_cover": 140,
+      "temperature_lag_6h": 138
+    },
+    "group_sums": {
+      "temporal": 3696.0,
+      "weather": 6104.0,
+      "era5": 2498.0,
+      "interactions": 901.0,
+      "spatial": 1355.0,
+      "pollution": 4246.0
+    },
+    "group_pct": {
+      "weather": 32.47,
+      "pollution": 22.59,
+      "temporal": 19.66,
+      "era5": 13.29,
+      "spatial": 7.21,
+      "interactions": 4.79
+    },
+    "top_era5": {
+      "era5_temperature_lag_6h": 250,
+      "era5_blh_roll_24h": 249,
+      "era5_wind_speed_roll_24h": 220,
+      "era5_wind_u": 168,
+      "era5_precipitation_roll_24h": 152,
+      "era5_cloud_cover": 140,
+      "era5_surface_pressure": 129,
+      "era5_wind_speed_lag_24h": 109,
+      "era5_temperature_lag_24h": 96,
+      "era5_blh_lag_24h": 91,
+      "era5_blh_lag_6h": 81,
+      "era5_temperature_lag_3h": 81,
+      "era5_wind_v": 80,
+      "era5_wind_direction": 79,
+      "era5_temperature": 77,
+      "era5_precipitation_roll_6h": 75,
+      "era5_boundary_layer_height": 56,
+      "era5_blh_lag_3h": 54,
+      "era5_wind_speed_roll_6h": 50,
+      "era5_wind_speed": 41
+    },
+    "top_weather": {
+      "temperature_roll_24h_mean": 405,
+      "pbl_height_roll_24h_std": 356,
+      "pressure_roll_24h_mean": 309,
+      "dew_point": 298,
+      "pbl_height": 252,
+      "humidity_roll_24h_mean": 251,
+      "wind_speed_roll_24h_std": 245,
+      "temperature_roll_24h_std": 229,
+      "humidity_roll_24h_std": 226,
+      "pressure_roll_24h_std": 224,
+      "wind_speed_roll_24h_mean": 205,
+      "humidity": 199,
+      "pbl_height_roll_24h_mean": 175,
+      "temperature_lag_6h": 138,
+      "wind_sin": 134
+    },
+    "top_pollution": {
+      "pm25_roll_72h_min": 129,
+      "pm10_roll_72h_min": 97,
+      "pm10_lag_72h": 93,
+      "aqi_roll_72h_std": 92,
+      "aqi_lag_48h": 90,
+      "aqi_roll_72h_mean": 88,
+      "aqi_lag_72h": 88,
+      "pm25_roll_72h_std": 85,
+      "o3_roll_24h_std": 84,
+      "no2_roll_24h_mean": 84,
+      "aqi": 82,
+      "aqi_roll_72h_min": 79,
+      "o3_roll_24h_mean": 78,
+      "nh3_roll_24h_std": 77,
+      "pm25_roll_48h_min": 75
+    }
+  },
+  "artifact": "models\\trained\\horizon_candidates\\h48\\candidate_h48.joblib",
+  "production_artifact_untouched": "models/trained/lightgbm_h48.joblib",
+  "recommend_promote": false,
+  "recommend_reason": "test MAE improvement -1.1758030204050711% ; high_aqi_ok=True; leakage=True"
+}

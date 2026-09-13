@@ -92,12 +92,14 @@ factors:
       Stagnation / dispersion indicators derived when PBL or wind available.
 
   era5_archive:
-    status: PARTIALLY_AVAILABLE
+    status: AVAILABLE
     source: data/raw/era5_Data (monthly NetCDF; CDS ZIP-wrapped .nc)
     notes: >
-      Authoritative ERA5 source. Build with python scripts/build_era5_features.py.
-      Dewpoint (d2m) may be absent in some archives — relative_humidity then NaN.
-      Does not replace primary yearly Open-Meteo weather; joins as era5_* features.
+      SIH experiment window 2021–2025 (config/era5_acquisition.yaml era5_experiment).
+      2019–2020 intentionally excluded from ERA5-enhanced training/evaluation.
+      Canonical schema: config/era5_feature_schema.yaml (era5_temperature, era5_wind_*, …).
+      d2m unavailable — dewpoint/RH never fabricated. Origin-time reanalysis only;
+      future weather remains Open-Meteo. Build: rebuild_era5_after_validation.py.
 
   satellite_aerosol:
     status: UNAVAILABLE

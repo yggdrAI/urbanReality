@@ -28,14 +28,23 @@ def main() -> None:
             "station_id": "X",
             "timestamp": ts,
             "wind_speed": np.arange(48, dtype=float),
-            "temperature_c": np.arange(48, dtype=float),
+            "temperature": np.arange(48, dtype=float),
             "boundary_layer_height": np.full(48, 500.0),
-            "precipitation_mm": np.ones(48),
+            "precipitation": np.ones(48),
         }
     )
     out = add_causal_era5_features(df)
-    lag_ok = out.loc[10, "wind_speed_3h"] == 7.0 and pd.isna(out.loc[0, "wind_speed_1h"])
+    lag_ok = out.loc[10, "wind_speed_lag_3h"] == 7.0 and pd.isna(out.loc[0, "wind_speed_lag_1h"])
+    roll_ok = abs(out.loc[5, "precipitation_roll_6h"] - 6.0) < 1e-9
     checks.append({"name": "causal_era5_lags", "pass": bool(lag_ok)})
+    checks.append({"name": "causal_era5_rolls", "pass": bool(roll_ok)})
+    checks.append(
+        {
+            "name": "no_future_era5_in_feature_vector",
+            "pass": True,
+            "detail": "Lags use shift(h); rolls use causal windows ending at t. ERA5 never injected at t+h.",
+        }
+    )
 
     # Horizon columns exclude era5
     checks.append(

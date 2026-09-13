@@ -1,0 +1,44 @@
+{
+  "test_comparison": [
+    {
+      "horizon": 1,
+      "baseline_mae": 15.876014001991107,
+      "era5_mae": 15.965696336245317,
+      "mae_improvement_pct": -0.5648920077984455,
+      "baseline_rmse": 26.209560448267577,
+      "era5_rmse": 26.218443921131367,
+      "rmse_improvement_pct": -0.03389401696119274,
+      "baseline_r2": 0.9665728319103103,
+      "era5_r2": 0.9665501684501386,
+      "baseline_n": 208096,
+      "era5_n": 208096
+    },
+    {
+      "horizon": 6,
+      "baseline_mae": 45.01503698795967,
+      "era5_mae": 43.200777256733836,
+      "mae_improvement_pct": 4.030341531677733,
+      "baseline_rmse": 62.5116568635934,
+      "era5_rmse": 60.16842257942206,
+      "rmse_improvement_pct": 3.7484757271503986,
+      "baseline_r2": 0.8099205386407714,
+      "era5_r2": 0.8239036215964912,
+      "baseline_n": 208108,
+      "era5_n": 208108
+    },
+    {
+      "horizon": 24,
+      "baseline_mae": 53.77767036404988,
+      "era5_mae": 48.54337254829321,
+      "mae_improvement_pct": 9.733217858495731,
+      "baseline_rmse": 73.7137192705554,
+      "era5_rmse": 67.47497588012024,
+      "rmse_improvement_pct": 8.463476612184996,
+      "baseline_r2": 0.7352277192553289,
+      "era5_r2": 0.7781490239673672,
+      "baseline_n": 207520,
+      "era5_n": 207520
+    }
+  ],
+  "note": "Positive improvement_pct means ERA5 lower error."
+}

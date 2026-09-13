@@ -1,0 +1,98 @@
+{
+  "family": "lightgbm_era5",
+  "all_passed": true,
+  "ready_to_promote": false,
+  "checks": [
+    {
+      "check": "production_artifacts_present",
+      "ok": true,
+      "detail": "all lightgbm_h*.joblib present"
+    },
+    {
+      "check": "production_model_still_lightgbm",
+      "ok": true,
+      "detail": "production_model=lightgbm"
+    },
+    {
+      "check": "candidate_feature_columns_json",
+      "ok": true,
+      "detail": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\models\\trained\\lightgbm_era5\\feature_columns.json"
+    },
+    {
+      "check": "no_legacy_era5_names_in_candidate",
+      "ok": true,
+      "detail": "overlap=[]"
+    },
+    {
+      "check": "canonical_era5_overlap",
+      "ok": true,
+      "detail": "n_overlap=33 schema=1.0.0"
+    },
+    {
+      "check": "not_marked_promoted_h1",
+      "ok": true,
+      "detail": "horizon=1 n_features=418 promoted=False"
+    },
+    {
+      "check": "model_load_h1",
+      "ok": true,
+      "detail": "horizon=1 n_features=418 promoted=False"
+    },
+    {
+      "check": "not_marked_promoted_h6",
+      "ok": true,
+      "detail": "horizon=6 n_features=418 promoted=False"
+    },
+    {
+      "check": "model_load_h6",
+      "ok": true,
+      "detail": "horizon=6 n_features=418 promoted=False"
+    },
+    {
+      "check": "not_marked_promoted_h24",
+      "ok": true,
+      "detail": "horizon=24 n_features=418 promoted=False"
+    },
+    {
+      "check": "model_load_h24",
+      "ok": true,
+      "detail": "horizon=24 n_features=418 promoted=False"
+    },
+    {
+      "check": "inference_smoke",
+      "ok": true,
+      "detail": "pred=[83.86947852092779]"
+    },
+    {
+      "check": "missing_era5_raises",
+      "ok": true,
+      "detail": "Era5OperationalUnavailable"
+    },
+    {
+      "check": "forecast_horizons_1_6_24",
+      "ok": true,
+      "detail": "loaded=[1, 6, 24]"
+    },
+    {
+      "check": "leakage_audit_artifact",
+      "ok": true,
+      "detail": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\reports\\era5_readiness\\leakage_audit.json"
+    },
+    {
+      "check": "candidate_registry",
+      "ok": true,
+      "detail": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\models\\registry\\era5_candidate_registry.json"
+    },
+    {
+      "check": "candidate_not_auto_promoted",
+      "ok": true,
+      "detail": "promoted_to_production=False"
+    },
+    {
+      "check": "station_compatibility_feature_count",
+      "ok": true,
+      "detail": "n_features=418"
+    }
+  ],
+  "note": "Gate can pass technically; promotion still requires explicit human approval."
+}

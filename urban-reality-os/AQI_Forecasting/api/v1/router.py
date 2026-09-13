@@ -153,6 +153,18 @@ def factor_availability():
     return handlers.factor_availability()
 
 
+@router.get("/experimental/horizon-forecast")
+def experimental_horizon_forecast(
+    station: str = Query(..., description="Station id, e.g. DEL_AV"),
+    horizon: int = Query(..., description="12, 48, or 72"),
+    enable_experimental: bool = Query(False, description="Opt-in for staged candidates"),
+):
+    """Staged horizon candidates only — production /forecast unchanged."""
+    return handlers.experimental_horizon_forecast(
+        station=station, horizon=horizon, enable_experimental=enable_experimental
+    )
+
+
 @router.get("/explainability/groups")
 def explainability_groups():
     return handlers.explainability_groups()

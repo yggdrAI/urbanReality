@@ -49,24 +49,30 @@ def run_era5_qc(df: pd.DataFrame, grid_map: pd.DataFrame | None = None) -> dict[
         if len(bad):
             report["warnings"].append(f"unmapped_stations={len(bad)}")
 
-    # Impossible weather values
+    # Impossible weather values (canonical + legacy column names)
     impossible = {}
-    if "temperature_c" in df.columns or "era5_temperature_c" in df.columns:
-        col = "era5_temperature_c" if "era5_temperature_c" in df.columns else "temperature_c"
-        bad_t = int(((df[col] < -40) | (df[col] > 55)).sum())
-        impossible["temperature_c_out_of_range"] = bad_t
-    if "wind_speed" in df.columns or "era5_wind_speed" in df.columns:
-        col = "era5_wind_speed" if "era5_wind_speed" in df.columns else "wind_speed"
-        bad_w = int((df[col] < 0).sum())
-        impossible["negative_wind_speed"] = bad_w
-    if "precipitation_mm" in df.columns or "era5_precipitation_mm" in df.columns:
-        col = "era5_precipitation_mm" if "era5_precipitation_mm" in df.columns else "precipitation_mm"
-        bad_p = int((df[col] < 0).sum())
-        impossible["negative_precip"] = bad_p
-    if "boundary_layer_height" in df.columns or "era5_boundary_layer_height" in df.columns:
-        col = "era5_boundary_layer_height" if "era5_boundary_layer_height" in df.columns else "boundary_layer_height"
-        bad_b = int((df[col] < 0).sum())
-        impossible["negative_blh"] = bad_b
+    tcol = next(
+        (c for c in ("era5_temperature", "temperature", "era5_temperature_c", "temperature_c") if c in df.columns),
+        None,
+    )
+    if tcol:
+        bad_t = int(((df[tcol] < -40) | (df[tcol] > 55)).sum())
+        impossible["temperature_out_of_range"] = bad_t
+    wcol = next((c for c in ("era5_wind_speed", "wind_speed") if c in df.columns), None)
+    if wcol:
+        impossible["negative_wind_speed"] = int((df[wcol] < 0).sum())
+    pcol = next(
+        (c for c in ("era5_precipitation", "precipitation", "era5_precipitation_mm", "precipitation_mm") if c in df.columns),
+        None,
+    )
+    if pcol:
+        impossible["negative_precip"] = int((df[pcol] < 0).sum())
+    bcol = next(
+        (c for c in ("era5_boundary_layer_height", "boundary_layer_height") if c in df.columns),
+        None,
+    )
+    if bcol:
+        impossible["negative_blh"] = int((df[bcol] < 0).sum())
     report["checks"]["impossible_values"] = impossible
     for k, v in impossible.items():
         if v:
