@@ -73,10 +73,20 @@ factors:
 
   atmospheric_dispersion:
     status: PARTIALLY_AVAILABLE
-    source: Bundled pbl_height_m when present + Open-Meteo wind/temp/pressure
+    source: Bundled pbl_height_m when present + Open-Meteo wind/temp/pressure + optional ERA5 archive blh
     notes: >
-      ERA5 PBL download script exists under src/download/. Stagnation /
-      dispersion indicators derived when PBL or wind available.
+      Multi-year ERA5 archive under data/raw/era5_Data is processed to
+      data/processed/era5/station_hourly.parquet (see docs/ERA5_INTEGRATION.md).
+      Nov-2024 single-file PBL remains a fallback when the archive is not built.
+      Stagnation / dispersion indicators derived when PBL or wind available.
+
+  era5_archive:
+    status: PARTIALLY_AVAILABLE
+    source: data/raw/era5_Data (monthly NetCDF; CDS ZIP-wrapped .nc)
+    notes: >
+      Authoritative ERA5 source. Build with python scripts/build_era5_features.py.
+      Dewpoint (d2m) may be absent in some archives — relative_humidity then NaN.
+      Does not replace primary yearly Open-Meteo weather; joins as era5_* features.
 
   satellite_aerosol:
     status: UNAVAILABLE

@@ -96,6 +96,21 @@ function validateHorizon(h) {
   return null;
 }
 
+/** Unwrap /api/v1/forecast list responses to the matching station row. */
+function unwrapForecastSeries(payload, stationId) {
+  const list = Array.isArray(payload) ? payload : payload ? [payload] : [];
+  const match =
+    list.find((row) => row && String(row.station) === String(stationId)) || null;
+  if (!match) {
+    return {
+      error: 'station_forecast_missing',
+      station_id: stationId,
+      returned_stations: list.map((r) => r?.station).filter(Boolean),
+    };
+  }
+  return match;
+}
+
 /** Read-only tools — only approved AQI FastAPI endpoints. */
 export async function executeAqiTool(name, args = {}) {
   if (!ALLOWED_TOOLS.has(name)) {
@@ -109,9 +124,13 @@ export async function executeAqiTool(name, args = {}) {
       case 'get_current_aqi': {
         if (!station) return { error: 'invalid_station' };
         const card = await fetchAqiJson(`/api/v1/station-card?station=${encodeURIComponent(station)}`);
+        const returned = card.station_id || card.station || station;
+        if (String(returned) !== String(station)) {
+          return { error: 'station_mismatch', requested: station, returned };
+        }
         return {
-          station_id: card.station_id || station,
-          name: card.name,
+          station_id: returned,
+          name: card.station_name || card.name || null,
           current_aqi: card.current_aqi ?? card.aqi ?? null,
           aqi_category: card.aqi_category || card.category || null,
           current_source: card.current_source || card.source || null,
@@ -120,16 +139,18 @@ export async function executeAqiTool(name, args = {}) {
       }
       case 'get_forecast': {
         if (!station) return { error: 'invalid_station' };
-        const series = await fetchAqiJson(`/api/v1/forecast?station=${encodeURIComponent(station)}`);
+        const raw = await fetchAqiJson(`/api/v1/forecast?station=${encodeURIComponent(station)}`);
+        const series = unwrapForecastSeries(raw, station);
+        if (series?.error) return series;
         const forecasts = Array.isArray(series?.forecasts) ? series.forecasts : [];
         const pick = horizon === 'current'
           ? forecasts.slice(0, 12)
-          : forecasts.filter((f) => Number(f.horizon_hour ?? f.hour) === horizon).slice(0, 1);
+          : forecasts.filter((f) => Number(f.forecast_hour ?? f.horizon_hour ?? f.hour) === horizon).slice(0, 1);
         return {
           station_id: station,
           forecast_generated_at: series.forecast_generated_at || null,
           points: pick.map((f) => ({
-            horizon_hour: f.horizon_hour ?? f.hour ?? null,
+            horizon_hour: f.forecast_hour ?? f.horizon_hour ?? f.hour ?? null,
             predicted_aqi: f.predicted_aqi ?? f.aqi ?? null,
             lower_bound: f.lower_bound ?? null,
             upper_bound: f.upper_bound ?? null,
@@ -140,12 +161,15 @@ export async function executeAqiTool(name, args = {}) {
       case 'get_prediction_interval': {
         if (!station) return { error: 'invalid_station' };
         const h = horizon === 'current' ? 12 : horizon;
-        const series = await fetchAqiJson(`/api/v1/forecast?station=${encodeURIComponent(station)}`);
-        const row = (series?.forecasts || []).find((f) => Number(f.horizon_hour ?? f.hour) === h)
-          || (series?.forecasts || [])[0];
+        const raw = await fetchAqiJson(`/api/v1/forecast?station=${encodeURIComponent(station)}`);
+        const series = unwrapForecastSeries(raw, station);
+        if (series?.error) return series;
+        const forecasts = Array.isArray(series?.forecasts) ? series.forecasts : [];
+        const row = forecasts.find((f) => Number(f.forecast_hour ?? f.horizon_hour ?? f.hour) === h)
+          || forecasts[0];
         return {
           station_id: station,
-          horizon_hour: row?.horizon_hour ?? row?.hour ?? h,
+          horizon_hour: row?.forecast_hour ?? row?.horizon_hour ?? row?.hour ?? h,
           predicted_aqi: row?.predicted_aqi ?? null,
           lower_bound: row?.lower_bound ?? null,
           upper_bound: row?.upper_bound ?? null,

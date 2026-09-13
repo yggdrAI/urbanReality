@@ -1,0 +1,39 @@
+{
+  "option": 3,
+  "verdict": "DO_NOT_RETRAIN_PRODUCTION_YET",
+  "archive_complete": false,
+  "ready_to_rebuild_features": false,
+  "missing_months_count": 54,
+  "missing_months": [
+    "2019-01", "2019-02", "2019-03", "2019-04", "2019-05", "2019-06",
+    "2019-07", "2019-08", "2019-09", "2019-10", "2019-11", "2019-12",
+    "2020-01", "2020-02", "2020-03", "2020-04", "2020-05", "2020-06",
+    "2020-07", "2020-08", "2020-09", "2020-10", "2020-11", "2020-12",
+    "2021-01", "2021-02", "2021-03", "2021-04", "2021-05", "2021-06",
+    "2021-07", "2021-08", "2021-09", "2021-10", "2021-11", "2021-12",
+    "2022-01", "2022-02", "2022-03", "2022-04", "2022-05", "2022-06",
+    "2022-07", "2022-08", "2022-09", "2022-10", "2022-11", "2022-12",
+    "2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06"
+  ],
+  "download_config": "config/era5_acquisition.yaml",
+  "download_dry_run_command": "python scripts/download_missing_era5.py",
+  "download_execute_command": "python scripts/download_missing_era5.py --execute",
+  "canonical_format_report": "reports/era5_readiness/canonical_format.json",
+  "current_coverage_pct_of_pollution": 36.72,
+  "current_overlap_rows": 834444,
+  "current_pollution_rows": 2272284,
+  "stations_mapped": "38/38",
+  "n_era5_archive_features_processed": 30,
+  "leakage_audit": "PASS (reports/era5_readiness/leakage_audit.json)",
+  "feature_schema_compatibility": "NOT ready for production retrain with full archive era5_* (archive incomplete)",
+  "production_retrain_command_when_ready": "python run_pipeline.py --stage features --stage train --stage evaluate --skip-ablation",
+  "post_download_sequence": [
+    "python scripts/validate_era5_archive_coverage.py",
+    "python scripts/rebuild_era5_after_validation.py --also-training-table",
+    "python scripts/audit_era5_leakage.py",
+    "python scripts/check_era5_feature_compatibility.py",
+    "python scripts/prepare_era5_ablation.py",
+    "python scripts/evaluate_era5_ablation.py --horizons 1 6 24 --max-rows 0"
+  ],
+  "note": "Bulk CDS download was NOT executed. Feature rebuild gated until validation passes. No accuracy claims."
+}

@@ -50,6 +50,19 @@ python run_pipeline.py --stage pathway --stage ensemble
 python run_pipeline.py --stage forecast_aware_probe
 python scripts/phase36_smoke.py
 
+## ERA5 Option 3 (complete missing archive)
+
+```bash
+python scripts/audit_era5_canonical_format.py
+python scripts/report_era5_missing_months.py
+python scripts/download_missing_era5.py              # dry-run
+# python scripts/download_missing_era5.py --execute  # only when ready
+python scripts/validate_era5_archive_coverage.py
+# python scripts/rebuild_era5_after_validation.py --also-training-table  # only if validation exit 0
+```
+
+Docs: [`docs/ERA5_OPTION3_ACQUISITION.md`](docs/ERA5_OPTION3_ACQUISITION.md)
+
 pytest -q
 uvicorn api.app:app --host 0.0.0.0 --port 8000
 streamlit run dashboard/app.py

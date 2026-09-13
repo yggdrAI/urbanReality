@@ -149,6 +149,157 @@ test('validateForecastSeries flags duplicates and NaN', () => {
   assert.ok(bad.issues.some((x) => x.startsWith('dup_ts') || x.startsWith('non_finite')));
 });
 
+test('buildStationForecastView includes stationId and diagnostics', () => {
+  const card = {
+    station: 'DEL_BAW',
+    station_name: 'Bawana, Delhi',
+    current_aqi: 210,
+    aqi_category: 'Poor',
+    current_timestamp: '2026-01-01 05:00:00+05:30',
+    current_source: 'cpcb',
+    current_status: 'fresh',
+    current_age_minutes: 10,
+    forecasts: {
+      h1: { predicted_aqi: 215, timestamp: '2026-01-01T06:00:00+05:30', aqi_category: 'Poor' },
+      h6: { predicted_aqi: 240, timestamp: '2026-01-01T11:00:00+05:30', aqi_category: 'Poor' },
+    },
+    production_model: 'lightgbm',
+  };
+  const series = {
+    station: 'DEL_BAW',
+    horizon_hours: 72,
+    forecasts: Array.from({ length: 72 }, (_, i) => ({
+      forecast_hour: i + 1,
+      predicted_aqi: 200 + i,
+      lower_bound: 180 + i,
+      upper_bound: 220 + i,
+      timestamp: new Date(Date.parse('2026-01-01T06:00:00+05:30') + i * 3600000).toISOString(),
+      aqi_category: 'Poor',
+    })),
+  };
+  const view = buildStationForecastView(card, series);
+  assert.equal(view.station, 'DEL_BAW');
+  assert.equal(view.stationId, 'DEL_BAW');
+  assert.equal(view.diagnostics.requestedStationId, 'DEL_BAW');
+  assert.equal(view.diagnostics.forecastStationId, 'DEL_BAW');
+  assert.equal(view.decision.peak.aqi, 200 + 71);
+  assert.equal(view.decision.peak.hour, 72);
+});
+
+test('buildStationForecastView keeps LOD and BAW peaks distinct', () => {
+  const mk = (station, base) => {
+    const card = {
+      station,
+      current_aqi: base,
+      aqi_category: 'Poor',
+      current_timestamp: '2026-01-01 05:00:00+05:30',
+      current_source: 'cpcb',
+      current_status: 'fresh',
+      forecasts: {},
+      production_model: 'lightgbm',
+    };
+    const series = {
+      station,
+      forecasts: Array.from({ length: 24 }, (_, i) => ({
+        forecast_hour: i + 1,
+        predicted_aqi: base + i * 2,
+        timestamp: new Date(Date.parse('2026-01-01T06:00:00+05:30') + i * 3600000).toISOString(),
+      })),
+    };
+    return buildStationForecastView(card, series);
+  };
+  const lod = mk('DEL_LOD', 100);
+  const baw = mk('DEL_BAW', 250);
+  assert.equal(lod.stationId, 'DEL_LOD');
+  assert.equal(baw.stationId, 'DEL_BAW');
+  assert.notEqual(lod.currentAqi, baw.currentAqi);
+  assert.notEqual(lod.decision.peak.aqi, baw.decision.peak.aqi);
+  assert.notEqual(lod.series[5].predicted_aqi, baw.series[5].predicted_aqi);
+});
+
+test('fetchStationForecastSeries rejects wrong-station list without list[0] fallback', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify([
+        {
+          station: 'DEL_AV',
+          forecasts: [{ forecast_hour: 1, predicted_aqi: 100, timestamp: 't' }],
+        },
+      ]),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  try {
+    const { fetchStationForecastSeries } = await import('./aqiForecastAdapter.js');
+    await assert.rejects(
+      () => fetchStationForecastSeries('DEL_LOD', { timeoutMs: 5000 }),
+      /No 72-hour forecast for station DEL_LOD/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('buildDecisionSupport timeline and peak are derived from station series', () => {
+  const card = {
+    station: 'DEL_LOD',
+    current_aqi: 120,
+    aqi_category: 'Moderate',
+    current_timestamp: '2026-01-01 05:00:00+05:30',
+    current_source: 'cpcb',
+    current_status: 'fresh',
+    forecasts: {},
+    production_model: 'lightgbm',
+  };
+  const series = {
+    station: 'DEL_LOD',
+    forecasts: [
+      { forecast_hour: 1, predicted_aqi: 125, lower_bound: 100, upper_bound: 150, timestamp: 't1' },
+      { forecast_hour: 6, predicted_aqi: 140, lower_bound: 110, upper_bound: 170, timestamp: 't6' },
+      { forecast_hour: 12, predicted_aqi: 210, lower_bound: 180, upper_bound: 240, timestamp: 't12' },
+      { forecast_hour: 24, predicted_aqi: 190, lower_bound: 160, upper_bound: 220, timestamp: 't24' },
+      { forecast_hour: 48, predicted_aqi: 250, lower_bound: 220, upper_bound: 280, timestamp: 't48' },
+      { forecast_hour: 72, predicted_aqi: 200, lower_bound: 170, upper_bound: 230, timestamp: 't72' },
+    ],
+  };
+  const view = buildStationForecastView(card, series);
+  assert.equal(view.decision.peak.aqi, 250);
+  assert.equal(view.decision.peak.hour, 48);
+  const plus48 = view.decision.timeline.find((t) => t.label === '+48h');
+  assert.equal(plus48?.aqi, 250);
+  assert.equal(view.diagnostics.forecastStationId, 'DEL_LOD');
+});
+
+test('fetchStationForecastView rejects card/series station mismatch', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const u = String(url);
+    if (u.includes('station-card')) {
+      return new Response(
+        JSON.stringify({
+          station: 'DEL_AV',
+          station_id: 'DEL_AV',
+          current_aqi: 100,
+          forecasts: {},
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return new Response(JSON.stringify([]), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  };
+  try {
+    await assert.rejects(
+      () => fetchStationForecastView('DEL_LOD', { timeoutMs: 5000 }),
+      /Station mismatch/,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 const RUN_LIVE = process.env.AQI_LIVE_TEST === '1';
 
 test(
@@ -161,6 +312,7 @@ test(
         timeoutMs: 20000,
       });
       assert.equal(view.station, station);
+      assert.equal(view.stationId, station);
       assert.ok(Number.isFinite(view.currentAqi), `${station} currentAqi`);
       assert.ok(view.currentTimestamp, `${station} timestamp`);
       assert.equal(view.seriesLength, 72, `${station} series length`);
@@ -177,5 +329,26 @@ test(
         assert.equal(typeof view.currentAqi, 'number');
       }
     }
+  },
+);
+
+test(
+  'LIVE: distinct stations return matching stationIds (LOD vs BAW)',
+  { skip: !RUN_LIVE },
+  async () => {
+    const lod = await fetchStationForecastView('DEL_LOD', {
+      baseUrl: 'http://127.0.0.1:8000',
+      timeoutMs: 180000,
+    });
+    const baw = await fetchStationForecastView('DEL_BAW', {
+      baseUrl: 'http://127.0.0.1:8000',
+      timeoutMs: 180000,
+    });
+    assert.equal(lod.stationId, 'DEL_LOD');
+    assert.equal(baw.stationId, 'DEL_BAW');
+    assert.equal(lod.diagnostics.forecastStationId, 'DEL_LOD');
+    assert.equal(baw.diagnostics.forecastStationId, 'DEL_BAW');
+    // If underlying inputs differ, forecasts should differ; always require identity match.
+    assert.notEqual(lod.stationId, baw.stationId);
   },
 );

@@ -333,7 +333,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       const list = await fetchAqiStations({ timeoutMs: 20000 });
       setStations(list);
       useMapStore.getState().setAqiForecastStations?.(list);
-      if (!list.some((s) => s.id === stationId) && list.length) {
+      const currentId = useMapStore.getState().aqiForecastStationId || DEFAULT_AQI_STATION_ID;
+      if (!list.some((s) => s.id === currentId) && list.length) {
         const preferred = list.find((s) => s.id === DEFAULT_AQI_STATION_ID) || list[0];
         setStationId(preferred.id);
       }
@@ -341,7 +342,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       setError(err?.message || 'Could not load stations.');
       setStations([]);
     }
-  }, [setStationId, stationId]);
+  }, [setStationId]);
 
   const mapHorizonRef = useRef(mapHorizon);
   mapHorizonRef.current = mapHorizon;
@@ -354,7 +355,11 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     requestStationRef.current = id;
     setLoading(true);
     setError(null);
-    // Keep previous station view visible until the new card arrives (avoids blank panel).
+    // Never keep another station's numbers under the newly selected title.
+    setView((prev) => {
+      const prevId = prev?.stationId || prev?.station || null;
+      return prevId && String(prevId) === String(id) ? prev : null;
+    });
     try {
       const data = await fetchStationForecastView(id, {
         signal: controller.signal,
@@ -362,6 +367,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
         onPartial: (partial) => {
           if (controller.signal.aborted) return;
           if (requestStationRef.current !== id) return;
+          const sid = partial?.stationId || partial?.station;
+          if (!sid || String(sid) !== String(id)) return;
           setView(partial);
           setLoading(false);
           const series = partial?.series || [];
@@ -379,7 +386,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       });
       if (controller.signal.aborted) return;
       if (requestStationRef.current !== id) return;
-      if (data?.station && String(data.station) !== String(id)) {
+      const returnedId = data?.stationId || data?.station;
+      if (!returnedId || String(returnedId) !== String(id)) {
         setError(`Station mismatch for ${id}.`);
         setView(null);
         return;
@@ -406,12 +414,17 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
             horizon === 'current' ? 'current' : horizon,
             5,
           );
-          setView({ ...data });
+          if (requestStationRef.current === id) setView({ ...data });
         }
         fetchAqiDataFreshness({ timeoutMs: 8000 })
           .then((fresh) => {
             if (requestStationRef.current !== id) return;
-            setView((prev) => (prev ? { ...prev, dataFreshness: fresh } : prev));
+            setView((prev) => {
+              if (!prev) return prev;
+              const prevId = prev.stationId || prev.station;
+              if (String(prevId) !== String(id)) return prev;
+              return { ...prev, dataFreshness: fresh };
+            });
           })
           .catch(() => {});
       } catch {
@@ -572,23 +585,34 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   }, [paintMapAqi, view?.currentAqi, stationId]);
 
   // Attach NCR hotspots once map-surface is ready (may arrive after station view).
-  // Depend on station identity + horizon — not the whole view object — to avoid
-  // re-entry loops when we patch relatedHotspots onto view.
-  const viewStationKey = view?.stationId || view?.station || stationId || null;
-  const hasRelatedHotspots = view?.relatedHotspots != null;
+  // Only patch when the loaded view already matches the selected station.
+  const viewStationKey = view?.stationId || view?.station || null;
+  const viewMatchesSelected =
+    Boolean(viewStationKey) && String(viewStationKey) === String(stationId);
+  const hasRelatedHotspots = viewMatchesSelected && view?.relatedHotspots != null;
   useEffect(() => {
-    if (!aqiMode || !viewStationKey || !ncrSurface || hasRelatedHotspots) return;
+    if (!aqiMode || !viewMatchesSelected || !ncrSurface || hasRelatedHotspots) return;
     try {
       const related = buildEnrichedHotspots(
         ncrSurface,
         mapHorizon === 'current' ? 'current' : mapHorizon,
         5,
       );
-      setView((prev) => (prev ? { ...prev, relatedHotspots: related } : prev));
+      setView((prev) => {
+        if (!prev) return prev;
+        const prevId = prev.stationId || prev.station;
+        if (String(prevId) !== String(stationId)) return prev;
+        return { ...prev, relatedHotspots: related };
+      });
     } catch {
-      setView((prev) => (prev ? { ...prev, relatedHotspots: [] } : prev));
+      setView((prev) => {
+        if (!prev) return prev;
+        const prevId = prev.stationId || prev.station;
+        if (String(prevId) !== String(stationId)) return prev;
+        return { ...prev, relatedHotspots: [] };
+      });
     }
-  }, [aqiMode, viewStationKey, ncrSurface, mapHorizon, hasRelatedHotspots]);
+  }, [aqiMode, viewMatchesSelected, ncrSurface, mapHorizon, hasRelatedHotspots, stationId]);
 
   useEffect(() => {
     if (!selectedStation) return;
@@ -600,30 +624,36 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom?.() || 10, 11), essential: true });
   }, [selectedStation?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const decision = view?.decision || null;
-  const series = view?.series || [];
-  const currentAqi = formatAqi(view?.currentAqi);
-  const category = view?.aqiCategory || categoryNameFromAqi(view?.currentAqi) || '—';
-  const aqiColor = categoryColorFromAqi(view?.currentAqi);
-  const delayed = Boolean(view?.dataDelayed);
-  const stationTitle = (selectedStation?.name || view?.stationName || stationId || '').toUpperCase();
-  const statusChip = view
-    ? view.statusLabel
+  // Never render another station's numbers under the selected station title.
+  const displayView = viewMatchesSelected ? view : null;
+  const stationSwitchPending = Boolean(stationId) && !viewMatchesSelected;
+
+  const decision = displayView?.decision || null;
+  const series = displayView?.series || [];
+  const currentAqi = formatAqi(displayView?.currentAqi);
+  const category = displayView?.aqiCategory || categoryNameFromAqi(displayView?.currentAqi) || '—';
+  const aqiColor = categoryColorFromAqi(displayView?.currentAqi);
+  const delayed = Boolean(displayView?.dataDelayed);
+  const stationTitle = (selectedStation?.name || displayView?.stationName || stationId || '').toUpperCase();
+  const statusChip = displayView
+    ? displayView.statusLabel
     : apiOk === false
       ? 'API offline'
-      : apiOk
-        ? 'Connected'
-        : 'Connecting…';
+      : loading || stationSwitchPending
+        ? 'Loading station…'
+        : apiOk
+          ? 'Connected'
+          : 'Connecting…';
 
   const peak = decision?.peak || null;
   const peakLo = peak?.lower;
   const peakHi = peak?.upper;
-  const pollutants = view?.pollutants || {};
-  const weather = view?.weather || {};
-  const localExplain = view?.localExplain;
-  const drivers = (view?.forecastDrivers?.rows || []).slice(0, 6);
-  const metrics = view?.modelMetrics;
-  const provenance = view?.provenance;
+  const pollutants = displayView?.pollutants || {};
+  const weather = displayView?.weather || {};
+  const localExplain = displayView?.localExplain;
+  const drivers = (displayView?.forecastDrivers?.rows || []).slice(0, 6);
+  const metrics = displayView?.modelMetrics;
+  const provenance = displayView?.provenance;
   const insight = decision?.insight;
 
   const stopWheelToMap = useCallback((e) => {
@@ -752,10 +782,12 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
             boxSizing: 'border-box',
           }}
         >
-          {loading && !view && (
-            <div style={{ fontSize: 12, color: '#93c5fd', marginBottom: 8 }}>Loading forecast…</div>
+          {(loading || stationSwitchPending) && !displayView && (
+            <div style={{ fontSize: 12, color: '#93c5fd', marginBottom: 8 }}>
+              Loading forecast for {stationId}…
+            </div>
           )}
-          {!loading && view?.seriesPending && (
+          {!loading && displayView?.seriesPending && (
             <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 8 }}>Loading 72h series…</div>
           )}
           {error && !loading && (
@@ -773,26 +805,31 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
             </div>
           )}
 
-          {view && !error && (
+          {displayView && !error && (
             <>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.4, color: '#cbd5e1', overflowWrap: 'anywhere' }}>
                 {stationTitle}
               </div>
+              {import.meta.env.DEV ? (
+                <div style={{ fontSize: 9, color: '#64748b', marginBottom: 4 }} data-testid="aqi-station-diag">
+                  selected={stationId} · view={displayView.stationId || displayView.station}
+                </div>
+              ) : null}
 
               {/* CURRENT CONDITIONS */}
               <div style={sectionTitle()}>CURRENT CONDITIONS</div>
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
                 <div>
                   <div data-testid="aqi-current-value" style={{ fontSize: 36, fontWeight: 800, lineHeight: 1, color: aqiColor }}>
-                    {view.currentAqi == null ? '—' : currentAqi}
+                    {displayView.currentAqi == null ? '—' : currentAqi}
                   </div>
                   <div data-testid="aqi-category" style={{ fontSize: 12, fontWeight: 700, color: aqiColor, textTransform: 'uppercase', marginTop: 4 }}>
-                    {view.currentAqi == null ? '—' : category}
+                    {displayView.currentAqi == null ? '—' : category}
                   </div>
                 </div>
                 <div style={{ fontSize: 10, color: '#94a3b8', paddingBottom: 4, minWidth: 0 }}>
                   <div>{delayed ? 'LATEST AVAILABLE' : 'CURRENT AQI'}</div>
-                  {formatTs(view.currentTimestamp) ? <div data-testid="aqi-current-ts">Obs {formatTs(view.currentTimestamp)}</div> : null}
+                  {formatTs(displayView.currentTimestamp) ? <div data-testid="aqi-current-ts">Obs {formatTs(displayView.currentTimestamp)}</div> : null}
                   {provenance?.currentBadge ? (
                     <div style={{ color: provenance.currentBadge.tone === 'ok' ? '#86efac' : '#fbbf24', marginTop: 2 }}>
                       {provenance.currentBadge.label}
@@ -906,7 +943,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               <div style={sectionTitle()}>FORECAST SERIES</div>
               <ForecastChart
                 series={series}
-                currentAqi={safeAqiNumber(view.currentAqi)}
+                currentAqi={safeAqiNumber(displayView.currentAqi)}
                 peakHour={peak?.hour}
                 selectedHour={mapHorizon === 'current' ? null : mapHorizon}
                 onSelectHour={(h) => {
@@ -914,9 +951,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                   if (allowed.has(Number(h))) setMapHorizon(Number(h));
                 }}
               />
-              {formatTs(view.forecastOriginTimestamp) && (
+              {formatTs(displayView.forecastOriginTimestamp) && (
                 <div style={{ fontSize: 10, color: '#64748b', marginTop: 2 }} data-testid="aqi-forecast-origin">
-                  Forecast origin: {formatTs(view.forecastOriginTimestamp)}
+                  Forecast origin: {formatTs(displayView.forecastOriginTimestamp)}
                 </div>
               )}
 
@@ -936,8 +973,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                   }}
                 >
                   <div style={{ fontSize: 9, color: '#64748b' }}>NOW</div>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: categoryColorFromAqi(view.currentAqi) }}>
-                    {formatAqi(view.currentAqi)}
+                  <div style={{ fontSize: 14, fontWeight: 700, color: categoryColorFromAqi(displayView.currentAqi) }}>
+                    {formatAqi(displayView.currentAqi)}
                   </div>
                 </button>
                 {AQI_FORECAST_DISPLAY_HORIZONS.filter((h) => [3, 6, 12, 24, 48, 72].includes(h)).map((h) => {
@@ -1061,9 +1098,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               ) : null}
 
               <AqiIntelligenceHub
-                view={view}
+                view={displayView}
                 surface={ncrSurface}
-                hotspot={(view.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
+                hotspot={(displayView.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
                 onSelectStation={(id) => {
                   setStationId(String(id));
                   useMapStore.getState().setAqiIntelligenceOpen?.(true);
@@ -1075,9 +1112,9 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
               />
 
               <AqiCopilotPanel
-                view={view}
+                view={displayView}
                 surface={ncrSurface}
-                hotspot={(view.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
+                hotspot={(displayView.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
               />
 
               {/* Model benchmark */}
@@ -1147,17 +1184,17 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 <div>
                   <strong style={{ color: '#cbd5e1' }}>Observed</strong>
                   {': '}
-                  {view.currentSource || 'unavailable'}
+                  {displayView.currentSource || 'unavailable'}
                 </div>
                 <div>
                   <strong style={{ color: '#cbd5e1' }}>Forecast</strong>
-                  {`: ${view.productionModel || 'LightGBM'}`}
-                  {view.forecastStatus ? ` · ${view.forecastStatus}` : ''}
+                  {`: ${displayView.productionModel || 'LightGBM'}`}
+                  {displayView.forecastStatus ? ` · ${displayView.forecastStatus}` : ''}
                 </div>
-                {formatTs(view.forecastGeneratedAt) ? (
+                {formatTs(displayView.forecastGeneratedAt) ? (
                   <div>
                     <strong style={{ color: '#cbd5e1' }}>Generated</strong>
-                    {`: ${formatTs(view.forecastGeneratedAt)}`}
+                    {`: ${formatTs(displayView.forecastGeneratedAt)}`}
                   </div>
                 ) : null}
                 <div style={{ color: '#fbbf24', marginTop: 4 }}>⚠ Forecast is model-generated</div>

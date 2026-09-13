@@ -130,7 +130,11 @@ export const createUiSlice = (set) => ({
   })),
   setEnvironmentHover: (data) => set({ environmentHover: data }),
   setEnvironmentSelection: (data) => set({ environmentSelection: data }),
-  setAqiForecastStationId: (id) => set({ aqiForecastStationId: id || 'DEL_AV' }),
+  // Never silently remap a falsy id to DEL_AV — that masks lost selection identity.
+  setAqiForecastStationId: (id) => {
+    if (id == null || id === '') return;
+    set({ aqiForecastStationId: String(id) });
+  },
   setAqiForecastStations: (stations) => set({ aqiForecastStations: Array.isArray(stations) ? stations : [] }),
   setAqiMapHorizon: (horizon) => {
     const allowed = new Set(['current', 3, 6, 12, 24, 48, 72, '3', '6', '12', '24', '48', '72']);

@@ -126,10 +126,14 @@ export async function fetchStationForecastSeries(stationId, opts = {}) {
   const url = `${baseUrl(opts)}/api/v1/forecast?station=${encodeURIComponent(stationId)}`;
   const data = await fetchJson(url, opts);
   const list = Array.isArray(data) ? data : data ? [data] : [];
-  const match =
-    list.find((row) => row && String(row.station) === String(stationId)) || list[0] || null;
+  const match = list.find((row) => row && String(row.station) === String(stationId)) || null;
   if (!match || !Array.isArray(match.forecasts)) {
-    throw new Error('Malformed 72-hour forecast response.');
+    throw new Error(
+      `No 72-hour forecast for station ${stationId}` +
+        (list.length
+          ? ` (API returned station(s): ${list.map((r) => r?.station).filter(Boolean).join(', ') || 'unknown'})`
+          : ''),
+    );
   }
   return match;
 }
@@ -563,6 +567,7 @@ export function buildStationForecastView(card, seriesPayload) {
 
   return {
     station: card.station,
+    stationId: card.station,
     stationName: card.station_name || null,
     location: card.location || seriesPayload?.location || null,
     // Explicit: observation only
@@ -598,6 +603,13 @@ export function buildStationForecastView(card, seriesPayload) {
       series: seriesOut,
       productionModel: card.production_model || 'lightgbm',
     }),
+    diagnostics: {
+      requestedStationId: card.station,
+      returnedStationId: card.station,
+      forecastStationId: seriesPayload?.station ?? card.station,
+      forecastStart: seriesOut[0]?.timestamp ?? null,
+      forecastEnd: seriesOut.length ? seriesOut[seriesOut.length - 1]?.timestamp : null,
+    },
   };
 }
 
@@ -1111,8 +1123,8 @@ export async function fetchStationForecastView(stationId, opts = {}) {
   // Sequential on purpose: station-card warms the live LightGBM cache; series reuses it.
   // Parallel card+series caused duplicate inference / OOM fallback to January CSV.
   const card = await fetchStationForecastCard(stationId, opts);
-  if (card?.station && String(card.station) !== String(stationId)) {
-    throw new Error(`Station mismatch: requested ${stationId}, got ${card.station}`);
+  if (!card?.station || String(card.station) !== String(stationId)) {
+    throw new Error(`Station mismatch: requested ${stationId}, got ${card?.station ?? 'null'}`);
   }
 
   // Paint current AQI + key horizons ASAP — full 72h series can take several more seconds.
@@ -1124,6 +1136,7 @@ export async function fetchStationForecastView(stationId, opts = {}) {
         horizon_hours: card.horizon_hours ?? 72,
         forecast_generated_at: card.forecast_generated_at ?? null,
       });
+      partial.stationId = stationId;
       partial.provenance = buildProvenance(card, {
         productionModel: partial.productionModel,
         seriesLength: partial.seriesLength,
@@ -1136,11 +1149,24 @@ export async function fetchStationForecastView(stationId, opts = {}) {
   }
 
   const seriesPayload = await fetchStationForecastSeries(stationId, opts);
-  if (seriesPayload?.station && String(seriesPayload.station) !== String(stationId)) {
-    throw new Error(`Forecast station mismatch: requested ${stationId}, got ${seriesPayload.station}`);
+  if (!seriesPayload?.station || String(seriesPayload.station) !== String(stationId)) {
+    throw new Error(
+      `Forecast station mismatch: requested ${stationId}, got ${seriesPayload?.station ?? 'null'}`,
+    );
   }
   const view = buildStationForecastView(card, seriesPayload);
+  view.stationId = stationId;
+  view.station = stationId;
   view.seriesPending = false;
+  view.diagnostics = {
+    ...(view.diagnostics || {}),
+    requestedStationId: stationId,
+    returnedStationId: card.station_id || card.station || null,
+    currentDataStationId: card.station_id || card.station || null,
+    forecastStationId: seriesPayload.station || null,
+    forecastStart: view.series?.[0]?.timestamp ?? null,
+    forecastEnd: view.series?.length ? view.series[view.series.length - 1]?.timestamp : null,
+  };
   view.provenance = buildProvenance(card, {
     productionModel: view.productionModel,
     seriesLength: view.seriesLength,

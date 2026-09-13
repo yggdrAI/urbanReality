@@ -1,0 +1,27 @@
+{
+  "selection_rule": "lowest mean validation MAE across horizons (this script only)",
+  "winner_ablation_set": "2_pollution_plus_era5",
+  "ranking": [
+    {
+      "ablation_set": "2_pollution_plus_era5",
+      "mean_valid_mae": 41.471199770575076
+    },
+    {
+      "ablation_set": "3_pollution_era5_spatial_temporal",
+      "mean_valid_mae": 41.471199770575076
+    },
+    {
+      "ablation_set": "1_pollution_only",
+      "mean_valid_mae": 42.4866162546341
+    }
+  ],
+  "horizons": [
+    1,
+    6,
+    24
+  ],
+  "max_rows": 150000,
+  "n_era5_columns": 30,
+  "csv": "F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\reports\\era5_ablation_comparison.csv",
+  "disclaimer": "Metrics are from this lightweight HistGradientBoosting run only. Do not claim production LightGBM improvement until a full retrain is executed."
+}

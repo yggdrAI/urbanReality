@@ -31,6 +31,8 @@ from src.weather_modes import (
 LOGGER = setup_logging("weather_horizon")
 
 # Contemporaneous weather columns shifted to the forecast target hour.
+# NOTE: Never include era5_* here. ERA5 is historical reanalysis as-of origin t only.
+# Future meteorology at t+h comes from Open-Meteo (see weather_modes / era5.modes).
 HORIZON_WEATHER_COLUMNS: tuple[str, ...] = tuple(
     dict.fromkeys(
         list(WEATHER_SCHEMA_COLUMNS)
@@ -74,7 +76,18 @@ def align_frame_weather_to_horizon(
         return df.copy()
 
     out = df.copy()
-    weather_cols = [c for c in HORIZON_WEATHER_COLUMNS if c in out.columns]
+    # Hard guard: never shift ERA5 reanalysis into the future (would leak t+h observations).
+    weather_cols = [
+        c
+        for c in HORIZON_WEATHER_COLUMNS
+        if c in out.columns and not str(c).startswith("era5_")
+    ]
+    leaked = [c for c in out.columns if str(c).startswith("era5_") and c in HORIZON_WEATHER_COLUMNS]
+    if leaked:
+        raise RuntimeError(
+            f"Refusing to horizon-align ERA5 columns {leaked}: "
+            "era5_* is historical reanalysis as-of origin only."
+        )
     if not weather_cols:
         LOGGER.warning("No weather columns to align for horizon=%s", horizon)
         return out

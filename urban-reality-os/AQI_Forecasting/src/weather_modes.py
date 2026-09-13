@@ -2,9 +2,11 @@
 
 Modes (explicit labels — do not conflate):
 
-- historical_observation: archive/reanalysis weather at time t (current training default)
+- historical_observation: archive/reanalysis weather at time t (yearly Open-Meteo interim; primary schema)
 - historical_forecast: as-of weather forecasts available at t (future upgrade path)
-- current_forecast: live Open-Meteo forecast used at inference
+- current_forecast: live Open-Meteo forecast used at inference for target hour t+h
+- era5_historical_reanalysis: multi-year ERA5 NetCDF joined as ``era5_*`` **as-of origin t only**
+  (see ``src.era5.modes``). Never use ERA5 to invent future hours.
 
 INTERIM note: production models may still have been trained on historical_observation
 weather. Inference still injects current_forecast into the same contemporaneous

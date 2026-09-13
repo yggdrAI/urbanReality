@@ -1,0 +1,175 @@
+{
+  "pollution_span_ist": {
+    "start": "2019-01-01 05:00:00+05:30",
+    "end": "2026-01-01 05:00:00+05:30",
+    "n_rows": 2272284,
+    "n_stations": 38
+  },
+  "era5_span_ist": {
+    "start": "2017-01-01 05:00:00+05:30",
+    "end": "2026-01-01 04:00:00+05:30",
+    "n_rows": 1167360,
+    "n_stations": 38
+  },
+  "overlap_rows": 834444,
+  "overlap_pct_of_pollution": 36.72,
+  "missing_era5_months_in_pollution_window_through_2025_12": [
+    "2019-01",
+    "2019-02",
+    "2019-03",
+    "2019-04",
+    "2019-05",
+    "2019-06",
+    "2019-07",
+    "2019-08",
+    "2019-09",
+    "2019-10",
+    "2019-11",
+    "2019-12",
+    "2020-01",
+    "2020-02",
+    "2020-03",
+    "2020-04",
+    "2020-05",
+    "2020-06",
+    "2020-07",
+    "2020-08",
+    "2020-09",
+    "2020-10",
+    "2020-11",
+    "2020-12",
+    "2021-01",
+    "2021-02",
+    "2021-03",
+    "2021-04",
+    "2021-05",
+    "2021-06",
+    "2021-07",
+    "2021-08",
+    "2021-09",
+    "2021-10",
+    "2021-11",
+    "2021-12",
+    "2022-01",
+    "2022-02",
+    "2022-03",
+    "2022-04",
+    "2022-05",
+    "2022-06",
+    "2022-07",
+    "2022-08",
+    "2022-09",
+    "2022-10",
+    "2022-11",
+    "2022-12",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06"
+  ],
+  "missing_era5_gap_ranges": [
+    {
+      "from": "2019-01",
+      "to": "2022-12"
+    },
+    {
+      "from": "2025-02",
+      "to": "2025-06"
+    }
+  ],
+  "partial_coverage_months": [
+    {
+      "year_month": "2025-01",
+      "pollution_rows": 28272,
+      "era5_rows": 190,
+      "overlap_rows": 190,
+      "coverage_pct": 0.67
+    },
+    {
+      "year_month": "2026-01",
+      "pollution_rows": 222,
+      "era5_rows": 190,
+      "overlap_rows": 185,
+      "coverage_pct": 83.33
+    }
+  ],
+  "year_table": [
+    {
+      "year": "2017",
+      "pollution_rows": 0,
+      "era5_rows": 332690,
+      "overlap_rows": 0,
+      "coverage_pct": 0.0
+    },
+    {
+      "year": "2018",
+      "pollution_rows": 0,
+      "era5_rows": 190,
+      "overlap_rows": 0,
+      "coverage_pct": 0.0
+    },
+    {
+      "year": "2019",
+      "pollution_rows": 280676,
+      "era5_rows": 0,
+      "overlap_rows": 0,
+      "coverage_pct": 0.0
+    },
+    {
+      "year": "2020",
+      "pollution_rows": 326105,
+      "era5_rows": 0,
+      "overlap_rows": 0,
+      "coverage_pct": 0.0
+    },
+    {
+      "year": "2021",
+      "pollution_rows": 332880,
+      "era5_rows": 0,
+      "overlap_rows": 0,
+      "coverage_pct": 0.0
+    },
+    {
+      "year": "2022",
+      "pollution_rows": 332880,
+      "era5_rows": 0,
+      "overlap_rows": 0,
+      "coverage_pct": 0.0
+    },
+    {
+      "year": "2023",
+      "pollution_rows": 332880,
+      "era5_rows": 332690,
+      "overlap_rows": 332690,
+      "coverage_pct": 99.94
+    },
+    {
+      "year": "2024",
+      "pollution_rows": 333792,
+      "era5_rows": 333792,
+      "overlap_rows": 333792,
+      "coverage_pct": 100.0
+    },
+    {
+      "year": "2025",
+      "pollution_rows": 332849,
+      "era5_rows": 167808,
+      "overlap_rows": 167777,
+      "coverage_pct": 50.41
+    },
+    {
+      "year": "2026",
+      "pollution_rows": 222,
+      "era5_rows": 190,
+      "overlap_rows": 185,
+      "coverage_pct": 83.33
+    }
+  ],
+  "why_partial_overlap": [
+    "Pollution hourly archive is continuous ~2019-01 \u2192 2026-01 (IST).",
+    "ERA5 raw archive on disk only includes 2017, 2023, 2024, and 2025-07..12 \u2014 not 2018\u20132022 or 2025-01..06.",
+    "2017 ERA5 exists but has no pollution rows (pollution starts 2019).",
+    "Overlap is therefore concentrated in 2023, 2024, and 2025-H2."
+  ]
+}

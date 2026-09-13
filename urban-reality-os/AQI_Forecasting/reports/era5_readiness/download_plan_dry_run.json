@@ -1,0 +1,279 @@
+{
+  "created_at_utc": "2026-09-12T19:26:14.088997+00:00",
+  "execute": false,
+  "n_planned": 54,
+  "planned": [
+    {
+      "year": 2019,
+      "month": "01",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_01.nc"
+    },
+    {
+      "year": 2019,
+      "month": "02",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_02.nc"
+    },
+    {
+      "year": 2019,
+      "month": "03",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_03.nc"
+    },
+    {
+      "year": 2019,
+      "month": "04",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_04.nc"
+    },
+    {
+      "year": 2019,
+      "month": "05",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_05.nc"
+    },
+    {
+      "year": 2019,
+      "month": "06",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_06.nc"
+    },
+    {
+      "year": 2019,
+      "month": "07",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_07.nc"
+    },
+    {
+      "year": 2019,
+      "month": "08",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_08.nc"
+    },
+    {
+      "year": 2019,
+      "month": "09",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_09.nc"
+    },
+    {
+      "year": 2019,
+      "month": "10",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_10.nc"
+    },
+    {
+      "year": 2019,
+      "month": "11",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_11.nc"
+    },
+    {
+      "year": 2019,
+      "month": "12",
+      "output": "data/raw/era5_Data/era5_ncr_2019/era5_ncr_2019_12.nc"
+    },
+    {
+      "year": 2020,
+      "month": "01",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_01.nc"
+    },
+    {
+      "year": 2020,
+      "month": "02",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_02.nc"
+    },
+    {
+      "year": 2020,
+      "month": "03",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_03.nc"
+    },
+    {
+      "year": 2020,
+      "month": "04",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_04.nc"
+    },
+    {
+      "year": 2020,
+      "month": "05",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_05.nc"
+    },
+    {
+      "year": 2020,
+      "month": "06",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_06.nc"
+    },
+    {
+      "year": 2020,
+      "month": "07",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_07.nc"
+    },
+    {
+      "year": 2020,
+      "month": "08",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_08.nc"
+    },
+    {
+      "year": 2020,
+      "month": "09",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_09.nc"
+    },
+    {
+      "year": 2020,
+      "month": "10",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_10.nc"
+    },
+    {
+      "year": 2020,
+      "month": "11",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_11.nc"
+    },
+    {
+      "year": 2020,
+      "month": "12",
+      "output": "data/raw/era5_Data/era5_ncr_2020/era5_ncr_2020_12.nc"
+    },
+    {
+      "year": 2021,
+      "month": "01",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_01.nc"
+    },
+    {
+      "year": 2021,
+      "month": "02",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_02.nc"
+    },
+    {
+      "year": 2021,
+      "month": "03",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_03.nc"
+    },
+    {
+      "year": 2021,
+      "month": "04",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_04.nc"
+    },
+    {
+      "year": 2021,
+      "month": "05",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_05.nc"
+    },
+    {
+      "year": 2021,
+      "month": "06",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_06.nc"
+    },
+    {
+      "year": 2021,
+      "month": "07",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_07.nc"
+    },
+    {
+      "year": 2021,
+      "month": "08",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_08.nc"
+    },
+    {
+      "year": 2021,
+      "month": "09",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_09.nc"
+    },
+    {
+      "year": 2021,
+      "month": "10",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_10.nc"
+    },
+    {
+      "year": 2021,
+      "month": "11",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_11.nc"
+    },
+    {
+      "year": 2021,
+      "month": "12",
+      "output": "data/raw/era5_Data/era5_ncr_2021/era5_ncr_2021_12.nc"
+    },
+    {
+      "year": 2022,
+      "month": "01",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_01.nc"
+    },
+    {
+      "year": 2022,
+      "month": "02",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_02.nc"
+    },
+    {
+      "year": 2022,
+      "month": "03",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_03.nc"
+    },
+    {
+      "year": 2022,
+      "month": "04",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_04.nc"
+    },
+    {
+      "year": 2022,
+      "month": "05",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_05.nc"
+    },
+    {
+      "year": 2022,
+      "month": "06",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_06.nc"
+    },
+    {
+      "year": 2022,
+      "month": "07",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_07.nc"
+    },
+    {
+      "year": 2022,
+      "month": "08",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_08.nc"
+    },
+    {
+      "year": 2022,
+      "month": "09",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_09.nc"
+    },
+    {
+      "year": 2022,
+      "month": "10",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_10.nc"
+    },
+    {
+      "year": 2022,
+      "month": "11",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_11.nc"
+    },
+    {
+      "year": 2022,
+      "month": "12",
+      "output": "data/raw/era5_Data/era5_ncr_2022/era5_ncr_2022_12.nc"
+    },
+    {
+      "year": 2025,
+      "month": "01",
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_01.nc"
+    },
+    {
+      "year": 2025,
+      "month": "02",
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_02.nc"
+    },
+    {
+      "year": 2025,
+      "month": "03",
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_03.nc"
+    },
+    {
+      "year": 2025,
+      "month": "04",
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_04.nc"
+    },
+    {
+      "year": 2025,
+      "month": "05",
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_05.nc"
+    },
+    {
+      "year": 2025,
+      "month": "06",
+      "output": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_06.nc"
+    }
+  ],
+  "config": "config/era5_acquisition.yaml",
+  "results": []
+}

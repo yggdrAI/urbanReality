@@ -1,0 +1,2045 @@
+{
+  "samples": [
+    {
+      "path": "data/raw/era5_Data/era5_ncr_2023/era5_ncr_2023_01.nc",
+      "size_bytes": 4247199,
+      "container": "cds_zip_wrapped_nc",
+      "members": [
+        {
+          "member": "data_stream-oper_stepType-instant.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2023-01-01 00:00:00+00:00",
+          "time_last_utc": "2023-01-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "t2m": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "K",
+              "long_name": "2 metre temperature",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "u10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre U wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "v10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre V wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "sp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "Pa",
+              "long_name": "Surface pressure",
+              "standard_name": "surface_air_pressure",
+              "fill_value": null
+            },
+            "tcc": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "(0 - 1)",
+              "long_name": "Total cloud cover",
+              "standard_name": "cloud_area_fraction",
+              "fill_value": null
+            },
+            "blh": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Boundary layer height",
+              "standard_name": "unknown",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "t2m": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "u10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "v10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        },
+        {
+          "member": "data_stream-oper_stepType-accum.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2023-01-01 00:00:00+00:00",
+          "time_last_utc": "2023-01-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "tp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Total precipitation",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "ssrd": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "J m**-2",
+              "long_name": "Surface short-wave (solar) radiation downwards",
+              "standard_name": "surface_downwelling_shortwave_flux_in_air",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "tp": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "ssrd": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "data/raw/era5_Data/era5_ncr_2023/era5_ncr_2023_06.nc",
+      "size_bytes": 4484969,
+      "container": "cds_zip_wrapped_nc",
+      "members": [
+        {
+          "member": "data_stream-oper_stepType-instant.nc",
+          "time_coord": "valid_time",
+          "n_times": 720,
+          "time_first_utc": "2023-06-01 00:00:00+00:00",
+          "time_last_utc": "2023-06-30 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "t2m": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "K",
+              "long_name": "2 metre temperature",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "u10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre U wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "v10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre V wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "sp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "Pa",
+              "long_name": "Surface pressure",
+              "standard_name": "surface_air_pressure",
+              "fill_value": null
+            },
+            "tcc": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "(0 - 1)",
+              "long_name": "Total cloud cover",
+              "standard_name": "cloud_area_fraction",
+              "fill_value": null
+            },
+            "blh": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Boundary layer height",
+              "standard_name": "unknown",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 720,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "t2m": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(720, 17, 25)",
+              "preferred_chunks": "{'valid_time': 720, 'latitude': 17, 'longitude': 25}"
+            },
+            "u10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(720, 17, 25)",
+              "preferred_chunks": "{'valid_time': 720, 'latitude': 17, 'longitude': 25}"
+            },
+            "v10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(720, 17, 25)",
+              "preferred_chunks": "{'valid_time': 720, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        },
+        {
+          "member": "data_stream-oper_stepType-accum.nc",
+          "time_coord": "valid_time",
+          "n_times": 720,
+          "time_first_utc": "2023-06-01 00:00:00+00:00",
+          "time_last_utc": "2023-06-30 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "tp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Total precipitation",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "ssrd": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                720,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "J m**-2",
+              "long_name": "Surface short-wave (solar) radiation downwards",
+              "standard_name": "surface_downwelling_shortwave_flux_in_air",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 720,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "tp": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(720, 17, 25)",
+              "preferred_chunks": "{'valid_time': 720, 'latitude': 17, 'longitude': 25}"
+            },
+            "ssrd": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(720, 17, 25)",
+              "preferred_chunks": "{'valid_time': 720, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "data/raw/era5_Data/era5_ncr_2024/era5_ncr_2024_01.nc",
+      "size_bytes": 4192059,
+      "container": "cds_zip_wrapped_nc",
+      "members": [
+        {
+          "member": "data_stream-oper_stepType-instant.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2024-01-01 00:00:00+00:00",
+          "time_last_utc": "2024-01-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "t2m": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "K",
+              "long_name": "2 metre temperature",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "u10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre U wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "v10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre V wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "sp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "Pa",
+              "long_name": "Surface pressure",
+              "standard_name": "surface_air_pressure",
+              "fill_value": null
+            },
+            "tcc": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "(0 - 1)",
+              "long_name": "Total cloud cover",
+              "standard_name": "cloud_area_fraction",
+              "fill_value": null
+            },
+            "blh": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Boundary layer height",
+              "standard_name": "unknown",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "t2m": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "u10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "v10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        },
+        {
+          "member": "data_stream-oper_stepType-accum.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2024-01-01 00:00:00+00:00",
+          "time_last_utc": "2024-01-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "tp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Total precipitation",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "ssrd": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "J m**-2",
+              "long_name": "Surface short-wave (solar) radiation downwards",
+              "standard_name": "surface_downwelling_shortwave_flux_in_air",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "tp": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "ssrd": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "data/raw/era5_Data/era5_ncr_2024/era5_ncr_2024_12.nc",
+      "size_bytes": 3968267,
+      "container": "cds_zip_wrapped_nc",
+      "members": [
+        {
+          "member": "data_stream-oper_stepType-instant.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2024-12-01 00:00:00+00:00",
+          "time_last_utc": "2024-12-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "t2m": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "K",
+              "long_name": "2 metre temperature",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "u10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre U wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "v10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre V wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "sp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "Pa",
+              "long_name": "Surface pressure",
+              "standard_name": "surface_air_pressure",
+              "fill_value": null
+            },
+            "tcc": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "(0 - 1)",
+              "long_name": "Total cloud cover",
+              "standard_name": "cloud_area_fraction",
+              "fill_value": null
+            },
+            "blh": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Boundary layer height",
+              "standard_name": "unknown",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "t2m": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "u10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "v10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        },
+        {
+          "member": "data_stream-oper_stepType-accum.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2024-12-01 00:00:00+00:00",
+          "time_last_utc": "2024-12-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "tp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Total precipitation",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "ssrd": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "J m**-2",
+              "long_name": "Surface short-wave (solar) radiation downwards",
+              "standard_name": "surface_downwelling_shortwave_flux_in_air",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "tp": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "ssrd": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_07.nc",
+      "size_bytes": 4745588,
+      "container": "cds_zip_wrapped_nc",
+      "members": [
+        {
+          "member": "data_stream-oper_stepType-instant.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2025-07-01 00:00:00+00:00",
+          "time_last_utc": "2025-07-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "t2m": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "K",
+              "long_name": "2 metre temperature",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "u10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre U wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "v10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre V wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "sp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "Pa",
+              "long_name": "Surface pressure",
+              "standard_name": "surface_air_pressure",
+              "fill_value": null
+            },
+            "tcc": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "(0 - 1)",
+              "long_name": "Total cloud cover",
+              "standard_name": "cloud_area_fraction",
+              "fill_value": null
+            },
+            "blh": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Boundary layer height",
+              "standard_name": "unknown",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "t2m": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "u10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "v10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        },
+        {
+          "member": "data_stream-oper_stepType-accum.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2025-07-01 00:00:00+00:00",
+          "time_last_utc": "2025-07-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "tp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Total precipitation",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "ssrd": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "J m**-2",
+              "long_name": "Surface short-wave (solar) radiation downwards",
+              "standard_name": "surface_downwelling_shortwave_flux_in_air",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "tp": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "ssrd": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "path": "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_12.nc",
+      "size_bytes": 3960074,
+      "container": "cds_zip_wrapped_nc",
+      "members": [
+        {
+          "member": "data_stream-oper_stepType-instant.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2025-12-01 00:00:00+00:00",
+          "time_last_utc": "2025-12-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "t2m": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "K",
+              "long_name": "2 metre temperature",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "u10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre U wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "v10": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m s**-1",
+              "long_name": "10 metre V wind component",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "sp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "Pa",
+              "long_name": "Surface pressure",
+              "standard_name": "surface_air_pressure",
+              "fill_value": null
+            },
+            "tcc": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "(0 - 1)",
+              "long_name": "Total cloud cover",
+              "standard_name": "cloud_area_fraction",
+              "fill_value": null
+            },
+            "blh": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Boundary layer height",
+              "standard_name": "unknown",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "t2m": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "u10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "v10": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        },
+        {
+          "member": "data_stream-oper_stepType-accum.nc",
+          "time_coord": "valid_time",
+          "n_times": 744,
+          "time_first_utc": "2025-12-01 00:00:00+00:00",
+          "time_last_utc": "2025-12-31 23:00:00+00:00",
+          "time_step_hours": 1.0,
+          "latitude": {
+            "min": 27.0,
+            "max": 31.0,
+            "n": 17,
+            "step_deg": 0.25,
+            "order": "descending",
+            "values_head": [
+              31.0,
+              30.75,
+              30.5
+            ],
+            "values_tail": [
+              27.5,
+              27.25,
+              27.0
+            ]
+          },
+          "longitude": {
+            "min": 74.0,
+            "max": 80.0,
+            "n": 25,
+            "step_deg": 0.25,
+            "order": "ascending",
+            "values_head": [
+              74.0,
+              74.25,
+              74.5
+            ],
+            "values_tail": [
+              79.5,
+              79.75,
+              80.0
+            ]
+          },
+          "bbox_n_w_s_e": [
+            31.0,
+            74.0,
+            27.0,
+            80.0
+          ],
+          "variables": {
+            "tp": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "m",
+              "long_name": "Total precipitation",
+              "standard_name": "unknown",
+              "fill_value": null
+            },
+            "ssrd": {
+              "dims": [
+                "valid_time",
+                "latitude",
+                "longitude"
+              ],
+              "shape": [
+                744,
+                17,
+                25
+              ],
+              "dtype": "float32",
+              "units": "J m**-2",
+              "long_name": "Surface short-wave (solar) radiation downwards",
+              "standard_name": "surface_downwelling_shortwave_flux_in_air",
+              "fill_value": null
+            }
+          },
+          "sizes": {
+            "valid_time": 744,
+            "latitude": 17,
+            "longitude": 25
+          },
+          "encoding_sample": {
+            "tp": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            },
+            "ssrd": {
+              "dtype": "float32",
+              "zlib": true,
+              "szip": false,
+              "zstd": false,
+              "bzip2": false,
+              "blosc": false,
+              "shuffle": true,
+              "complevel": 1,
+              "fletcher32": false,
+              "contiguous": false,
+              "chunksizes": "(744, 17, 25)",
+              "preferred_chunks": "{'valid_time': 744, 'latitude': 17, 'longitude': 25}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "canonical": {
+    "canonical_source_samples": [
+      "data/raw/era5_Data/era5_ncr_2023/era5_ncr_2023_01.nc",
+      "data/raw/era5_Data/era5_ncr_2023/era5_ncr_2023_06.nc",
+      "data/raw/era5_Data/era5_ncr_2024/era5_ncr_2024_01.nc",
+      "data/raw/era5_Data/era5_ncr_2024/era5_ncr_2024_12.nc",
+      "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_07.nc",
+      "data/raw/era5_Data/era5_ncr_2025/era5_ncr_2025_12.nc"
+    ],
+    "container": "cds_zip_wrapped_nc (instant + accum members)",
+    "expected_members": [
+      "data_stream-oper_stepType-instant.nc",
+      "data_stream-oper_stepType-accum.nc"
+    ],
+    "variables_union": [
+      "blh",
+      "sp",
+      "ssrd",
+      "t2m",
+      "tcc",
+      "tp",
+      "u10",
+      "v10"
+    ],
+    "instant_variables": [
+      "t2m",
+      "u10",
+      "v10",
+      "sp",
+      "tcc",
+      "blh"
+    ],
+    "accum_variables": [
+      "tp",
+      "ssrd"
+    ],
+    "cds_variable_names": [
+      "2m_temperature",
+      "10m_u_component_of_wind",
+      "10m_v_component_of_wind",
+      "surface_pressure",
+      "total_cloud_cover",
+      "boundary_layer_height",
+      "total_precipitation",
+      "surface_solar_radiation_downwards"
+    ],
+    "note_d2m": "2m_dewpoint_temperature (d2m) is NOT present in the canonical archive; do not require it for structural compatibility.",
+    "time": {
+      "coordinate": "valid_time",
+      "convention": "UTC hourly",
+      "resolution": "1 hour"
+    },
+    "grid": {
+      "latitude_range": [
+        27.0,
+        31.0
+      ],
+      "longitude_range": [
+        74.0,
+        80.0
+      ],
+      "spacing_deg": 0.25,
+      "n_lat": 17,
+      "n_lon": 25,
+      "latitude_order": "descending",
+      "longitude_order": "ascending",
+      "cds_area_n_w_s_e": [
+        31.0,
+        74.0,
+        27.0,
+        80.0
+      ]
+    },
+    "product": "reanalysis-era5-single-levels",
+    "product_type": "reanalysis",
+    "data_format": "netcdf",
+    "engine": "netCDF4 via xarray (after ZIP unwrap to cache)",
+    "filename_pattern": "data/raw/era5_Data/era5_ncr_{YYYY}/era5_ncr_{YYYY}_{MM}.nc"
+  }
+}

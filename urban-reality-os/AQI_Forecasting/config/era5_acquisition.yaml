@@ -1,0 +1,64 @@
+# Canonical ERA5 acquisition for Delhi-NCR missing months.
+# Credentials: CDS_URL + CDS_KEY in .env (or ~/.cdsapirc). Never commit keys.
+#
+# Matches existing data/raw/era5_Data monthly ZIP-wrapped NetCDF files
+# (see reports/era5_readiness/canonical_format.json).
+
+dataset: reanalysis-era5-single-levels
+product_type: reanalysis
+data_format: netcdf
+
+# CDS area = [North, West, South, East] matching on-disk grid 27–31N, 74–80E @ 0.25°
+area_n_w_s_e:
+  - 31.0
+  - 74.0
+  - 27.0
+  - 80.0
+
+grid:
+  - "0.25"
+  - "0.25"
+
+# Exact variable set present in existing archive (no d2m — not in canonical files)
+variables:
+  - 2m_temperature
+  - 10m_u_component_of_wind
+  - 10m_v_component_of_wind
+  - surface_pressure
+  - total_cloud_cover
+  - boundary_layer_height
+  - total_precipitation
+  - surface_solar_radiation_downwards
+
+expected_netcdf_variables:
+  instant:
+    - t2m
+    - u10
+    - v10
+    - sp
+    - tcc
+    - blh
+  accum:
+    - tp
+    - ssrd
+
+archive_root: data/raw/era5_Data
+# Existing folders use era5_ncr_YYYY (and ERA5_2017 historically). New months use era5_ncr_YYYY.
+folder_template: "era5_ncr_{year}"
+file_template: "era5_ncr_{year}_{month:02d}.nc"
+
+# Pollution training window target (IST pollution starts 2019-01; require ERA5 through 2025-12)
+target_year_month_start: "2019-01"
+target_year_month_end: "2025-12"
+
+# Hours 00–23 UTC
+hourly: true
+
+# Download behaviour
+skip_if_exists: true
+resume: true
+validate_after_download: true
+fail_on_validation_error: true
+
+# Do not auto-run bulk download from pipeline; scripts require --execute
+require_execute_flag: true

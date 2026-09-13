@@ -39,6 +39,7 @@ FEATURE_GROUPS: dict[str, list[str]] = {
         "heat_index",
         "rain",
         "wind_gusts",
+        "era5_",
     ],
     "stubble_burning": [
         "fire_",

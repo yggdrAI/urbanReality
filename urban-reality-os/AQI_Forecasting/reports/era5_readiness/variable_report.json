@@ -1,0 +1,104 @@
+{
+  "inventory_variables_union": [
+    "blh",
+    "sp",
+    "ssrd",
+    "t2m",
+    "tcc",
+    "tp",
+    "u10",
+    "v10"
+  ],
+  "preferred_mapping": {
+    "mapping": {
+      "t2m": {
+        "preferred_key": "t2m",
+        "output_feature": "temperature_c",
+        "netcdf_variable": "t2m",
+        "units": "K",
+        "long_name": "2 metre temperature",
+        "status": "AVAILABLE"
+      },
+      "d2m": {
+        "preferred_key": "d2m",
+        "output_feature": "dewpoint_temperature_c",
+        "netcdf_variable": null,
+        "status": "UNAVAILABLE"
+      },
+      "u10": {
+        "preferred_key": "u10",
+        "output_feature": "u10",
+        "netcdf_variable": "u10",
+        "units": "m s**-1",
+        "long_name": "10 metre U wind component",
+        "status": "AVAILABLE"
+      },
+      "v10": {
+        "preferred_key": "v10",
+        "output_feature": "v10",
+        "netcdf_variable": "v10",
+        "units": "m s**-1",
+        "long_name": "10 metre V wind component",
+        "status": "AVAILABLE"
+      },
+      "blh": {
+        "preferred_key": "blh",
+        "output_feature": "boundary_layer_height",
+        "netcdf_variable": "blh",
+        "units": "m",
+        "long_name": "Boundary layer height",
+        "status": "AVAILABLE"
+      },
+      "sp": {
+        "preferred_key": "sp",
+        "output_feature": "surface_pressure",
+        "netcdf_variable": "sp",
+        "units": "Pa",
+        "long_name": "Surface pressure",
+        "status": "AVAILABLE"
+      },
+      "tp": {
+        "preferred_key": "tp",
+        "output_feature": "precipitation_mm",
+        "netcdf_variable": "tp",
+        "units": "m",
+        "long_name": "Total precipitation",
+        "status": "AVAILABLE"
+      },
+      "ssrd": {
+        "preferred_key": "ssrd",
+        "output_feature": "solar_radiation",
+        "netcdf_variable": "ssrd",
+        "units": "J m**-2",
+        "long_name": "Surface short-wave (solar) radiation downwards",
+        "status": "AVAILABLE"
+      },
+      "tcc": {
+        "preferred_key": "tcc",
+        "output_feature": "cloud_cover",
+        "netcdf_variable": "tcc",
+        "units": "(0 - 1)",
+        "long_name": "Total cloud cover",
+        "status": "AVAILABLE"
+      }
+    },
+    "missing_preferred": [
+      "d2m"
+    ]
+  },
+  "n_files": 42,
+  "coverage_utc": {
+    "start": "2017-01-01 00:00:00+00:00",
+    "end": "2025-12-31 23:00:00+00:00"
+  },
+  "spatial_summary": {
+    "lat_min": 27.0,
+    "lat_max": 31.0,
+    "lon_min": 74.0,
+    "lon_max": 80.0,
+    "n_lat": 17,
+    "n_lon": 25,
+    "dlat_deg": 0.25,
+    "dlon_deg": 0.25
+  }
+}

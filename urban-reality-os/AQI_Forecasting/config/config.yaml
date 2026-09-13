@@ -14,6 +14,8 @@ paths:
   # raw_pollution_override: data/processed/pollution/cpcb_pollutant_ncr_hourly.parquet
   raw_pollution_dir: data/raw/pollution
   raw_weather_dir: data/raw/weather
+  raw_era5_dir: data/raw/era5_Data
+  processed_era5_dir: data/processed/era5
   interim_dir: data/interim
   processed_dir: data/processed
   unified_dir: data/processed/unified

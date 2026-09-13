@@ -138,12 +138,26 @@ def assemble_multifactor_features(df: pd.DataFrame, include_fires: bool = True) 
     out = add_industry_proxy_features(out)
     out = add_construction_proxy_features(out)
     out = add_dust_features(out)
-    # Optional ERA5 Nov-2024 PBL (does not replace primary weather; out-of-window = NaN)
+    # Multi-year ERA5 archive (data/raw/era5_Data → processed station parquet)
+    try:
+        from src.era5.join import add_era5_archive_features
+
+        out = add_era5_archive_features(out)
+    except Exception as exc:  # noqa: BLE001
+        LOGGER.warning("ERA5 archive features skipped: %s", exc)
+        out["era5_archive_status"] = "UNAVAILABLE"
+        out["era5_archive_coverage_flag"] = 0.0
+
+    # Optional ERA5 Nov-2024 PBL sample (skip if archive already covers PBL)
     try:
         from src.factors.era5_optional import add_era5_optional_features, write_era5_coverage_note
 
-        out = add_era5_optional_features(out)
-        write_era5_coverage_note()
+        if "era5_boundary_layer_height" in out.columns and out["era5_boundary_layer_height"].notna().any():
+            LOGGER.info("ERA5 archive PBL present — Nov-2024 optional PBL join skipped")
+            out["era5_data_status"] = "ARCHIVE"
+        else:
+            out = add_era5_optional_features(out)
+            write_era5_coverage_note()
     except Exception as exc:  # noqa: BLE001
         LOGGER.warning("ERA5 optional features skipped: %s", exc)
         out["era5_pbl_height"] = pd.NA

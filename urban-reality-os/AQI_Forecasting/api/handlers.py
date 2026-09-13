@@ -501,7 +501,9 @@ def _live_forecast_for_station(station: str) -> ForecastResponse | None:
         return None
     if not cur_list:
         return None
-    cur = cur_list[0]
+    cur = next((i for i in cur_list if str(i.station) == str(station)), None)
+    if cur is None:
+        return None
     if str(cur.current_status or "").lower() != "fresh":
         return None
     if cur.aqi is None or not cur.timestamp:
@@ -512,7 +514,7 @@ def _live_forecast_for_station(station: str) -> ForecastResponse | None:
     try:
         from src.live_forecast import generate_live_forecast_for_station, ingest_fresh_current_items
 
-        ingest_fresh_current_items(cur_list)
+        ingest_fresh_current_items([cur])
         frame, diagnostics = generate_live_forecast_for_station(
             station,
             live_aqi=float(cur.aqi),
@@ -532,6 +534,10 @@ def _live_forecast_for_station(station: str) -> ForecastResponse | None:
     if frame is None or frame.empty:
         return None
 
+    # Guarantee identity: live frames must be labeled with the requested station.
+    work = frame.copy()
+    work["station"] = str(station)
+
     freshness = _freshness(
         source="lightgbm_live_inference",
         retrieved_at=now_ist().isoformat(),
@@ -543,7 +549,7 @@ def _live_forecast_for_station(station: str) -> ForecastResponse | None:
         ),
     )
     return _frame_to_forecast_response(
-        frame,
+        work,
         freshness=freshness,
         forecast_status="lightgbm",
         diagnostics=diagnostics,
@@ -833,18 +839,50 @@ def ncr_map_surface(
 def station_card(station: str) -> dict[str, Any]:
     """Compact payload for Urban Reality UI: current + 1/6/12/24h (+ optional bounds)."""
     key_hours = (1, 6, 12, 24)
+    requested = str(station)
     try:
-        cur_list = current(station=station)
-        cur = cur_list[0] if cur_list else None
-    except HTTPException:
+        cur_list = current(station=requested)
+        # Prefer an exact station match — never silently take another station's tip.
+        cur = next((i for i in (cur_list or []) if str(i.station) == requested), None)
+        if cur_list and cur is None:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    f"Current station mismatch: requested {requested}, "
+                    f"got {[getattr(i, 'station', None) for i in cur_list]}"
+                ),
+            )
+    except HTTPException as exc:
+        if exc.status_code == 500:
+            raise
         cur = None
     try:
-        fc_list = forecast_all(station=station)
-        fc = fc_list[0] if fc_list else None
-    except HTTPException:
+        fc_list = forecast_all(station=requested)
+        fc = next((i for i in (fc_list or []) if str(getattr(i, "station", None)) == requested), None)
+        if fc_list and fc is None:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    f"Forecast station mismatch: requested {requested}, "
+                    f"got {[getattr(i, 'station', None) for i in fc_list]}"
+                ),
+            )
+    except HTTPException as exc:
+        if exc.status_code == 500:
+            raise
         fc = None
     if cur is None and fc is None:
-        raise HTTPException(status_code=404, detail=f"No current/forecast data for {station}")
+        raise HTTPException(status_code=404, detail=f"No current/forecast data for {requested}")
+    if cur is not None and str(cur.station) != requested:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Current station mismatch: requested {requested}, got {cur.station}",
+        )
+    if fc is not None and getattr(fc, "station", None) is not None and str(fc.station) != requested:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Forecast station mismatch: requested {requested}, got {fc.station}",
+        )
 
     forecasts: dict[str, Any] = {}
     forecast_origin_timestamp = None
@@ -921,8 +959,10 @@ def station_card(station: str) -> dict[str, Any]:
             if weather.get(k) is None and v is not None:
                 weather[k] = v
 
+    # Identity fields are the validated requested station — never echo a foreign payload id.
     return {
-        "station": station,
+        "station": requested,
+        "station_id": requested,
         "station_name": (cur.station_name if cur else None),
         "location": (cur.location if cur else None) or (fc.location if fc else None),
         "current_aqi": cur.aqi if cur else None,

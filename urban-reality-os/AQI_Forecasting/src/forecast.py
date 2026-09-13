@@ -49,10 +49,23 @@ def _load_model(family: str, horizon: int):
 
 
 def _predict_frame(bundle: dict[str, Any], frame: pd.DataFrame) -> np.ndarray:
+    from src.era5.join import assert_era5_compatible
+    from src.era5.modes import assert_era5_origin_ready_for_inference
+
+    feats = list(bundle.get("features") or [])
+    assert_era5_compatible(feats, frame)
+    # If the model was trained with era5_* features, origin must have real reanalysis —
+    # never silently zero/mean/ffill missing ERA5 for operational forecasts.
+    assert_era5_origin_ready_for_inference(frame, feats)
     feat = [c for c in bundle["features"] if c in frame.columns]
     X = frame[feat]
     if bundle.get("fillna"):
-        X = X.fillna(pd.Series(bundle.get("medians", {})))
+        # Median fill applies only to non-ERA5 columns when ERA5 is required.
+        med = dict(bundle.get("medians", {}) or {})
+        for k in list(med.keys()):
+            if str(k).startswith("era5_"):
+                med.pop(k, None)
+        X = X.fillna(pd.Series(med))
     return np.asarray(bundle["model"].predict(X), dtype=float)
 
 
@@ -140,8 +153,15 @@ def forecast_station(
         pred = None
 
         # Origin schema + forecast weather + calendar at target hour.
+        # Primary meteorology at t+h: Open-Meteo current_forecast (NOT ERA5).
+        # era5_* columns stay as origin-time historical reanalysis (if present).
         X = origin.copy()
         X, wx_meta = apply_forecast_weather_to_features(X, weather_fc, target_ts)
+        wx_meta["era5_role"] = "origin_as_of_t_historical_reanalysis_only"
+        wx_meta["future_met_mode"] = wx_meta.get("weather_input_mode")
+        wx_meta["future_met_integration_point"] = (
+            "src.weather_modes.apply_forecast_weather_to_features"
+        )
 
         if h in direct:
             try:
@@ -183,6 +203,8 @@ def forecast_station(
                 "weather_input_mode": wx_meta.get("weather_input_mode", WEATHER_MODE_UNAVAILABLE),
                 "weather_forecast_applied": bool(wx_meta.get("weather_forecast_applied")),
                 "weather_forecast_timestamp": wx_meta.get("weather_forecast_timestamp"),
+                "era5_role": wx_meta.get("era5_role"),
+                "future_met_integration_point": wx_meta.get("future_met_integration_point"),
             }
         )
     return pd.DataFrame(rows)

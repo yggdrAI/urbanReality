@@ -105,6 +105,38 @@ test('executeAqiTool rejects invalid station ids', async () => {
   assert.equal(r.error, 'invalid_station');
 });
 
+test('executeAqiTool unwraps forecast list by station id (no empty series)', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response(
+      JSON.stringify([
+        {
+          station: 'DEL_BAW',
+          forecast_generated_at: 't0',
+          forecasts: [
+            { forecast_hour: 12, predicted_aqi: 222, lower_bound: 200, upper_bound: 250, timestamp: 't12' },
+          ],
+        },
+      ]),
+      { status: 200, headers: { 'Content-Type': 'application/json' } },
+    );
+  try {
+    const fc = await executeAqiTool('get_forecast', { station: 'DEL_BAW', horizon: 12 });
+    assert.equal(fc.station_id, 'DEL_BAW');
+    assert.equal(fc.points.length, 1);
+    assert.equal(fc.points[0].predicted_aqi, 222);
+
+    const miss = await executeAqiTool('get_forecast', { station: 'DEL_LOD', horizon: 12 });
+    assert.equal(miss.error, 'station_forecast_missing');
+
+    const interval = await executeAqiTool('get_prediction_interval', { station: 'DEL_BAW', horizon: 12 });
+    assert.equal(interval.predicted_aqi, 222);
+    assert.equal(interval.lower_bound, 200);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('buildAqiDecisionContext marks exposure as estimated', () => {
   const ctx = buildAqiDecisionContext({
     view: { stationId: 'DEL_AV', stationName: 'Anand Vihar', currentAqi: 280, aqiCategory: 'Poor' },

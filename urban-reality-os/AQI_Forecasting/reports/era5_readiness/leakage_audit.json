@@ -1,0 +1,27 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "causal_era5_lags",
+      "pass": true
+    },
+    {
+      "name": "no_era5_in_horizon_weather_shift",
+      "pass": true
+    },
+    {
+      "name": "chronological_split",
+      "pass": true
+    },
+    {
+      "name": "future_met_not_era5",
+      "pass": true,
+      "detail": "src.weather_modes.apply_forecast_weather_to_features (primary WEATHER_SCHEMA_COLUMNS at target hour t+h). ERA5 archive features (era5_*) are NOT updated for future hours. If a model requires contemporaneous meteorology at t+h under era5_* names, add an explicit forecast\u2192era5_* mapper here \u2014 do not invent reanalysis."
+    }
+  ],
+  "policy": {
+    "era5_role": "historical_reanalysis_as_of_origin_t",
+    "future_meteorology": "open_meteo_current_forecast_at_t_plus_h",
+    "do_not_replace_future_weather_with_era5": true
+  }
+}
