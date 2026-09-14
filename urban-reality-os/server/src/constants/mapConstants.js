@@ -34,6 +34,23 @@ export const IMPACT_MODEL = {
 export const MAPTILER_KEY =
   (import.meta.env.VITE_MAPTILER_API_KEY || import.meta.env.VITE_MAPTILER_KEY || '').trim();
 export const HAS_MAPTILER_KEY = MAPTILER_KEY.length > 0;
+
+/** Google Maps Platform key for Photorealistic 3D Tiles (NOT OAuth client id). */
+export const GOOGLE_MAPS_3D_KEY = (
+  import.meta.env.VITE_GOOGLE_MAPS_API_KEY
+  || import.meta.env.VITE_GOOGLE_MAPS_3D_KEY
+  || ''
+).trim();
+export const HAS_GOOGLE_MAPS_3D_KEY = GOOGLE_MAPS_3D_KEY.length > 0;
+
+/** Delhi NCR default Cesium camera (oblique aerial — reference-like). */
+export const DELHI_CESIUM_CAMERA = {
+  longitude: 77.209,
+  latitude: 28.58,
+  height: 2200,
+  headingDeg: 25,
+  pitchDeg: -32,
+};
 export const SATELLITE_RASTER_TILE_URL = HAS_MAPTILER_KEY
   ? `https://api.maptiler.com/tiles/satellite/{z}/{x}/{y}.jpg?key=${MAPTILER_KEY}`
   : '';

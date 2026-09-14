@@ -1149,7 +1149,9 @@ def experimental_horizon_forecast(
         model_version=f"{meta.get('family')}:{meta.get('version')}",
         dominant_factors=[
             {"feature": k, "importance": v}
-            for k, v in list((meta.get("feature_importance") or {}).get("top_30") or {}).items())[:8]
+            for k, v in list(
+                ((meta.get("feature_importance") or {}).get("top_30") or {}).items()
+            )[:8]
         ],
     )
     payload["station"] = station

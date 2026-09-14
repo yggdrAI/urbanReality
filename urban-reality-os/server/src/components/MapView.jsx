@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../styles/aqiDashboard.css';
+import '../styles/digitalTwin.css';
 
 /** Prevent AQI panel render crashes from blanking the entire map OS. */
 class AqiPanelErrorBoundary extends Component {
@@ -141,6 +142,9 @@ import TerrainController from './terrain/TerrainController';
 import ElevationControl from './ElevationControl';
 import BottomBar from '../ui/layout/BottomBar';
 import LayerSwitcher from '../ui/controls/LayerSwitcher';
+import DigitalTwinPanel from '../ui/controls/DigitalTwinPanel';
+import TwinBuildingInspector from './TwinBuildingInspector';
+const CesiumScene = lazy(() => import('./map/cesium/CesiumScene'));
 import { panelSlideLeft } from '../ui/animations/transitions';
 import Sidebar from '../ui/layout/Sidebar';
 import { LoginModal } from '../ui/components/LoginModal';
@@ -208,6 +212,8 @@ export default function MapView() {
     }))
   );
   const aqiMode = useMapStore((s) => s.aqiMode);
+  const cesiumActive = useMapStore((s) => s.cesiumActive);
+  const twinStatusMessage = useMapStore((s) => s.digitalTwinStatus?.message);
   const layers = useLayers();
   const { floodMode } = useFloodState();
   const { facilityViewMode } = useFacilityState();
@@ -492,7 +498,8 @@ export default function MapView() {
       <div ref={mapContainerRef} style={{
         width: '100%', height: '100%', position: 'fixed', top: 0, left: 0,
         zIndex: 0,
-        pointerEvents: 'auto',
+        pointerEvents: cesiumActive ? 'none' : 'auto',
+        visibility: cesiumActive ? 'hidden' : 'visible',
         // Robust visual fallback: ensure non-map blank area is never white.
         background: mapStyle === 'terrain'
           ? 'radial-gradient(circle at 78% 24%, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 30%), linear-gradient(180deg, #3d6f9e 0%, #6ea2c8 36%, #96bfd8 64%, #bfd9e8 100%)'
@@ -502,6 +509,14 @@ export default function MapView() {
         contain: 'strict',            /* 🔥 Prevents layout/paint from propagating */
         willChange: 'transform',      /* 🔥 Forces GPU compositing layer */
       }} />
+
+      <Suspense fallback={null}>
+        <CesiumScene active={Boolean(cesiumActive)} />
+      </Suspense>
+
+      {twinStatusMessage && cesiumActive ? (
+        <div className="dt-status-banner" role="status">{twinStatusMessage}</div>
+      ) : null}
 
       {error && /webgl|hardware acceleration|GPU|sandboxed/i.test(String(error)) && (
         <div
@@ -1145,6 +1160,8 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
       </AnimatePresence>
 
       <LayerSwitcher mapStyle={mapStyle} layers={layers} setLayers={setLayers} setMapStyle={setMapStyle} />
+      <DigitalTwinPanel />
+      <TwinBuildingInspector />
       <CityOperatingSystem
         appMode={appMode}
         layers={layers}

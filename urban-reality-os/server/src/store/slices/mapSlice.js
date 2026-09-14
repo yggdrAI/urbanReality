@@ -43,6 +43,36 @@ export const createMapSlice = (set) => ({
   visualPreset: 'reality',
   /** @type {'cinematic'|'standard'|'performance'} */
   displayQuality: 'standard',
+  /** @type {'standard'|'realistic'|'immersive'} */
+  cityFidelity: 'standard',
+  /** @type {'2d'|'3d'} */
+  mapDimension: '3d',
+  /** @type {'day'|'sunrise'|'sunset'|'night'} */
+  dayPeriod: 'day',
+  /** When true, Cesium photorealistic scene is the active 3D view */
+  cesiumActive: false,
+  digitalTwinLayers: {
+    buildings: true,
+    terrain: true,
+    roads: true,
+    trees: true,
+    aqi: true,
+    forecast: true,
+    hotspots: true,
+    weather: true,
+    wind: false,
+    exposure: false,
+    population: false,
+  },
+  digitalTwinStatus: {
+    buildingSource: 'osm_fill_extrusion',
+    buildingKind: 'vector',
+    terrain: false,
+    tilesActive: false,
+    engine: 'maplibre',
+    message: null,
+  },
+  twinSelection: null,
   // Shared “green intervention” state (used by Heat + Flood + Green modules)
   // Stored as stable string keys: "lngKey,latKey" (rounded to 1e-3 deg)
   greenZones: [],
@@ -66,6 +96,24 @@ export const createMapSlice = (set) => ({
   setPerfMode: (mode) => set({ perfMode: mode }),
   setVisualPreset: (preset) => set({ visualPreset: preset }),
   setDisplayQuality: (quality) => set({ displayQuality: quality }),
+  setCityFidelity: (fidelity) => set({ cityFidelity: fidelity }),
+  setMapDimension: (dim) => set({ mapDimension: dim }),
+  setDayPeriod: (period) => set({ dayPeriod: period }),
+  setCesiumActive: (active) => set({ cesiumActive: !!active }),
+  setDigitalTwinLayers: (updater) => set((state) => ({
+    digitalTwinLayers: applyUpdater(updater, state.digitalTwinLayers),
+  })),
+  toggleDigitalTwinLayer: (key) => set((state) => ({
+    digitalTwinLayers: {
+      ...state.digitalTwinLayers,
+      [key]: !state.digitalTwinLayers?.[key],
+    },
+  })),
+  setDigitalTwinStatus: (status) => set((state) => ({
+    digitalTwinStatus: { ...(state.digitalTwinStatus || {}), ...(status || {}) },
+  })),
+  setTwinSelection: (selection) => set({ twinSelection: selection }),
+  clearTwinSelection: () => set({ twinSelection: null }),
 
   addGreenZone: (lng, lat) => set((state) => {
     const key = `${Math.round(lng * 1000)},${Math.round(lat * 1000)}`;

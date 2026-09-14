@@ -88,6 +88,7 @@ class MapEngine {
       nightFactor: 0,
     };
     this._fpsTracker = { frameCount: 0, lastTime: performance.now(), fps: 0 };
+    this._preferTerrain = false;
 
     // Space and sky renderers
     this._spaceRenderer = new SpaceRenderer();
@@ -1138,6 +1139,14 @@ class MapEngine {
     } catch (err) {
       log.warn('applyQuality error:', err);
     }
+  }
+
+  setPreferTerrain(enabled) {
+    this._preferTerrain = !!enabled;
+  }
+
+  getFps() {
+    return this._fpsTracker?.fps || 0;
   }
 
   /**

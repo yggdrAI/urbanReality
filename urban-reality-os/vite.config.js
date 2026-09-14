@@ -1,8 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import cesium from "vite-plugin-cesium";
 
 export default defineConfig({
-  plugins: [react({ fastRefresh: true })],
+  plugins: [react({ fastRefresh: true }), cesium()],
   server: {
     host: true, // 0.0.0.0 — reachable on LAN Wi‑Fi
     port: 5173,
@@ -102,6 +103,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'maplibre': ['maplibre-gl'],
+          'cesium': ['cesium'],
           'vendor': ['react', 'react-dom'],
           'ui': ['framer-motion'],
           'charts': ['recharts']

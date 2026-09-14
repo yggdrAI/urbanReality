@@ -443,12 +443,23 @@ export default class RealisticBuildingRenderer {
     this._onContextRestored = null;
     this._featureCache = [];
     this._districtAccent = [0.18, 0.52, 0.82];
+    this._active = true;
 
     // Uniform locations cache
     this._u = {};
   }
 
   // ─── Public API ────────────────────────────────────────────────────────────
+
+  enable() {
+    this._active = true;
+    try { this._map?.triggerRepaint?.(); } catch (_) { /* ignore */ }
+  }
+
+  disable() {
+    this._active = false;
+    try { this._map?.triggerRepaint?.(); } catch (_) { /* ignore */ }
+  }
 
   get customLayer() {
     return {
@@ -532,7 +543,7 @@ export default class RealisticBuildingRenderer {
   }
 
   _onRender(gl, matrix) {
-    if (!this._program || !this._vbo || this._contextLost) return;
+    if (!this._active || !this._program || !this._vbo || this._contextLost) return;
 
     const map = this._map;
     if (!map) return;
