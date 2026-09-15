@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback } from 'react';
 import useMapStore from '../../store/useMapStore';
 import {
   applyCityFidelity,
@@ -37,11 +37,11 @@ const LAYER_KEYS = [
 ];
 
 /**
- * Compact digital-twin map control — bottom-left above Layers FAB in AQI mode,
- * or floating when explore mode.
+ * Digital twin controls — opened from Menu → CITY → Digital Twin (no floating FAB).
  */
 const DigitalTwinPanel = memo(function DigitalTwinPanel() {
-  const [open, setOpen] = useState(false);
+  const open = useMapStore((s) => s.digitalTwinPanelOpen);
+  const setOpen = useMapStore((s) => s.setDigitalTwinPanelOpen);
   const cityFidelity = useMapStore((s) => s.cityFidelity) || 'standard';
   const mapDimension = useMapStore((s) => s.mapDimension) || '3d';
   const dayPeriod = useMapStore((s) => s.dayPeriod) || 'day';
@@ -98,8 +98,6 @@ const DigitalTwinPanel = memo(function DigitalTwinPanel() {
         } catch (_) { /* ignore */ }
       });
     }
-    // roads/trees: photoreal tiles include them when Google mesh is active;
-    // toggles are recorded for UI state and future vector overlays.
   }, [
     toggleTwinLayer, twinLayers, aqiMode, setAqiMode, setAqiMapShowHeatmap,
     setAqiMapShowStations, setLayers, cityFidelity,
@@ -145,16 +143,6 @@ const DigitalTwinPanel = memo(function DigitalTwinPanel() {
 
   return (
     <div className={`dt-panel${open ? ' is-open' : ''}${aqiMode ? ' is-aqi' : ''}`}>
-      <button
-        type="button"
-        className="dt-panel__fab"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        title="Digital twin map controls"
-      >
-        Twin
-      </button>
-
       {twinStatus?.message ? (
         <div className="dt-status-banner" role="status">
           {twinStatus.message}
@@ -163,6 +151,18 @@ const DigitalTwinPanel = memo(function DigitalTwinPanel() {
 
       {open && (
         <div className="dt-panel__card aqi-glass" role="dialog" aria-label="Digital twin controls">
+          <div className="dt-panel__header">
+            <span className="dt-panel__title">Digital Twin</span>
+            <button
+              type="button"
+              className="dt-panel__close"
+              aria-label="Close digital twin controls"
+              onClick={() => setOpen?.(false)}
+            >
+              ×
+            </button>
+          </div>
+
           <div className="dt-panel__row">
             <span className="dt-panel__label">View</span>
             <div className="dt-panel__seg">

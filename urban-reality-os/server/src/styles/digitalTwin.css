@@ -88,24 +88,36 @@ html.aqi-mode-active .dt-panel.is-aqi {
   pointer-events: auto;
 }
 
-.dt-panel__fab {
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(6, 10, 22, 0.88);
-  color: #e2e8f0;
-  border-radius: 12px;
-  padding: 10px 14px;
+.dt-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dt-panel__title {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(12px);
+  color: #e2e8f0;
 }
 
-.dt-panel.is-open .dt-panel__fab {
-  border-color: rgba(56, 189, 248, 0.5);
-  color: #e0f2fe;
+.dt-panel__close {
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dt-panel__close:hover {
+  border-color: rgba(148, 163, 184, 0.5);
+  color: #f8fafc;
 }
 
 .dt-panel__card {

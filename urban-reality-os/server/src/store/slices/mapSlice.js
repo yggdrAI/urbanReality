@@ -73,6 +73,8 @@ export const createMapSlice = (set) => ({
     message: null,
   },
   twinSelection: null,
+  /** Twin controls panel open (opened from Menu → Digital Twin) */
+  digitalTwinPanelOpen: false,
   // Shared “green intervention” state (used by Heat + Flood + Green modules)
   // Stored as stable string keys: "lngKey,latKey" (rounded to 1e-3 deg)
   greenZones: [],
@@ -114,6 +116,7 @@ export const createMapSlice = (set) => ({
   })),
   setTwinSelection: (selection) => set({ twinSelection: selection }),
   clearTwinSelection: () => set({ twinSelection: null }),
+  setDigitalTwinPanelOpen: (open) => set({ digitalTwinPanelOpen: !!open }),
 
   addGreenZone: (lng, lat) => set((state) => {
     const key = `${Math.round(lng * 1000)},${Math.round(lat * 1000)}`;

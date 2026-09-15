@@ -339,6 +339,7 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
                 open={cityOpen}
                 onToggle={() => setCityOpen((v) => !v)}
               >
+                <NavItem label="Digital Twin" onClick={() => handleAction('digital-twin')} />
                 <NavItem label="City Issues & AI" onClick={() => handleAction('city-issues')} />
                 <NavItem label="Layer Explorer" onClick={() => handleAction('layer-explorer')} />
                 <NavItem label="Run City Simulation" onClick={() => handleAction('simulation')} />

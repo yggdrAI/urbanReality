@@ -994,6 +994,11 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
           store.setShowSuggestions(true);
           return;
         }
+        if (key === 'digital-twin') {
+          store.setDigitalTwinPanelOpen?.(true);
+          store.setNotification?.('Digital Twin controls — 2D/3D, fidelity, and layers.');
+          return;
+        }
         if (key === 'city-issues') {
           useMapStore.setState({ activePanel: 'city-issues' });
           return;
