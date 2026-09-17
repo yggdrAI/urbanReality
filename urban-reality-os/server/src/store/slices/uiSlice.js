@@ -54,6 +54,9 @@ export const createUiSlice = (set) => ({
   aqiMapHorizon: 'current',
   aqiMapShowHeatmap: true,
   aqiMapShowStations: true,
+  /** Client-side H3 + deck.gl AQI hex surface (AQI mode). */
+  aqiMapShowHexSurface: false,
+  aqiMapShowHex3d: false,
   /** NASA fire-impact map layers (AQI mode only). */
   aqiMapShowNasaFire: false,
   aqiMapShowSmokeAerosol: false,
@@ -100,8 +103,31 @@ export const createUiSlice = (set) => ({
     };
   }),
   setAqiIntelligenceOpen: (open) => set({ aqiIntelligenceOpen: !!open }),
-  setAqiMapShowHeatmap: (on) => set({ aqiMapShowHeatmap: !!on }),
+  setAqiMapShowHeatmap: (on) => set(() => {
+    const next = !!on;
+    // Heatmap and hex surface fight visually — enabling heatmap turns hex off.
+    return next
+      ? { aqiMapShowHeatmap: true, aqiMapShowHexSurface: false }
+      : { aqiMapShowHeatmap: false };
+  }),
   setAqiMapShowStations: (on) => set({ aqiMapShowStations: !!on }),
+  setAqiMapShowHexSurface: (on) => set(() => {
+    const next = !!on;
+    // Enabling hex hides heatmap to avoid stacked density surfaces.
+    return next
+      ? { aqiMapShowHexSurface: true, aqiMapShowHeatmap: false }
+      : { aqiMapShowHexSurface: false, aqiMapShowHex3d: false };
+  }),
+  setAqiMapShowHex3d: (on) => set(() => {
+    const next = !!on;
+    if (!next) return { aqiMapShowHex3d: false };
+    // 3D hexes imply hex surface on (and heatmap off).
+    return {
+      aqiMapShowHex3d: true,
+      aqiMapShowHexSurface: true,
+      aqiMapShowHeatmap: false,
+    };
+  }),
   setAqiMapShowNasaFire: (on) => set({ aqiMapShowNasaFire: !!on }),
   setAqiMapShowSmokeAerosol: (on) => set({ aqiMapShowSmokeAerosol: !!on }),
   setAqiMapShowWindTransport: (on) => set({ aqiMapShowWindTransport: !!on }),

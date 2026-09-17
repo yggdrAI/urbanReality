@@ -103,7 +103,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'maplibre': ['maplibre-gl'],
-          'cesium': ['cesium'],
+          'deck': ['@deck.gl/core', '@deck.gl/layers', '@deck.gl/mapbox', 'h3-js'],
           'vendor': ['react', 'react-dom'],
           'ui': ['framer-motion'],
           'charts': ['recharts']

@@ -29,6 +29,11 @@ import {
 } from '../adapters/aqiIntelligence';
 import useMapStore from '../store/useMapStore';
 import MapEngine from '../engines/MapEngine';
+import AqiH3DeckOverlay from '../engines/aqi/AqiH3DeckOverlay';
+import {
+  formatHorizonLabel,
+  surfaceToH3Cells,
+} from '../utils/h3AqiSurface.js';
 import '../styles/aqiDashboard.css';
 
 const SOURCE_ID = 'ncr-aqi-surface';
@@ -79,6 +84,8 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   const mapHorizon = useMapStore((s) => s.aqiMapHorizon) || 'current';
   const showHeatmap = useMapStore((s) => s.aqiMapShowHeatmap !== false);
   const showStations = useMapStore((s) => s.aqiMapShowStations !== false);
+  const showHexSurface = useMapStore((s) => !!s.aqiMapShowHexSurface);
+  const showHex3d = useMapStore((s) => !!s.aqiMapShowHex3d);
   const showNasaFire = useMapStore((s) => !!s.aqiMapShowNasaFire);
   const fireDetectionCount = useMapStore((s) => s.aqiFireDetectionCount);
   const showSmokeAerosol = useMapStore((s) => !!s.aqiMapShowSmokeAerosol);
@@ -104,23 +111,32 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   const [warming, setWarming] = useState(false);
   const [error, setError] = useState(null);
   const [hoverId, setHoverId] = useState(null);
+  const [hexHover, setHexHover] = useState(null);
+  const [hexSelected, setHexSelected] = useState(null);
   const [hotspotsOpen, setHotspotsOpen] = useState(true);
   const [statusOpen, setStatusOpen] = useState(false);
   const [fireGeojson, setFireGeojson] = useState(null);
   const [stationFireImpact, setStationFireImpact] = useState(null);
   const [allFireStations, setAllFireStations] = useState([]);
   const popupRef = useRef(null);
+  const hexPopupRef = useRef(null);
   const firePopupRef = useRef(null);
   const abortRef = useRef(null);
   const fireAbortRef = useRef(null);
   const layersReady = useRef(false);
   const surfaceRef = useRef(null);
   const fireLoadTimer = useRef(null);
+  const hexHoverRef = useRef(null);
 
   const overview = useMemo(() => buildCityOverview(surface, mapHorizon), [surface, mapHorizon]);
   const hotspots = useMemo(() => buildEnrichedHotspots(surface, mapHorizon, 5), [surface, mapHorizon]);
   const alert = useMemo(() => buildSurfaceAlert(surface), [surface]);
   const alertFeed = useMemo(() => buildAlertFeed(surface), [surface]);
+  const h3Cells = useMemo(
+    () => (showHexSurface || showHex3d ? surfaceToH3Cells(surface, mapHorizon) : []),
+    [surface, mapHorizon, showHexSurface, showHex3d],
+  );
+  const activeHex = hexHover || hexSelected;
   const selectedRow = useMemo(() => {
     const stations = surface?.stations || [];
     return stations.find((s) => String(s.station_id) === String(stationId)) || null;
@@ -173,6 +189,42 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
       if (row) flyToStation(row);
     }
   }, [setStationId, setIntelligenceOpen]);
+
+  const onHexHover = useCallback((info) => {
+    const cell = info?.object || null;
+    const next = cell?.h3Index || null;
+    if (hexHoverRef.current === next) return;
+    hexHoverRef.current = next;
+    setHexHover(cell);
+    const map = MapEngine.getMap?.();
+    if (map?.getCanvas?.()) {
+      map.getCanvas().style.cursor = cell ? 'pointer' : '';
+    }
+  }, []);
+
+  const onHexClick = useCallback((info) => {
+    const cell = info?.object || null;
+    if (!cell?.h3Index) {
+      setHexSelected(null);
+      return;
+    }
+    setHexSelected(cell);
+    // Prefer existing station selection when the cell contains stations.
+    const ids = Array.isArray(cell.stationIds) ? cell.stationIds : [];
+    if (!ids.length) return;
+    const stations = surfaceRef.current?.stations || [];
+    let bestId = ids[0];
+    let bestAqi = -Infinity;
+    for (const id of ids) {
+      const row = stations.find((s) => String(s.station_id) === String(id));
+      const aqi = aqiAtHorizon(row, useMapStore.getState().aqiMapHorizon || 'current');
+      if (aqi != null && aqi > bestAqi) {
+        bestAqi = aqi;
+        bestId = id;
+      }
+    }
+    if (bestId) selectStation(bestId, { fly: false, open: true });
+  }, [selectStation]);
 
   const ensureLayers = useCallback((map) => {
     if (!map?.getStyle?.()) return;
@@ -608,6 +660,127 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   useEffect(() => {
     if (aqiMode) paintSurface();
   }, [aqiMode, paintSurface]);
+
+  // H3 + deck.gl: attach overlay once per AQI session (hide on exit — don't removeControl).
+  useEffect(() => {
+    if (!aqiMode) {
+      AqiH3DeckOverlay.clear(false);
+      setHexHover(null);
+      setHexSelected(null);
+      hexHoverRef.current = null;
+      return undefined;
+    }
+
+    const map = MapEngine.getMap?.();
+    if (!map) return undefined;
+
+    const boot = () => {
+      try {
+        AqiH3DeckOverlay.initialize(map);
+      } catch (err) {
+        console.warn('[AQI] H3 deck overlay unavailable', err);
+      }
+    };
+
+    if (map.isStyleLoaded?.()) boot();
+    else map.once('load', boot);
+    map.on('style.load', boot);
+
+    return () => {
+      map.off('style.load', boot);
+      AqiH3DeckOverlay.setProps({
+        cells: [],
+        visible: false,
+        onHover: null,
+        onClick: null,
+      });
+    };
+  }, [aqiMode]);
+
+  // Sync H3 cells / visibility with existing horizon + layer toggles.
+  useEffect(() => {
+    if (!aqiMode) return;
+    if (AqiH3DeckOverlay.hasFailed()) return;
+    try {
+      AqiH3DeckOverlay.setProps({
+        cells: h3Cells,
+        visible: showHexSurface || showHex3d,
+        extruded: showHex3d,
+        selectedH3: hexSelected?.h3Index || null,
+        hoveredH3: hexHover?.h3Index || null,
+        onHover: onHexHover,
+        onClick: onHexClick,
+      });
+    } catch (err) {
+      console.warn('[AQI] H3 deck sync failed', err);
+    }
+  }, [
+    aqiMode,
+    h3Cells,
+    showHexSurface,
+    showHex3d,
+    hexSelected?.h3Index,
+    hexHover?.h3Index,
+    onHexHover,
+    onHexClick,
+  ]);
+
+  // Clear sticky hex selection when horizon changes or hex layer is off.
+  useEffect(() => {
+    setHexSelected(null);
+    setHexHover(null);
+    hexHoverRef.current = null;
+  }, [mapHorizon, showHexSurface, showHex3d]);
+
+  // Hex spatial-cell card (matches station card chrome).
+  useEffect(() => {
+    if (!aqiMode || !(showHexSurface || showHex3d)) {
+      if (hexPopupRef.current) {
+        hexPopupRef.current.remove();
+        hexPopupRef.current = null;
+      }
+      return undefined;
+    }
+    const map = MapEngine.getMap?.();
+    if (!map) return undefined;
+    if (hexPopupRef.current) {
+      hexPopupRef.current.remove();
+      hexPopupRef.current = null;
+    }
+    const cell = activeHex;
+    if (!cell || !Number.isFinite(cell.longitude) || !Number.isFinite(cell.latitude)) {
+      return undefined;
+    }
+    const color = categoryColorFromAqi(cell.aqi);
+    const el = document.createElement('div');
+    el.className = 'aqi-hex-card';
+    el.style.pointerEvents = 'none';
+    const pmRow = cell.pm25 != null
+      ? `<div class="aqi-hex-card__row"><span>PM2.5</span><strong>${Math.round(cell.pm25)} µg/m³</strong></div>`
+      : '';
+    el.innerHTML = `
+      <div class="aqi-hex-card__kicker">AQI SPATIAL CELL</div>
+      <div class="aqi-hex-card__aqi" style="color:${color}">${formatAqi(cell.aqi)}</div>
+      <div class="aqi-hex-card__cat">${cell.category || categoryNameFromAqi(cell.aqi) || '—'}</div>
+      ${pmRow}
+      <div class="aqi-hex-card__row"><span>Stations</span><strong>${cell.stationCount ?? '—'}</strong></div>
+      <div class="aqi-hex-card__row"><span>Forecast</span><strong>${formatHorizonLabel(mapHorizon)}</strong></div>
+    `;
+    const marker = new maplibregl.Marker({
+      element: el,
+      anchor: 'bottom',
+      offset: [0, -12],
+      pitchAlignment: 'viewport',
+      rotationAlignment: 'viewport',
+    })
+      .setLngLat([Number(cell.longitude), Number(cell.latitude)])
+      .addTo(map);
+    hexPopupRef.current = marker;
+    return () => {
+      marker.remove();
+      if (hexPopupRef.current === marker) hexPopupRef.current = null;
+    };
+  }, [aqiMode, showHexSurface, showHex3d, activeHex, mapHorizon]);
 
   // Debounced NASA fire / influence layer load
   useEffect(() => {

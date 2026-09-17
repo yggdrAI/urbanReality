@@ -21,6 +21,20 @@ const TOGGLES = [
     set: (v) => useMapStore.getState().setAqiMapShowHeatmap(v),
   },
   {
+    id: 'hex',
+    label: 'Hex AQI Surface',
+    hint: 'H3 spatial cells · mean AQI',
+    get: (s) => !!s.aqiMapShowHexSurface,
+    set: (v) => useMapStore.getState().setAqiMapShowHexSurface(v),
+  },
+  {
+    id: 'hex3d',
+    label: '3D Hexes',
+    hint: 'Extrude hex height by AQI',
+    get: (s) => !!s.aqiMapShowHex3d,
+    set: (v) => useMapStore.getState().setAqiMapShowHex3d(v),
+  },
+  {
     id: 'nasaFire',
     label: 'NASA Stubble Burning',
     hint: 'VIIRS fires · potential crop-residue',
@@ -63,6 +77,8 @@ const AqiLayersPanel = memo(function AqiLayersPanel() {
   const nasaOn = useMapStore((s) => !!s.aqiMapShowNasaFire);
   const stationsOn = useMapStore((s) => s.aqiMapShowStations !== false);
   const heatmapOn = useMapStore((s) => s.aqiMapShowHeatmap !== false);
+  const hexOn = useMapStore((s) => !!s.aqiMapShowHexSurface);
+  const hex3dOn = useMapStore((s) => !!s.aqiMapShowHex3d);
   const aerosolOn = useMapStore((s) => !!s.aqiMapShowSmokeAerosol);
   const windOn = useMapStore((s) => !!s.aqiMapShowWindTransport);
   const influenceOn = useMapStore((s) => !!s.aqiMapShowFireInfluence);
@@ -70,6 +86,8 @@ const AqiLayersPanel = memo(function AqiLayersPanel() {
   const onById = {
     stations: stationsOn,
     heatmap: heatmapOn,
+    hex: hexOn,
+    hex3d: hex3dOn,
     nasaFire: nasaOn,
     aerosol: aerosolOn,
     wind: windOn,
