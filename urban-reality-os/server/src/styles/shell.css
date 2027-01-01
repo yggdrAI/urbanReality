@@ -30,9 +30,26 @@ body:has(.sim-shell){--slot-bottom:calc(var(--edge) + 120px)}
 body:not(:has(.ur-bar)){--slot-bottom:calc(var(--edge) + env(safe-area-inset-bottom))}
 
 /* Shared glass for level-1/2 containers only */
-.ur-topbar,.ur-mapctl,.ur-bar,.ur-legend,.os-panel,.ur-place,.dt-inspect.ur-inspector,.ur-floating-panel,.ur-panel-error{
+.ur-mapctl,.ur-legend,.os-panel,.ur-place,.dt-inspect.ur-inspector,.ur-floating-panel,.ur-panel-error{
  background:var(--shell-bg)!important;backdrop-filter:var(--shell-blur)!important;-webkit-backdrop-filter:var(--shell-blur)!important;
  border:var(--hair)!important;box-shadow:var(--ur-shadow)!important;color:var(--ur-text);font-family:var(--ur-font)}
+
+
+/* Level-1 bars are transparent: the map shows through, and a soft scrim
+   (not a panel) keeps text and icons readable. */
+.ur-topbar,.ur-bar{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ color:var(--ur-text);font-family:var(--ur-font);text-shadow:0 1px 2px rgba(0,0,0,.65),0 0 12px rgba(0,0,0,.35)}
+.ur-topbar::before,.ur-bar::before{content:"";position:absolute;pointer-events:none;z-index:-1}
+.ur-topbar::before{inset:0 0 -36px 0;background:linear-gradient(180deg,rgba(4,8,15,.62),rgba(4,8,15,.28) 60%,rgba(4,8,15,0))}
+.ur-bar::before{left:calc(var(--edge) * -1);right:calc(var(--edge) * -1);bottom:calc((var(--edge) + env(safe-area-inset-bottom)) * -1);top:-44px;
+ background:linear-gradient(0deg,rgba(4,8,15,.66),rgba(4,8,15,.3) 55%,rgba(4,8,15,0))}
+.ur-topbar svg,.ur-bar svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+.ur-timeline{border:0!important}
+.ur-modes button:hover,.ur-bar__legend:hover,.ur-topbar .os-tool:hover{background:rgba(255,255,255,.08)}
+.ur-modes button[aria-pressed=true]{color:#fff}
+.ur-topbar__end .ur-search{background:rgba(8,13,22,.35);border-color:rgba(255,255,255,.14);text-shadow:none}
+.ur-timeline__play{background:rgba(34,211,238,.18)}
+.ur-timeline__track input{background:linear-gradient(to right,var(--ur-accent) var(--filled),rgba(255,255,255,.28) var(--filled)) center/100% 2px no-repeat}
 
 /* ── Level 1 · Top navigation ───────────────────────────────────────── */
 .ur-topbar{position:fixed;inset:0 0 auto 0;height:calc(var(--nav-h) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0 16px;box-sizing:border-box;
@@ -250,7 +267,7 @@ html body .maplibregl-ctrl-bottom-left{bottom:var(--slot-bottom)!important}
  .ur-topbar__end .ur-search:focus-within{position:relative;right:auto;width:auto}
  .ur-search input{font-size:16px}
  .ur-modes{position:fixed;left:0;right:0;bottom:0;height:var(--tabs-h);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;z-index:620;
-  background:var(--shell-bg);backdrop-filter:var(--shell-blur);-webkit-backdrop-filter:var(--shell-blur);border-top:var(--hair);justify-content:space-around}
+  background:linear-gradient(0deg,rgba(4,8,15,.72),rgba(4,8,15,.35) 65%,rgba(4,8,15,0));justify-content:space-around}
  .ur-modes button{flex:1;flex-direction:column;justify-content:center;gap:3px;padding:0;font-size:10.5px}
  .ur-modes button span{display:block}
  .ur-modes button::after{top:0;bottom:auto;left:30%;right:30%}
