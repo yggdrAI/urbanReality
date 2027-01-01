@@ -502,13 +502,18 @@ export function polishPreset(preset = 'reality', quality) {
     restoreDayHourIfNeeded();
     easeCinematicCamera('environment', q);
   } else {
-    // REALITY — everyday 3D urban view
+    // REALITY — the default: a normal light map over 3D terrain with buildings
     applySatelliteUnderlay(false);
     applyNightRoadEmphasis(false);
     setSatelliteOpacity(1, false);
     applyLabelDensity(q === 'performance' ? 'reduced' : 'normal');
     try {
-      MapEngine.removeTerrain?.();
+      const flat = useMapStore.getState().mapDimension === '2d' || q === 'performance';
+      if (flat) MapEngine.removeTerrain?.();
+      else {
+        MapEngine.addTerrain?.();
+        applyTerrainExaggeration(ex);
+      }
     } catch (_) {}
     ensureHillshade(false);
     setBuildingNight(false);

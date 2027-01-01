@@ -79,10 +79,11 @@ const CITY_GLYPHS = HAS_MAPTILER_KEY
   ? `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`
   : 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
 /** A fresh style object each time (MapLibre may keep a reference to what it is given). */
-export const cityStyle = () => buildCityStyle({
+export const cityStyle = (theme = 'dark') => buildCityStyle({
   vectorUrl: CITY_VECTOR_TILES_URL,
   glyphs: CITY_GLYPHS,
   demSource: { ...TERRAIN_DEM_SOURCE },
+  theme,
 });
 
 /** Which optional map keys are missing, for the in-app notice and the console. */
@@ -93,22 +94,22 @@ export const MAP_KEY_STATUS = {
 
 export const STYLE_URLS = {
   ultraLight: `${BASE_URL}ultra-light-style.json`,
-  // Dark vector city (works with or without a MapTiler key).
-  get default() { return cityStyle(); },
+  // Default: a normal light map over hillshaded 3D terrain (works with or without a key).
+  get default() { return cityStyle('light'); },
   satellite: HAS_MAPTILER_KEY
     ? `https://api.maptiler.com/maps/hybrid/style.json?key=${MAPTILER_KEY}`
     : `${BASE_URL}ultra-light-style.json`,
-  // Without a key, terrain mode keeps the dark city and adds free 3D terrain on top.
+  // Topographic: MapTiler topo with a key, otherwise the same light terrain map.
   get terrain() {
     return HAS_MAPTILER_KEY
       ? `https://api.maptiler.com/maps/topo-v2/style.json?key=${MAPTILER_KEY}`
-      : cityStyle();
+      : cityStyle('light');
   },
   // Dark vector “Night City” — illuminated roads, not night-lights satellite
   get night() {
     return HAS_MAPTILER_KEY
       ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_KEY}`
-      : cityStyle();
+      : cityStyle('dark');
   },
 };
 

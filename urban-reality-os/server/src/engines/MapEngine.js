@@ -252,6 +252,8 @@ class MapEngine {
       log.warn('Performance governor unavailable', err);
     }
     attachCameraPreloader(map);
+    // MapLibre's built-in UI strings in the browser's language (maplibre-ui-translations).
+    import('./PlannerPlugins').then((m) => m.applyMapLocale(map)).catch(() => {});
 
     log.info('Map initialized', { softwareGl: preferSoftGl, renderer: probe.renderer });
     return map;

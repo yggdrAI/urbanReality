@@ -193,7 +193,7 @@ function SavedSets({total}){
   </div>;
 }
 
-const STYLES={reality:['City','city'],night:['Night','cloud'],satellite:['Satellite','map'],terrain:['Terrain','terrain'],environment:['Air','air']};
+const STYLES={reality:['Terrain','terrain'],terrain:['Topo','map'],night:['Dark','cloud'],satellite:['Satellite','map'],environment:['Air','air']};
 const FIDELITY=[['standard','Standard','MapLibre 3D buildings'],['realistic','Photoreal','Google 3D Tiles in Cesium'],['immersive','Immersive','Photoreal with atmosphere']];
 
 function BaseMap(){

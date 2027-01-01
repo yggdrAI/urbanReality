@@ -161,6 +161,19 @@ body:has(.os-panel.right:not(.mini)) .ur-legend,body:has(.dt-inspect.ur-inspecto
 .ur-tools [data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;opacity:0;z-index:5;
  padding:5px 9px;border-radius:7px;font:500 12px var(--ur-font);color:var(--ur-text);background:var(--ur-surface-solid);border:var(--hair);transition:opacity .12s ease .25s}
 .ur-tools [data-tip]:is(:hover,:focus-visible)::after{opacity:1}
+/* Sections inside the tools bar */
+.ur-tools__section{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:4px 4px 4px 12px;border-top:var(--hair)}
+.ur-tools__label{flex:0 0 96px;font-size:11.5px;color:var(--ur-text-3)}
+.ur-tools__range{display:inline-flex;align-items:center;gap:6px;margin:0 6px;font-size:11.5px;color:var(--ur-text-3)}
+.ur-tools__range input{width:80px;accent-color:var(--ur-accent)}
+.ur-tools__range[data-disabled]{opacity:.4}
+.ur-tools__section .ur-seg{flex:1}
+/* Swipe compare (maplibre-gl-compare) */
+.ur-compare{position:fixed;inset:0;z-index:2;pointer-events:none}
+.ur-compare__map{position:absolute;inset:0;pointer-events:auto}
+.ur-compare .maplibregl-compare{pointer-events:auto}
+.ur-compare .maplibregl-compare .compare-swiper-vertical{background:var(--ur-accent);box-shadow:0 0 0 2px rgba(8,13,22,.6);width:40px;height:40px;margin:-20px 1px 0;border-radius:50%}
+.ur-compare__label{position:absolute;right:calc(var(--edge) * 2 + var(--ctl-w));bottom:calc(var(--slot-bottom) + 8px);padding:4px 10px;border-radius:7px;font:600 12px var(--ur-font);color:#fff;background:rgba(8,13,22,.7)}
 body:has(.ur-tools) .os-panel.right{top:calc(var(--slot-top) + 96px)!important}
 
 /* Compact segmented control (used inside level-2 containers) */

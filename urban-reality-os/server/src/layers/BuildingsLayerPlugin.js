@@ -13,6 +13,16 @@ import DataEngine from '../engines/DataEngine';
 import eventBus from '../core/EventBus';
 import FrameController from '../core/FrameController';
 import { createLogger } from '../core/Logger';
+
+/* Facade palettes by height (m). The light map gets sunlit stone and glass;
+   the dark city keeps mid-dark concrete that reads against the night ground. */
+const DAY_STOPS_DARK = [0, '#3a3f47', 8, '#454a52', 15, '#50565f', 30, '#5a616b', 50, '#4f6273', 80, '#557089', 120, '#6683a0', 200, '#7d9bb8'];
+const DAY_STOPS_LIGHT = [0, '#e4dfd6', 8, '#dcd6cc', 15, '#d3cdc3', 30, '#c9c5bf', 50, '#bec5cc', 80, '#b2bfcb', 120, '#a6b7c8', 200, '#9cb2c7'];
+function dayStops(map) {
+  let theme = 'dark';
+  try { theme = map?.getStyle?.()?.metadata?.['ur:theme'] || 'dark'; } catch { /* style loading */ }
+  return theme === 'light' ? DAY_STOPS_LIGHT : DAY_STOPS_DARK;
+}
 import useMapStore from '../store/useMapStore';
 
 const log = createLogger('BuildingsLayerPlugin');
@@ -101,14 +111,7 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
               ['to-number', ['get', 'height']],
               0,
             ],
-            0,   '#3a3f47',   // ground storey — weathered concrete
-            8,   '#454a52',   // low residential — render / brick in shade
-            15,  '#50565f',   // low-mid — light concrete
-            30,  '#5a616b',   // mid-rise — precast panels
-            50,  '#4f6273',   // upper mid — tinted curtain wall
-            80,  '#557089',   // high-rise — steel and blue glass
-            120, '#6683a0',   // tower — reflective glass
-            200, '#7d9bb8',   // supertall — sky reflection
+            ...dayStops(map),
           ],
         ],
         'fill-extrusion-height': [
@@ -444,14 +447,7 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
               ['to-number', ['get', 'height']],
               0,
             ],
-            0,   '#3a3f47',
-            8,   '#454a52',
-            15,  '#50565f',
-            30,  '#5a616b',
-            50,  '#4f6273',
-            80,  '#557089',
-            120, '#6683a0',
-            200, '#7d9bb8',
+            ...dayStops(this._map),
           ];
 
       // Preserve flood-simulation overrides

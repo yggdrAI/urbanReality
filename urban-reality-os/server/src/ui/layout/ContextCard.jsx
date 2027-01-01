@@ -6,6 +6,7 @@ import { parseRiskNumeric01 } from '../../utils/urbanIntelligence';
 import { categoryColorFromAqi, categoryNameFromAqi } from '../../adapters/aqiForecastAdapter';
 import { Icon, Tabs, Stat, Pill, Section, Tool } from '../workspace/Controls';
 import { AqiScale } from '../workspace/Charts';
+import { streetViewUrl } from '../../engines/PlannerPlugins';
 
 /*
  * Explore · place card. Shown when a location is picked on the clean map.
@@ -255,6 +256,7 @@ const ContextCard = memo(function ContextCard({
                 <dl className="ur-kv">
                   <dt>Place</dt><dd>{activeLocation.placeName || place.title}</dd>
                   <dt>Coordinates</dt><dd>{place.lat != null ? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}` : '—'}</dd>
+                  {place.lat != null && <><dt>Street level</dt><dd><a className="ur-link" href={streetViewUrl(place.lat, place.lng)} target="_blank" rel="noopener noreferrer">Open Street View ↗</a></dd></>}
                   <dt>Data confidence</dt><dd>{confidenceLabel}</dd>
                   {model.co2 != null && <><dt>CO₂</dt><dd>{model.co2.toFixed(1)}</dd></>}
                 </dl>
