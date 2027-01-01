@@ -84,6 +84,7 @@ body:has(.ur-timeline) .ur-scale{bottom:calc(var(--ur-gap) + env(safe-area-inset
 .ur-toast button{border:0;background:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.75}
 @keyframes ur-rise{from{opacity:0;translate:0 8px}to{opacity:1;translate:0}}
 .ur-save-tip{position:fixed;right:var(--ur-gap);bottom:calc(var(--ur-gap) + 48px);z-index:10010;min-width:260px;padding:12px 14px}
+html.aqi-mode-active .ur-save-tip.aqi-custom-location{right:var(--ur-gap)!important;bottom:calc(var(--ur-gap) + 48px)!important;width:auto!important;max-width:320px!important}
 .ur-save-tip__head{display:flex;flex-direction:column;gap:2px}
 .ur-save-tip__head strong{font-size:13.5px}
 .ur-save-tip__head span{font-size:12px;color:var(--ur-text-3);font-variant-numeric:tabular-nums}
