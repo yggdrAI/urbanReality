@@ -1,12 +1,27 @@
-import { memo, useMemo } from 'react';
+import { Fragment, memo, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cityBrain } from '../../engines/CityBrain';
 import { resolveCityProfile } from '../../utils/cityProfile';
-import {
-  safeNumber,
-  parseRiskNumeric01,
-  clamp100,
-} from '../../utils/urbanIntelligence';
+import { parseRiskNumeric01 } from '../../utils/urbanIntelligence';
+import { categoryColorFromAqi, categoryNameFromAqi } from '../../adapters/aqiForecastAdapter';
+import { Icon, Tabs, Stat, Pill, Section, Tool } from '../workspace/Controls';
+import { AqiScale } from '../workspace/Charts';
+
+/*
+ * Explore · place card. Shown when a location is picked on the clean map.
+ * Values are shown only when a data source supplied them; anything derived
+ * by a model or rule of thumb is labelled as an estimate, and nothing is
+ * back-filled with made-up numbers.
+ */
+const num = (...values) => {
+  for (const v of values) {
+    if (v === null || v === undefined || v === '') continue;
+    const n = Number(v);
+    if (Number.isFinite(n)) return n;
+  }
+  return null;
+};
+const fmt = (v, digits = 0, unit = '') => (v == null ? '—' : `${Number(v).toFixed(digits)}${unit}`);
 
 const ContextCard = memo(function ContextCard({
   activeLocation,
@@ -21,401 +36,247 @@ const ContextCard = memo(function ContextCard({
   simulationState,
   onClose,
 }) {
+  const [tab, setTab] = useState('overview');
+
   const parsedPlace = useMemo(() => {
     const raw = String(activeLocation?.placeName || '').trim();
     if (!raw) return { city: null, district: null, state: null };
     const parts = raw.split(',').map((p) => p.trim()).filter(Boolean);
-    return {
-      city: parts[0] || null,
-      district: parts[1] || null,
-      state: parts[2] || parts[1] || null,
-    };
+    return { city: parts[0] || null, district: parts[1] || null, state: parts[2] || parts[1] || null };
   }, [activeLocation?.placeName]);
 
-  const headerLocation = useMemo(() => {
+  const place = useMemo(() => {
+    if (!activeLocation) return null;
     const cityProfile = locationData?.cityProfile || null;
-    const cityGeo = locationData?.cityIntel?.location || locationData?.cityIntel?.geo || locationData?.geo || activeLocation?.geo || {};
-    const city = cityGeo?.city || cityProfile?.city || parsedPlace.city || 'City';
-    const state = cityGeo?.state || cityProfile?.state || parsedPlace.state || 'State unknown';
-    const country = cityGeo?.country || activeLocation?.geo?.country || 'India';
-    const lat = safeNumber(activeLocation?.lat, 0).toFixed(4);
-    const lng = safeNumber(activeLocation?.lng, 0).toFixed(4);
-    return {
-      title: city,
-      meta: `${lat}, ${lng} | ${state}, ${country}`,
-    };
-  }, [activeLocation?.geo, activeLocation?.lat, activeLocation?.lng, locationData, parsedPlace.city, parsedPlace.state]);
+    const geo = locationData?.cityIntel?.location || locationData?.cityIntel?.geo || locationData?.geo || activeLocation?.geo || {};
+    const title = geo?.city || cityProfile?.city || parsedPlace.city || activeLocation?.placeName || 'Selected location';
+    const region = [geo?.district || parsedPlace.district, geo?.state || cityProfile?.state || parsedPlace.state, geo?.country || activeLocation?.geo?.country]
+      .filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
+    return { title, region, lat: num(activeLocation.lat), lng: num(activeLocation.lng) };
+  }, [activeLocation, locationData, parsedPlace]);
 
-  const resolvedCityProfile = useMemo(() => {
-    return locationData?.cityProfile
-      || activeLocation?.cityProfile
-      || resolveCityProfile({
-        city: locationData?.geo?.city || activeLocation?.geo?.city || parsedPlace.city || activeLocation?.placeName,
-        state: locationData?.geo?.state || activeLocation?.geo?.state || parsedPlace.state,
-        lat: activeLocation?.lat,
-        lng: activeLocation?.lng,
-      })
-      || null;
-  }, [activeLocation, locationData, parsedPlace.city, parsedPlace.state]);
+  const profile = useMemo(() => locationData?.cityProfile
+    || activeLocation?.cityProfile
+    || resolveCityProfile({
+      city: locationData?.geo?.city || activeLocation?.geo?.city || parsedPlace.city || activeLocation?.placeName,
+      state: locationData?.geo?.state || activeLocation?.geo?.state || parsedPlace.state,
+      lat: activeLocation?.lat,
+      lng: activeLocation?.lng,
+    })
+    || null, [activeLocation, locationData, parsedPlace]);
 
   const model = useMemo(() => {
     if (!activeLocation) return null;
     const cityIntel = locationData?.cityIntel;
-    const cityPayload = cityIntel && (cityIntel.status === 'success' || cityIntel.data) ? cityIntel : null;
-    const cityData = cityPayload?.data || null;
-    const realTimeAQI = locationData?.realTimeAQI || activeLocation?.realTimeAQI || {};
-    const aqiComponents = realTimeAQI?.components || {};
+    const cityData = (cityIntel && (cityIntel.status === 'success' || cityIntel.data)) ? (cityIntel.data || {}) : {};
+    const rt = locationData?.realTimeAQI || activeLocation?.realTimeAQI || {};
+    const comp = rt?.components || {};
+    const env = locationData?.environmentalSignals || {};
 
-    const rainfall = safeNumber(
-      locationData?.rainfall ?? cityData?.weather?.rainfall_mm ?? activeLocation.rainfall ?? activeLocation.baseRainfall,
-      0
-    );
-    const rainProbability = safeNumber(
-      cityData?.weather?.rain_probability ?? locationData?.rainProbability,
-      0
-    );
-    const aqi = safeNumber(
-      locationData?.finalAQI ?? cityData?.aqi ?? activeLocation.finalAQI ?? activeLocation.realTimeAQI?.aqi ?? activeLocation.baseAQI,
-      75
-    );
-    const environmentalSignals = locationData?.environmentalSignals || {};
-    const tempC = safeNumber(
-      activeLocation?.tempC ?? locationData?.tempC ?? cityData?.weather?.temperature,
-      28 - Math.min(8, Math.max(-6, (aqi - 75) / 22))
-    );
-    const pm25 = safeNumber(
-      environmentalSignals.pm25 ?? realTimeAQI?.pm25 ?? aqiComponents?.pm2_5,
-      Math.max(4, Number((aqi * 0.42).toFixed(2)))
-    );
-    const pm10 = safeNumber(
-      environmentalSignals.pm10 ?? realTimeAQI?.pm10 ?? aqiComponents?.pm10,
-      Math.max(pm25, Number((pm25 * 1.6).toFixed(2)))
-    );
-    const no2 = safeNumber(
-      environmentalSignals.no2 ?? realTimeAQI?.no2 ?? aqiComponents?.no2,
-      Number((pm25 * 0.42).toFixed(2))
-    );
-    const o3 = safeNumber(
-      environmentalSignals.o3 ?? realTimeAQI?.o3 ?? aqiComponents?.o3,
-      Number((Math.max(8, 95 - aqi * 0.3)).toFixed(2))
-    );
-    const humidity = safeNumber(
-      environmentalSignals.humidity ?? cityData?.weather?.humidity,
-      Math.max(22, Math.min(92, Math.round(70 + rainProbability * 0.18 - (aqi - 60) * 0.08)))
-    );
-    const co2 = safeNumber(
-      environmentalSignals.co2 ?? cityData?.co2,
-      Number((385 + pm25 * 2.1 + no2 * 0.8 + o3 * 0.25).toFixed(2))
-    );
-    const o2 = safeNumber(
-      environmentalSignals.o2 ?? cityData?.o2,
-      Number((Math.max(18.2, 21.1 - pm25 * 0.008 - no2 * 0.0015 - o3 * 0.0005)).toFixed(2))
-    );
-    const greenCover = clamp100(
-      Math.max(8, 42 - Math.round((year - 2026) * 0.5) + Math.round((rainfall / 300) * 8))
-    );
+    const aqi = num(locationData?.finalAQI, cityData?.aqi, activeLocation.finalAQI, rt?.aqi, activeLocation.baseAQI);
+    const population = num(profile?.population, cityData?.population?.estimate, demographics?.population, impactData?.population);
 
-    const popFromCityProfile = Number(resolvedCityProfile?.population);
-    const popFromCity = Number(cityData?.population?.estimate);
-    const popFromDemographics = Number(demographics?.population ?? impactData?.population);
-    const population = Number.isFinite(popFromCityProfile) && popFromCityProfile > 0
-      ? Math.round(popFromCityProfile)
-      : (Number.isFinite(popFromCity) && popFromCity > 0
-        ? Math.round(popFromCity)
-        : (Number.isFinite(popFromDemographics) && popFromDemographics > 0 ? Math.round(popFromDemographics) : 0));
-    const growthRate = safeNumber(
-      demographics?.growthRate ?? 1.3 + (year - 2026) * 0.02,
-      1.3
-    ).toFixed(2);
-    const tfr = safeNumber(
-      demographics?.tfr ?? 1.92 - (year - 2026) * 0.003,
-      1.9
-    ).toFixed(2);
-
-    const cityHospitalFallback = population > 0 ? Math.max(1, Math.round(population / 75000)) : 0;
-    const cityPoliceFallback = population > 0 ? Math.max(1, Math.round(population / 100000)) : 0;
-    const cityFireFallback = population > 0 ? Math.max(1, Math.round(population / 125000)) : 0;
-    const citySchoolFallback = population > 0 ? Math.max(1, Math.round(population / 45000)) : 0;
-
-    const hospitals = Number.isFinite(Number(cityData?.infrastructure?.hospitals_effective)) && Number(cityData.infrastructure.hospitals_effective) > 0
-      ? Number(cityData.infrastructure.hospitals_effective)
-      : (facilityData?.hospitals?.length || cityHospitalFallback);
-    const police = Number.isFinite(Number(cityData?.infrastructure?.emergency_services)) && Number(cityData.infrastructure.emergency_services) > 0
-      ? Number(cityData.infrastructure.emergency_services)
-      : (facilityData?.policeStations?.length || cityPoliceFallback);
-    const fire = Number.isFinite(Number(cityData?.infrastructure?.emergency_services)) && Number(cityData.infrastructure.emergency_services) > 0
-      ? Math.max(1, Math.round(Number(cityData.infrastructure.emergency_services) * 0.7))
-      : (facilityData?.fireStations?.length || cityFireFallback);
-    const schools = Number.isFinite(Number(cityData?.infrastructure?.schools)) && Number(cityData.infrastructure.schools) > 0
-      ? Number(cityData.infrastructure.schools)
-      : (
-        facilityData?.schools?.length ||
-        facilityData?.school?.length ||
-        citySchoolFallback
-      );
-
-    const risk01 = parseRiskNumeric01(
-      impactData?.risk ?? activeLocation?.impact?.risk,
-      0.32
-    );
-    const floodRisk = clamp100(Math.max(1, Math.round(risk01 * 100)));
-    const heatRisk = clamp100(
-      Math.max(1, Math.round((aqi / 3.2) + (year - 2026) * 1.1))
-    );
-    const healthRisk = clamp100(
-      Math.round(floodRisk * 0.45 + heatRisk * 0.55)
-    );
-
-    const economicLoss = safeNumber(
-      impactData?.economicLossCr ??
-        impactData?.loss ??
-        activeLocation?.impact?.economicLossCr,
-      population > 0 ? (population / 100000) * (floodRisk / 6.5) : 0
-    );
-    const affectedPopulation = Math.round(
-      safeNumber(
-        impactData?.peopleAffected ??
-          impactData?.people ??
-          activeLocation?.impact?.peopleAffected,
-        Math.max(0, population * (healthRisk / 220))
-      )
-    );
-    const livability = clamp100(
-      Math.max(1, Math.round(100 - healthRisk * 0.55 - (100 - greenCover) * 0.2))
-    );
+    const facility = (real, list, perCapita) => {
+      const r = num(real);
+      if (r != null && r > 0) return { value: r, estimated: false };
+      if (list?.length) return { value: list.length, estimated: false };
+      if (population) return { value: Math.max(1, Math.round(population / perCapita)), estimated: true };
+      return { value: null, estimated: false };
+    };
 
     return {
-      rainfall, rainProbability, aqi, greenCover,
-      tempC, humidity, co2, o2, pm25, pm10, no2, o3,
-      population, growthRate, tfr,
-      hospitals, police, fire, schools,
-      economicLoss, affectedPopulation,
-      floodRisk, heatRisk, healthRisk,
-      livability,
-      riskLevel: healthRisk > 66 ? 'High' : healthRisk > 38 ? 'Moderate' : 'Low',
+      aqi,
+      pollutants: {
+        pm25: num(env.pm25, rt?.pm25, comp?.pm2_5),
+        pm10: num(env.pm10, rt?.pm10, comp?.pm10),
+        no2: num(env.no2, rt?.no2, comp?.no2),
+        so2: num(env.so2, rt?.so2, comp?.so2),
+        o3: num(env.o3, rt?.o3, comp?.o3),
+        co: num(env.co, rt?.co, comp?.co != null ? comp.co / 1000 : null),
+      },
+      aqiSource: rt?.source || locationData?.aqiSource || (cityData?.aqi != null ? 'City intelligence API' : null),
+      tempC: num(activeLocation?.tempC, locationData?.tempC, cityData?.weather?.temperature),
+      humidity: num(env.humidity, cityData?.weather?.humidity),
+      rainfall: num(locationData?.rainfall, cityData?.weather?.rainfall_mm, activeLocation.rainfall),
+      rainProbability: num(cityData?.weather?.rain_probability, locationData?.rainProbability),
+      co2: num(env.co2, cityData?.co2),
+      population,
+      growthRate: num(demographics?.growthRate),
+      hospitals: facility(cityData?.infrastructure?.hospitals_effective, facilityData?.hospitals, 75000),
+      police: facility(cityData?.infrastructure?.emergency_services, facilityData?.policeStations, 100000),
+      fire: facility(null, facilityData?.fireStations, 125000),
+      schools: facility(cityData?.infrastructure?.schools, facilityData?.schools || facilityData?.school, 45000),
+      floodRisk: impactData?.risk != null || activeLocation?.impact?.risk != null
+        ? Math.round(parseRiskNumeric01(impactData?.risk ?? activeLocation?.impact?.risk, 0) * 100)
+        : null,
+      economicLoss: num(impactData?.economicLossCr, impactData?.loss, activeLocation?.impact?.economicLossCr),
+      affected: num(impactData?.peopleAffected, impactData?.people, activeLocation?.impact?.peopleAffected),
     };
-  }, [activeLocation, locationData, impactData, demographics, facilityData, year]);
-
-  const apiRows = useMemo(() => {
-    if (!activeLocation || !model) return [];
-
-    const cityData = locationData?.cityIntel?.data || {};
-    const cityProfile = locationData?.cityProfile || null;
-    const cityGeo = locationData?.cityIntel?.location || locationData?.cityIntel?.geo || activeLocation?.geo || {};
-    const cityValue = cityGeo?.city || cityProfile?.city || parsedPlace.city || 'Estimated';
-    const districtValue = cityGeo?.district || parsedPlace.district || cityProfile?.city || 'Estimated';
-    const stateValue = cityGeo?.state || cityProfile?.state || parsedPlace.state || 'Estimated';
-
-    return [
-      ['City', cityValue],
-      ['District', districtValue],
-      ['State', stateValue],
-      ['Lat/Lng', `${safeNumber(activeLocation.lat, 0).toFixed(4)}, ${safeNumber(activeLocation.lng, 0).toFixed(4)}`],
-      ['AQI', String(safeNumber(model.aqi, 0))],
-      ['Rainfall', `${safeNumber(model.rainfall, 0)} mm`],
-      ['Rain probability', `${safeNumber(model.rainProbability, 0)}%`],
-      ['Temperature', `${safeNumber(model.tempC, 0).toFixed(1)} C`],
-      ['Humidity', `${safeNumber(model.humidity, 0).toFixed(1)}%`],
-      ['CO2', `${safeNumber(model.co2, 0).toFixed(2)}`],
-      ['O2', `${safeNumber(model.o2, 0).toFixed(2)}`],
-      ['PM2.5', `${safeNumber(model.pm25, 0).toFixed(2)}`],
-      ['PM10', `${safeNumber(model.pm10, 0).toFixed(2)}`],
-      ['NO2', `${safeNumber(model.no2, 0).toFixed(2)}`],
-      ['O3', `${safeNumber(model.o3, 0).toFixed(2)}`],
-      ['Population estimate', Number.isFinite(Number(cityData?.population?.estimate)) ? Number(cityData.population.estimate).toLocaleString() : (model.population > 0 ? model.population.toLocaleString() : 'Estimated')],
-    ];
-  }, [activeLocation, locationData, model, parsedPlace]);
+  }, [activeLocation, locationData, impactData, demographics, facilityData, profile]);
 
   const intelligence = useMemo(() => {
     if (!activeLocation || !model) return null;
-    return cityBrain.analyzeUrbanContext({
-      gis: {
-        layers: layers || {},
-        mapStyle: mapStyle || 'default',
-        terrainSubLayers: terrainSubLayers || {},
-      },
-      realtime: {
-        aqi: model.aqi,
-        rainfallMm: model.rainfall,
-        tempC: activeLocation.tempC ?? null,
-      },
-      simulation: simulationState || {},
-      facilities: {
-        hospitals: model.hospitals,
-        policeStations: model.police,
-        fireStations: model.fire,
-        schools: model.schools,
-      },
-      demographics: { ...demographics, population: model.population, growthRate: Number(model.growthRate) },
-      impact: {
-        risk: parseRiskNumeric01(
-          impactData?.risk ?? activeLocation?.impact?.risk,
-          0.32
-        ),
-      },
-      population: model.population,
-      economicProxy: activeLocation.economicProxy || {},
-    });
-  }, [activeLocation, model, layers, mapStyle, terrainSubLayers, simulationState, demographics, impactData]);
+    try {
+      return cityBrain.analyzeUrbanContext({
+        gis: { layers: layers || {}, mapStyle: mapStyle || 'default', terrainSubLayers: terrainSubLayers || {} },
+        realtime: { aqi: model.aqi, rainfallMm: model.rainfall, tempC: model.tempC },
+        simulation: simulationState || {},
+        facilities: {
+          hospitals: model.hospitals.value, policeStations: model.police.value,
+          fireStations: model.fire.value, schools: model.schools.value,
+        },
+        demographics: { ...demographics, population: model.population, growthRate: model.growthRate },
+        impact: { risk: model.floodRisk == null ? undefined : model.floodRisk / 100 },
+        population: model.population,
+        economicProxy: activeLocation.economicProxy || {},
+      });
+    } catch {
+      return null;
+    }
+  }, [activeLocation, model, layers, mapStyle, terrainSubLayers, simulationState, demographics]);
 
-  const aiRows = useMemo(() => {
-    if (!intelligence) return [];
-    const f = intelligence.features || {};
-    return [
-      ['Livability', `${safeNumber(intelligence.scores?.livability, 0)}/100`],
-      ['Risk', `${safeNumber(intelligence.scores?.risk, 0)}/100`],
-      ['Flood exposure', `${Math.round(safeNumber(f.floodExposure, 0) * 100)}%`],
-      ['Heat exposure', `${Math.round(safeNumber(f.heatExposure, 0) * 100)}%`],
-      ['Facility gap', `${Math.round(safeNumber(f.facilityGap, 0) * 100)}%`],
-      ['Infrastructure strain', `${Math.round(safeNumber(f.infraStrain, 0) * 100)}%`],
-      ['Growth pressure', `${Math.round(safeNumber(f.growthPressure, 0) * 100)}%`],
-    ];
-  }, [intelligence]);
-
-  const projectionRows = useMemo(() => {
-    const projections = Array.isArray(locationData?.scenarioProjections) ? locationData.scenarioProjections : [];
-    return projections.slice(0, 3).map((p) => [
-      String(p.year),
-      `Pop ${Number(p.population || 0).toLocaleString()} | Liv ${safeNumber(p.livability, 0)} | Risk ${safeNumber(p.risk, 0)}`,
-    ]);
-  }, [locationData]);
-
+  const projections = Array.isArray(locationData?.scenarioProjections) ? locationData.scenarioProjections.slice(0, 3) : [];
   const confidence = activeLocation?.dataConfidence || 'medium';
-  const confidenceUi =
-    confidence === 'high'
-      ? { label: 'High (API)', emoji: '🟢' }
-      : confidence === 'medium'
-        ? { label: 'Medium (mixed)', emoji: '🟡' }
-        : { label: 'Estimated (model)', emoji: '🔴' };
+  const confidenceLabel = confidence === 'high' ? 'Live API data' : confidence === 'medium' ? 'Mixed sources' : 'Model estimates';
+  const confidenceTone = confidence === 'high' ? 'var(--ur-good)' : confidence === 'medium' ? 'var(--ur-warn)' : 'var(--ur-poor)';
   const loadingBrain = Boolean(activeLocation?.isInitialLoading && !locationData?.cityBrain && !intelligence);
+  const aqiColor = categoryColorFromAqi(model?.aqi);
+  const Est = ({ on }) => (on ? <span className="ur-est">est.</span> : null);
 
   return (
     <AnimatePresence>
-      {activeLocation && model && (
+      {activeLocation && model && place && (
         <motion.section
-          initial={{ y: 20, opacity: 0, scale: 0.98 }}
-          animate={{ y: 0, opacity: 1, scale: 1 }}
-          exit={{ y: 16, opacity: 0, scale: 0.98 }}
-          transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          className="custom-scrollbar"
-          style={{
-            position: 'fixed', left: 86, bottom: 86, width: 380, maxHeight: '56vh',
-            zIndex: 21, pointerEvents: 'auto', overflow: 'auto',
-            borderRadius: 16, border: '1px solid rgba(255,255,255,0.12)',
-            background: 'rgba(15,23,42,0.84)', backdropFilter: 'blur(14px)',
-            boxShadow: '0 16px 34px rgba(2,6,23,0.3)', padding: 12, color: '#e2e8f0',
-          }}
+          key="place"
+          initial={{ x: -12, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          exit={{ x: -10, opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+          className="ur-place os-surface"
+          aria-label={`Location: ${place.title}`}
         >
-          <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: 8 }}>
+          <header>
+            <span className="ur-place__pin"><Icon name="places" /></span>
             <div>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>{headerLocation.title}</div>
-              <div style={{ color: '#93c5fd', fontSize: 11 }}>{headerLocation.meta}</div>
-              <div style={{ color: '#94a3b8', fontSize: 11 }}>Year {year} intelligence snapshot</div>
-              <div style={{ marginTop: 6, fontSize: 10, color: '#64748b' }}>
-                Data confidence: {confidenceUi.emoji} {confidenceUi.label}
-              </div>
+              <h2>{place.title}</h2>
+              <small>{place.region || 'Region unknown'}{place.lat != null ? ` · ${place.lat.toFixed(4)}°, ${place.lng.toFixed(4)}°` : ''}</small>
             </div>
-            <button type="button" onClick={onClose} style={closeBtn}>x</button>
+            <Tool icon="close" label="Close location" quiet onClick={onClose} />
           </header>
+          <div className="ur-place__body">
+            <Tabs label="Location detail" value={tab} select={setTab} items={{ overview: 'Overview', city: 'City', details: 'Details' }} />
 
-          {loadingBrain ? (
-            <section style={{ marginBottom: 10, padding: 10, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-              <div style={{ fontSize: 10, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 }}>CityBrain</div>
-              <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
-                <div style={{ flex: 1, height: 52, borderRadius: 10, background: 'rgba(255,255,255,0.06)' }} />
-                <div style={{ flex: 1, height: 52, borderRadius: 10, background: 'rgba(255,255,255,0.06)' }} />
-              </div>
-              <div style={{ height: 36, borderRadius: 8, background: 'rgba(255,255,255,0.05)' }} />
-            </section>
-          ) : intelligence ? (
-            <motion.section
-              initial={{ opacity: 0.85 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.25 }}
-              style={{ marginBottom: 10, padding: 10, borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-            >
-              <div style={{ fontSize: 10, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 6 }}>CityBrain</div>
-              <div style={{ display: 'flex', gap: 10, marginBottom: 8 }}>
-                <ScorePill label="Livability" value={safeNumber(intelligence.scores.livability, 0)} tone="good" />
-                <ScorePill label="Risk" value={safeNumber(intelligence.scores.risk, 0)} tone="risk" />
-              </div>
-              <p style={{ margin: 0, fontSize: 11, color: '#cbd5e1', lineHeight: 1.45 }}>{intelligence.summary}</p>
-              <div style={{ marginTop: 8, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 6 }}>
-                {[
-                  ['Infrastructure', `${safeNumber(intelligence.scores.infrastructure, 0)}/100`],
-                  ['Hospitals', `${safeNumber(intelligence.infrastructure?.hospitals, 0)}`],
-                  ['Schools', `${safeNumber(intelligence.infrastructure?.schools, 0)}`],
-                  ['Police / Fire', `${safeNumber(intelligence.infrastructure?.policeStations, 0)} / ${safeNumber(intelligence.infrastructure?.fireStations, 0)}`],
-                ].map(([label, value]) => (
-                  <div key={label} style={{ padding: '6px 8px', borderRadius: 10, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                    <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.4 }}>{label}</div>
-                    <div style={{ fontSize: 12, color: '#e2e8f0', fontWeight: 700 }}>{value}</div>
+            {tab === 'overview' && <>
+              <div className="ur-place__aq">
+                <div className="ur-hero__label">
+                  <span>Air quality</span>
+                  <span className="ur-fresh"><i style={{ background: confidenceTone }} />{confidenceLabel}</span>
+                </div>
+                <div className="ur-hero">
+                  <strong style={{ color: model.aqi == null ? 'var(--ur-text-3)' : aqiColor }}>{fmt(model.aqi)}</strong>
+                  <div className="ur-hero__meta">
+                    <small>AQI</small>
+                    {model.aqi != null && <Pill tone={aqiColor}>{categoryNameFromAqi(model.aqi)}</Pill>}
                   </div>
-                ))}
+                </div>
+                <AqiScale value={model.aqi} />
+                {Object.values(model.pollutants).some((v) => v != null) ? (
+                  <div className="ur-stats" style={{ '--cols': 2 }}>
+                    {Object.entries({ pm25: 'PM₂.₅', pm10: 'PM₁₀', no2: 'NO₂', so2: 'SO₂', o3: 'O₃', co: 'CO' })
+                      .filter(([k]) => model.pollutants[k] != null)
+                      .map(([k, label]) => <Stat key={k} label={label} value={fmt(model.pollutants[k], k === 'co' ? 1 : 0)} unit={k === 'co' ? 'mg/m³' : 'µg/m³'} />)}
+                  </div>
+                ) : <small className="ur-note">No pollutant breakdown from the data source for this point.</small>}
+                {model.aqiSource && <small className="ur-note" style={{ marginTop: 8 }}>Source · {model.aqiSource}</small>}
               </div>
-              <ul style={{ margin: '8px 0 0', paddingLeft: 16, fontSize: 11, color: '#e2e8f0' }}>
-                {intelligence.insights.slice(0, 3).map((i) => (
-                  <li key={i.id} style={{ marginBottom: 4 }}>{i.text}</li>
-                ))}
-              </ul>
-              <div style={{ marginTop: 8, fontSize: 10, color: '#94a3b8' }}>Recommendations</div>
-              <ul style={{ margin: '4px 0 0', paddingLeft: 16, fontSize: 11, color: '#a5b4fc' }}>
-                {intelligence.recommendations.slice(0, 3).map((r) => (
-                  <li key={r.id} style={{ marginBottom: 4 }}>{r.text}</li>
-                ))}
-              </ul>
-            </motion.section>
-          ) : null}
 
-          <Group title="Environment" rows={[["Rainfall", `${safeNumber(model.rainfall, 0)} mm`], ['Rain prob.', `${safeNumber(model.rainProbability, 0)}%`], ['AQI', String(safeNumber(model.aqi, 0))], ['Green cover', `${safeNumber(model.greenCover, 0)}%`], ['Temperature', model.tempC == null ? 'N/A' : `${safeNumber(model.tempC, 0).toFixed(1)} C`], ['Humidity', model.humidity == null ? 'N/A' : `${safeNumber(model.humidity, 0).toFixed(1)}%`], ['CO2', model.co2 == null ? 'N/A' : `${safeNumber(model.co2, 0).toFixed(2)}`], ['O2', model.o2 == null ? 'N/A' : `${safeNumber(model.o2, 0).toFixed(2)}`], ['PM2.5', model.pm25 == null ? 'N/A' : `${safeNumber(model.pm25, 0).toFixed(2)}`], ['PM10', model.pm10 == null ? 'N/A' : `${safeNumber(model.pm10, 0).toFixed(2)}`], ['NO2', model.no2 == null ? 'N/A' : `${safeNumber(model.no2, 0).toFixed(2)}`], ['O3', model.o3 == null ? 'N/A' : `${safeNumber(model.o3, 0).toFixed(2)}`]]} />
-          <Group title="Infrastructure" rows={[['Hospitals', model.hospitals], ['Police', model.police], ['Fire', model.fire], ['Schools', model.schools]]} />
-          <Group title="Demographics" rows={[['Population', model.population > 0 ? model.population.toLocaleString() : 'N/A'], ['Growth', `${model.growthRate}%`], ['TFR', model.tfr]]} />
-          <Group title="Economy" rows={[['Economic loss', `Rs ${safeNumber(model.economicLoss, 0).toFixed(1)} Cr`], ['Affected people', Math.round(safeNumber(model.affectedPopulation, 0)).toLocaleString()]]} />
-          <Group title="Risk" rows={[['Flood risk', `${safeNumber(model.floodRisk, 0)}%`], ['Heat risk', `${safeNumber(model.heatRisk, 0)}%`], ['Health risk', `${safeNumber(model.healthRisk, 0)}%`]]} />
-          <Group title="Overall" rows={[['Livability score', `${safeNumber(model.livability, 0)}/100`], ['Risk level', model.riskLevel]]} />
-          <Group title="API Data" rows={apiRows} />
-          <Group title="AI Signals" rows={aiRows} />
-          {projectionRows.length > 0 && <Group title="AI Projections" rows={projectionRows} />}
-          {locationData?.analysis && (
-            <section style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 8, marginTop: 8 }}>
-              <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.6 }}>AI Analysis</div>
-              <div style={{ fontSize: 12, lineHeight: 1.5, color: '#cbd5e1' }}>{String(locationData.analysis)}</div>
-            </section>
-          )}
+              {(model.tempC != null || model.humidity != null || model.rainfall != null) && (
+                <Section title="Weather">
+                  <div className="ur-stats" style={{ '--cols': 3 }}>
+                    <Stat label="Temperature" value={fmt(model.tempC, 1)} unit={model.tempC != null ? '°C' : null} />
+                    <Stat label="Humidity" value={fmt(model.humidity)} unit={model.humidity != null ? '%' : null} />
+                    <Stat label="Rainfall" value={fmt(model.rainfall, 1)} unit={model.rainfall != null ? 'mm' : null} hint={model.rainProbability != null ? `${Math.round(model.rainProbability)}% chance` : null} />
+                  </div>
+                </Section>
+              )}
+
+              {loadingBrain ? (
+                <div className="ur-skeleton" style={{ position: 'static', width: 'auto', marginTop: 14 }}><i style={{ width: '40%' }} /><div><b /><b /></div></div>
+              ) : intelligence ? (
+                <Section title="CityBrain" aside={<small>model output · {year}</small>}>
+                  <div className="ur-place__scores">
+                    <Stat label="Livability" value={Math.round(intelligence.scores?.livability ?? 0)} unit="/100" tone="var(--ur-good)" />
+                    <Stat label="Risk" value={Math.round(intelligence.scores?.risk ?? 0)} unit="/100" tone="var(--ur-bad)" />
+                  </div>
+                  {intelligence.summary && <p>{intelligence.summary}</p>}
+                  {intelligence.insights?.length > 0 && <ul className="ur-place__insights">{intelligence.insights.slice(0, 3).map((i) => <li key={i.id}>{i.text}</li>)}</ul>}
+                </Section>
+              ) : null}
+            </>}
+
+            {tab === 'city' && <>
+              <Section title="Infrastructure" aside={<small>{[model.hospitals, model.police, model.fire, model.schools].some((f) => f.estimated) ? 'est. = per-capita estimate' : ''}</small>}>
+                <div className="ur-stats" style={{ '--cols': 2 }}>
+                  <Stat label={<>Hospitals<Est on={model.hospitals.estimated} /></>} value={fmt(model.hospitals.value)} />
+                  <Stat label={<>Police<Est on={model.police.estimated} /></>} value={fmt(model.police.value)} />
+                  <Stat label={<>Fire stations<Est on={model.fire.estimated} /></>} value={fmt(model.fire.value)} />
+                  <Stat label={<>Schools<Est on={model.schools.estimated} /></>} value={fmt(model.schools.value)} />
+                </div>
+              </Section>
+              <Section title="Demographics">
+                <dl className="ur-kv">
+                  <dt>Population</dt><dd>{model.population ? Math.round(model.population).toLocaleString('en-IN') : '—'}</dd>
+                  <dt>Growth</dt><dd>{model.growthRate == null ? '—' : `${model.growthRate.toFixed(2)}%`}</dd>
+                </dl>
+              </Section>
+              {(model.floodRisk != null || model.economicLoss != null || model.affected != null) && (
+                <Section title="Impact" aside={<small>scenario model</small>}>
+                  <dl className="ur-kv">
+                    {model.floodRisk != null && <><dt>Flood risk</dt><dd>{model.floodRisk}%</dd></>}
+                    {model.economicLoss != null && <><dt>Economic loss</dt><dd>₹{model.economicLoss.toFixed(1)} Cr</dd></>}
+                    {model.affected != null && <><dt>People affected</dt><dd>{Math.round(model.affected).toLocaleString('en-IN')}</dd></>}
+                  </dl>
+                </Section>
+              )}
+              {intelligence?.recommendations?.length > 0 && (
+                <Section title="Recommendations" aside={<small>CityBrain</small>}>
+                  <ul className="ur-place__insights">{intelligence.recommendations.slice(0, 3).map((r) => <li key={r.id}>{r.text}</li>)}</ul>
+                </Section>
+              )}
+            </>}
+
+            {tab === 'details' && <>
+              <Section title="Location">
+                <dl className="ur-kv">
+                  <dt>Place</dt><dd>{activeLocation.placeName || place.title}</dd>
+                  <dt>Coordinates</dt><dd>{place.lat != null ? `${place.lat.toFixed(5)}, ${place.lng.toFixed(5)}` : '—'}</dd>
+                  <dt>Data confidence</dt><dd>{confidenceLabel}</dd>
+                  {model.co2 != null && <><dt>CO₂</dt><dd>{model.co2.toFixed(1)}</dd></>}
+                </dl>
+              </Section>
+              {intelligence?.features && (
+                <Section title="AI signals" aside={<small>model output</small>}>
+                  {[['Flood exposure', 'floodExposure'], ['Heat exposure', 'heatExposure'], ['Facility gap', 'facilityGap'], ['Infrastructure strain', 'infraStrain'], ['Growth pressure', 'growthPressure']]
+                    .filter(([, k]) => Number.isFinite(Number(intelligence.features[k])))
+                    .map(([label, k]) => (
+                      <div key={k} className="ur-hbar"><span>{label}</span><i><b style={{ width: `${Math.round(Number(intelligence.features[k]) * 100)}%` }} /></i><span>{Math.round(Number(intelligence.features[k]) * 100)}%</span></div>
+                    ))}
+                </Section>
+              )}
+              {projections.length > 0 && (
+                <Section title="Projections" aside={<small>scenario model</small>}>
+                  <dl className="ur-kv">{projections.map((p) => <Fragment key={p.year}><dt>{p.year}</dt><dd>Pop {Number(p.population || 0).toLocaleString('en-IN')} · Liv {Math.round(Number(p.livability) || 0)} · Risk {Math.round(Number(p.risk) || 0)}</dd></Fragment>)}</dl>
+                </Section>
+              )}
+              {locationData?.analysis && (
+                <Section title="AI analysis"><p>{String(locationData.analysis)}</p></Section>
+              )}
+            </>}
+          </div>
         </motion.section>
       )}
     </AnimatePresence>
   );
 });
-
-function ScorePill({ label, value, tone }) {
-  const bg = tone === 'good' ? 'rgba(34,197,94,0.15)' : 'rgba(248,113,113,0.15)';
-  const fg = tone === 'good' ? '#86efac' : '#fca5a5';
-  return (
-    <div style={{ flex: 1, padding: '6px 8px', borderRadius: 10, background: bg, border: '1px solid rgba(255,255,255,0.08)' }}>
-      <div style={{ fontSize: 9, color: '#94a3b8', textTransform: 'uppercase' }}>{label}</div>
-      <div style={{ fontSize: 18, fontWeight: 700, color: fg }}>{value}</div>
-    </div>
-  );
-}
-
-function Group({ title, rows }) {
-  return (
-    <section style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 8, marginTop: 8 }}>
-      <div style={{ fontSize: 11, color: '#93c5fd', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 0.6 }}>{title}</div>
-      {rows.map(([k, v]) => (
-        <div key={k} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, padding: '2px 0' }}>
-          <span style={{ color: '#94a3b8' }}>{k}</span>
-          <span>{v}</span>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-const closeBtn = {
-  width: 24, height: 24, borderRadius: 8, border: '1px solid rgba(255,255,255,0.14)',
-  color: '#cbd5e1', background: 'rgba(255,255,255,0.04)', cursor: 'pointer',
-};
 
 export default ContextCard;

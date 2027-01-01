@@ -192,7 +192,7 @@ class MapEngine {
     }
 
     this._currentStyle = startupStyle;
-    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    // Navigation (zoom / compass / pitch) is rendered by the app's own map-control stack (ui/workspace/Navigation.jsx).
     map.on('styleimagemissing', (event) => {
       const imageId = String(event?.id ?? '');
       if (imageId.trim() !== '') return;

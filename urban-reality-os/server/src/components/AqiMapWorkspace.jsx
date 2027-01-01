@@ -1,5 +1,6 @@
-import {AirTabs,AirTime,Panel} from '../ui/workspace/Controls';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {AirTabs,Panel,Pill,Stat} from '../ui/workspace/Controls';
+import {AqiScale} from '../ui/workspace/Charts';
+import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
   aqiAtHorizon,
@@ -926,207 +927,115 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   useEffect(()=>{if(focusHotspots)setHotspotsOpen(true)},[focusHotspots]);
   useEffect(()=>{if(page==='status')setStatusOpen(true)},[page]);
   if(!aqiMode || !['overview','status'].includes(page))return null;
-  return <Panel title="Air intelligence" icon="air" close={()=>setPage(null)}>
+  const regionalColor=categoryColorFromAqi(regionalAqi);
+  return <Panel title="Air quality network" subtitle={`Delhi NCR · ${overview.withData || 0} stations · ${sourceBadge.text}`} icon="station" close={()=>setPage(null)}>
     <AirTabs/>
-    <AirTime/>
     <div className="os-network">
-          <div className="aqi-left-dock__summary">
-            <div style={{ fontSize: 34, fontWeight: 800, color: categoryColorFromAqi(regionalAqi), lineHeight: 1.05 }}>
-              {loading && regionalAqi == null ? '…' : formatAqi(regionalAqi)}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 700, color: categoryColorFromAqi(regionalAqi), textTransform: 'uppercase' }}>
-              {categoryNameFromAqi(regionalAqi) || '—'}
-            </div>
-            <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 4 }}>
-              {overview.withData || 0} stations · {sourceBadge.text}
-            </div>
+      <div className="aqi-left-dock__summary">
+        <div className="ur-network-hero">
+          <strong style={{color:regionalColor}}>{loading && regionalAqi == null ? '…' : formatAqi(regionalAqi)}</strong>
+          <div>
+            <Pill tone={regionalColor}>{categoryNameFromAqi(regionalAqi) || '—'}</Pill>
             <div className="aqi-left-dock__live">
-              <span style={{ width: 6, height: 6, borderRadius: 99, background: sourceBadge.tone, flexShrink: 0 }} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{horizonTitle}</span>
+              <span style={{ width: 7, height: 7, borderRadius: 99, background: sourceBadge.tone, flexShrink: 0 }} />
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Regional AQI · {horizonTitle}</span>
             </div>
-            {trend12 != null && (
-              <div style={{ fontSize: 11, color: trend12 >= 0 ? '#fbbf24' : '#86efac', marginTop: 6 }}>
-                {trend12 >= 0 ? '↑' : '↓'} {Math.abs(trend12).toFixed(0)}% expected in 12h
-              </div>
-            )}
-            {peakAcross && (
-              <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(148,163,184,0.14)' }}>
-                <div style={{ fontSize: 9, color: '#64748b', letterSpacing: '0.06em' }}>PEAK FORECAST</div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: categoryColorFromAqi(peakAcross.aqi) }}>
-                  {formatAqi(peakAcross.aqi)} AQI · +{peakAcross.horizon}h
-                </div>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setPage('station');
-              }}
-              style={{
-                marginTop: 10,
-                width: '100%',
-                border: '1px solid rgba(56,189,248,0.45)',
-                background: 'rgba(14,165,233,0.18)',
-                color: '#e0f2fe',
-                borderRadius: 8,
-                padding: '7px 10px',
-                fontSize: 11,
-                fontWeight: 700,
-                cursor: 'pointer',
-                letterSpacing: '0.04em',
-              }}
-            >
-              Inspect station
-            </button>
-            {loading && (
-              <div style={{ fontSize: 10, color: '#93c5fd', marginTop: 6 }}>Loading NCR monitoring network…</div>
-            )}
-            {warming && !surface?.forecast_complete && (
-              <div style={{ fontSize: 10, color: '#93c5fd', marginTop: 4 }}>
-                Warming forecasts… {surface?.stations_with_forecast ?? 0}/{surface?.stations_with_current ?? '—'}
-              </div>
-            )}
-            {error && <div style={{ fontSize: 10, color: '#fecaca', marginTop: 4 }}>{error}</div>}
           </div>
+        </div>
+        <AqiScale value={Number.isFinite(Number(regionalAqi))?Number(regionalAqi):null}/>
+        <div className="ur-stats" style={{'--cols':2}}>
+          <Stat label="12-hour outlook" value={trend12 != null ? `${trend12 >= 0 ? '↑' : '↓'} ${Math.abs(trend12).toFixed(0)}%` : '—'} tone={trend12 == null ? undefined : trend12 >= 0 ? 'var(--ur-warn)' : 'var(--ur-good)'}/>
+          <Stat label="Peak forecast" value={peakAcross ? formatAqi(peakAcross.aqi) : '—'} hint={peakAcross ? `at +${peakAcross.horizon}h` : 'no forecast yet'} tone={peakAcross ? categoryColorFromAqi(peakAcross.aqi) : undefined}/>
+        </div>
+        <div className="ur-actions" style={{justifyContent:'stretch'}}>
+          <button type="button" className="ur-btn ur-btn--primary" style={{flex:1}} onClick={() => setPage('station')}>Inspect station</button>
+          <button type="button" className="ur-btn" style={{flex:1}} onClick={() => setPage('analytics')}>Compare stations</button>
+        </div>
+        {loading && <p role="status">Loading NCR monitoring network…</p>}
+        {warming && !surface?.forecast_complete && <p role="status">Warming forecasts… {surface?.stations_with_forecast ?? 0}/{surface?.stations_with_current ?? '—'}</p>}
+        {error && <div className="ur-alert" role="alert">{error}</div>}
+      </div>
 
-          <div className="aqi-left-dock__controls">
-            <button
-              type="button"
-              className={`aqi-left-dock__chip${alertsOpen ? ' is-active' : ''}`}
-              onClick={() => setAlertsOpen(!alertsOpen)}
-            >
-              <span style={{
-                width: 6,
-                height: 6,
-                borderRadius: 99,
-                background: aqiAlerts[0] ? alertSeverityColor(aqiAlerts[0].severity) : '#22c55e',
-              }}
-              />
-              ALERTS{aqiAlerts.length ? ` (${aqiAlerts.length})` : ''}
+      <div className="aqi-left-dock__controls">
+        <button type="button" className={`aqi-left-dock__chip${alertsOpen ? ' is-active' : ''}`} onClick={() => setAlertsOpen(!alertsOpen)} aria-pressed={alertsOpen}>
+          <span style={{ width: 7, height: 7, borderRadius: 99, background: aqiAlerts[0] ? alertSeverityColor(aqiAlerts[0].severity) : '#22c55e' }} />
+          Alerts{aqiAlerts.length ? ` · ${aqiAlerts.length}` : ''}
+        </button>
+        <button type="button" className={`aqi-left-dock__chip${statusOpen ? ' is-active' : ''}`} onClick={() => setStatusOpen((v) => !v)} aria-pressed={statusOpen}>
+          <span style={{ width: 7, height: 7, borderRadius: 99, background: surface ? '#22c55e' : '#eab308' }} />
+          Data pipeline
+        </button>
+      </div>
+
+      {alertsOpen && (
+        <div className="aqi-left-dock__drawer aqi-scroll">
+          {!aqiAlerts.length && <p>No threshold or deterioration alerts from the current forecast.</p>}
+          {aqiAlerts.map((a) => (
+            <button key={a.id} type="button" className="ur-result" style={{ cursor: a.stationId ? 'pointer' : 'default' }}
+              onClick={() => { if (a.stationId) selectStation(a.stationId, { fly: true, open: true }); }}>
+              <span style={{ color: alertSeverityColor(a.severity), fontWeight: 600, fontSize: 11.5 }}>{a.severity}</span>
+              <b style={{ fontWeight: 600 }}>{a.title}</b>
+              <small>{a.message}</small>
+              <small>{a.location}</small>
             </button>
-            <button
-              type="button"
-              className={`aqi-left-dock__chip${statusOpen ? ' is-active' : ''}`}
-              onClick={() => setStatusOpen((v) => !v)}
-            >
-              <span style={{ width: 6, height: 6, borderRadius: 99, background: surface ? '#22c55e' : '#fbbf24' }} />
-              SYSTEM
-            </button>
-          </div>
+          ))}
+        </div>
+      )}
 
-          {alertsOpen && (
-            <div className="aqi-left-dock__drawer aqi-scroll">
-              <div style={{ fontWeight: 700, marginBottom: 6, fontSize: 10, letterSpacing: '0.06em', color: '#94a3b8' }}>
-                ACTIVE ALERTS
-              </div>
-              {!aqiAlerts.length && (
-                <div style={{ color: '#64748b' }}>No threshold / deterioration alerts from current forecast.</div>
-              )}
-              {aqiAlerts.map((a) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => {
-                    if (a.stationId) selectStation(a.stationId, { fly: true, open: true });
-                  }}
-                  style={{
-                    display: 'block',
-                    width: '100%',
-                    textAlign: 'left',
-                    border: '1px solid rgba(148,163,184,0.16)',
-                    background: 'rgba(15,23,42,0.45)',
-                    color: '#e2e8f0',
-                    borderRadius: 8,
-                    padding: 8,
-                    marginBottom: 6,
-                    cursor: a.stationId ? 'pointer' : 'default',
-                  }}
-                >
-                  <div style={{ color: alertSeverityColor(a.severity), fontWeight: 700, fontSize: 10 }}>{a.severity}</div>
-                  <div style={{ fontWeight: 700, marginTop: 2 }}>{a.title}</div>
-                  <div style={{ color: '#cbd5e1', marginTop: 2 }}>{a.message}</div>
-                  <div style={{ color: '#94a3b8', marginTop: 2, fontSize: 10 }}>{a.location}</div>
-                </button>
-              ))}
-            </div>
-          )}
+      {statusOpen && (
+        <div className="aqi-left-dock__drawer">
+          <dl className="ur-kv" style={{margin:0}}>
+            {[
+              ['CPCB', surface?.cpcb_status === 'connected' ? 'Primary' : 'Unavailable'],
+              ['CAMS', surface?.secondary_status === 'connected' ? 'Connected' : '—'],
+              ['LightGBM', surface?.forecast_complete ? 'Ready' : 'Warming'],
+              ['Forecast API', error ? 'Degraded' : 'Operational'],
+            ].map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}
+          </dl>
+        </div>
+      )}
 
-          {statusOpen && (
-            <div className="aqi-left-dock__drawer">
-              <div style={{ fontWeight: 700, marginBottom: 6, fontSize: 10, letterSpacing: '0.06em', color: '#94a3b8' }}>
-                DATA PIPELINE
-              </div>
-              {[
-                ['CPCB', surface?.cpcb_status === 'connected' ? 'Primary' : 'Unavailable'],
-                ['CAMS', surface?.secondary_status === 'connected' ? 'Connected' : '—'],
-                ['LightGBM', surface?.forecast_complete ? 'Ready' : 'Warming'],
-                ['Forecast API', error ? 'Degraded' : 'Operational'],
-              ].map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4, color: '#cbd5e1' }}>
-                  <span style={{ color: '#94a3b8' }}>{k}</span>
-                  <span>{v}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="aqi-left-dock__hotspots">
-            <button
-              type="button"
-              className="aqi-left-dock__hotspots-head"
-              onClick={() => setHotspotsOpen((v) => !v)}
-            >
-              HOTSPOTS · {mapHorizon === 'current' ? 'NOW' : `+${mapHorizon}H`} {hotspotsOpen ? '▾' : '▸'}
-            </button>
-            {hotspotsOpen && (
-              <div className="aqi-left-dock__hotspots-scroll aqi-scroll">
-                {hotspots.length === 0 && (
-                  <div style={{ fontSize: 10, color: '#64748b' }}>Waiting for station data…</div>
-                )}
-                {hotspots.map((h, i) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    className="aqi-hotspot-row"
-                    onClick={() => selectStation(h.id, { fly: true, open: true })}
-                  >
-                    <span className="aqi-hotspot-row__rank">#{String(i + 1).padStart(2, '0')}</span>
-                    <span className="aqi-hotspot-row__name">{h.name}</span>
-                    <span className="aqi-hotspot-row__aqi" style={{ color: categoryColorFromAqi(h.aqi) }}>
-                      {formatAqi(h.aqi)}
+      <div className="aqi-left-dock__hotspots">
+        <button type="button" className="aqi-left-dock__hotspots-head" onClick={() => setHotspotsOpen((v) => !v)} aria-expanded={hotspotsOpen}>
+          <span>Hotspots · {mapHorizon === 'current' ? 'now' : `+${mapHorizon}h`}</span><span aria-hidden="true">{hotspotsOpen ? '▾' : '▸'}</span>
+        </button>
+        {hotspotsOpen && (
+          <div className="aqi-left-dock__hotspots-scroll aqi-scroll">
+            {hotspots.length === 0 && <p>Waiting for station data…</p>}
+            {hotspots.map((h, i) => (
+              <button key={h.id} type="button" className="aqi-hotspot-row" onClick={() => selectStation(h.id, { fly: true, open: true })}>
+                <span className="aqi-hotspot-row__rank">{String(i + 1).padStart(2, '0')}</span>
+                <span className="aqi-hotspot-row__name">{h.name}</span>
+                <span className="aqi-hotspot-row__aqi" style={{ color: categoryColorFromAqi(h.aqi) }}>{formatAqi(h.aqi)}</span>
+                <span className="aqi-hotspot-row__meta">
+                  {h.category || '—'}
+                  {h.trendPct != null ? (
+                    <span style={{ color: h.trendDirection === 'up' ? '#fbbf24' : '#86efac' }}>
+                      {' · '}{h.trendDirection === 'up' ? '↑' : h.trendDirection === 'down' ? '↓' : '→'} {Math.abs(h.trendPct).toFixed(0)}%
                     </span>
-                    <span className="aqi-hotspot-row__meta">
-                      {h.category || '—'}
-                      {h.trendPct != null ? (
-                        <span style={{ color: h.trendDirection === 'up' ? '#fbbf24' : '#86efac' }}>
-                          {' · '}{h.trendDirection === 'up' ? '↑' : h.trendDirection === 'down' ? '↓' : '→'} {Math.abs(h.trendPct).toFixed(0)}%
-                        </span>
-                      ) : null}
-                      {h.peak ? ` · peak +${h.peak.hour}h` : ''}
-                      {' · '}{h.severity}
-                    </span>
-                  </button>
-                ))}
-                {(alertFeed[0] || alert) ? (
-                  <div className="aqi-left-alert">
-                    <div style={{ fontWeight: 700, color: '#fecaca' }}>
-                      ⚠ {(alertFeed[0] || alert).title || 'AIR QUALITY ALERT'}
-                    </div>
-                    <div style={{ color: '#fee2e2', marginTop: 4 }}>
-                      {alertFeed[0]
-                        ? alertFeed[0].message
-                        : `${alert.name}: AQI expected to exceed 200 within ~${alert.hoursAhead}h (${formatAqi(alert.predictedAqi)})`}
-                    </div>
-                  </div>
-                ) : null}
+                  ) : null}
+                  {h.peak ? ` · peak +${h.peak.hour}h` : ''}
+                  {' · '}{h.severity}
+                </span>
+              </button>
+            ))}
+            {(alertFeed[0] || alert) ? (
+              <div className="aqi-left-alert">
+                <strong style={{ color: '#fca5a5', display:'block' }}>{(alertFeed[0] || alert).title || 'Air quality alert'}</strong>
+                <span style={{ color: '#fecaca' }}>
+                  {alertFeed[0]
+                    ? alertFeed[0].message
+                    : `${alert.name}: AQI expected to exceed 200 within ~${alert.hoursAhead}h (${formatAqi(alert.predictedAqi)})`}
+                </span>
               </div>
-            )}
+            ) : null}
           </div>
+        )}
+      </div>
     </div>
     <details className="os-key"><summary>India AQI scale</summary>
     {[[50,'Good'],[100,'Satisfactory'],[200,'Moderately polluted'],[300,'Poor'],[400,'Very poor'],[500,'Severe']].map(([n,label],i)=><div key={n}><i style={{background:categoryColorFromAqi(n)}}/>{label}<b>{[0,51,101,201,301,401][i]}–{n}</b></div>)}</details>
-    <button className="ur-result" onClick={()=>setPage('environment')}>Layers & visibility →</button>
-    <button className="ur-result" onClick={()=>setPage('analytics')}>Compare stations →</button>
+    <button className="ur-result" onClick={()=>setPage('environment')}>Layers & visibility<small>Heatmap, H3 surface, fire and smoke</small></button>
   </Panel>;
 });
 export default AqiMapWorkspace;

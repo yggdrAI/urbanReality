@@ -30,7 +30,7 @@ export const DOCK_GROUPS = [
   },
   {
     id: 'infra',
-    label: 'Infrastructure',
+    label: 'Infra',
     items: ['road', 'road_arterial', 'powerplant', 'waterplant', 'solarplant'],
   },
   {

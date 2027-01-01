@@ -10,6 +10,8 @@ import {
   safeAqiNumber,
 } from '../adapters/aqiForecastAdapter';
 import { flyToLngLat } from '../engines/DigitalTwinEngine';
+import { Icon, Tool, Section, Pill } from '../ui/workspace/Controls';
+import { AqiScale } from '../ui/workspace/Charts';
 
 /**
  * Click buildings / map → environmental twin selection from nearest REAL station.
@@ -105,82 +107,65 @@ const TwinBuildingInspector = memo(function TwinBuildingInspector() {
   ]);
 
   if (!twinSelection) return null;
-
-  const color = categoryColorFromAqi(twinSelection.aqi) || '#94a3b8';
-
+  const color = categoryColorFromAqi(twinSelection.aqi) || 'var(--ur-text-3)';
+  const isForecast = twinSelection.horizon !== 'current';
+  const title = twinSelection.buildingType || twinSelection.buildingHeightM != null ? 'Building' : 'Selected area';
+  const kind = (text) => (/^REAL/i.test(text || '') ? 'real' : /^MODEL/i.test(text || '') ? 'model' : 'visual');
+  const kindLabel = { real: 'Real', model: 'Modelled', visual: 'Visual' };
   return (
-    <div className="dt-inspect aqi-glass" role="dialog" aria-label="Location environmental context">
-      <div className="dt-inspect__head">
+    <aside className="dt-inspect ur-inspector os-surface" role="dialog" aria-label="Location environmental context">
+      <header>
+        <span className="ur-inspector__icon"><Icon name={twinSelection.buildingType || twinSelection.buildingHeightM != null ? 'building' : 'places'} size={20} /></span>
         <div>
-          <div className="dt-inspect__kicker">Digital twin · location</div>
-          <div className="dt-inspect__title">
-            {twinSelection.stationName || 'Selected area'}
-          </div>
+          <h2>{title}{twinSelection.buildingType ? ` · ${String(twinSelection.buildingType)}` : ''}</h2>
+          <small>{Number(twinSelection.lat).toFixed(5)}°, {Number(twinSelection.lng).toFixed(5)}° · Digital twin</small>
         </div>
-        <button type="button" className="dt-inspect__close" onClick={() => clearTwinSelection?.()}>
-          Close
-        </button>
-      </div>
-
-      <div className="dt-inspect__aqi" style={{ color }}>
-        <span className="dt-inspect__aqi-val">
-          {twinSelection.aqi == null ? '—' : Math.round(twinSelection.aqi)}
-        </span>
-        <span className="dt-inspect__aqi-meta">
-          {twinSelection.category || '—'}
-          <br />
-          {twinSelection.horizon === 'current' ? 'NOW' : `+${twinSelection.horizon}H`}
-        </span>
-      </div>
-
-      <div className="dt-inspect__grid">
-        {twinSelection.distanceKm != null && (
-          <div>
-            <span>Nearest station</span>
-            <strong>{twinSelection.distanceKm.toFixed(1)} km</strong>
+        <Tool icon="close" label="Close inspector" quiet onClick={() => clearTwinSelection?.()} />
+      </header>
+      <div className="ur-inspector__body">
+        <Section title="Properties">
+          <dl className="ur-kv">
+            <dt>Type</dt><dd>{twinSelection.buildingType ? String(twinSelection.buildingType) : 'Area pick'}</dd>
+            <dt>Height</dt><dd>{twinSelection.buildingHeightM != null ? `${twinSelection.buildingHeightM.toFixed(1)} m` : '—'}</dd>
+            <dt>Nearest station</dt><dd>{twinSelection.stationName || '—'}</dd>
+            <dt>Distance</dt><dd>{twinSelection.distanceKm != null ? `${twinSelection.distanceKm.toFixed(1)} km` : '—'}</dd>
+          </dl>
+        </Section>
+        <Section title="Air quality" aside={<small>{isForecast ? `forecast +${twinSelection.horizon}h` : 'latest reading'}</small>}>
+          <div className="ur-hero">
+            <strong style={{ color, fontSize: 40 }}>{twinSelection.aqi == null ? '—' : Math.round(twinSelection.aqi)}</strong>
+            <div className="ur-hero__meta">
+              {twinSelection.category && <Pill tone={color}>{twinSelection.category}</Pill>}
+              <small>from {twinSelection.stationName || 'no station within 35 km'}</small>
+            </div>
           </div>
-        )}
-        {twinSelection.buildingHeightM != null && (
-          <div>
-            <span>Building height</span>
-            <strong>{Math.round(twinSelection.buildingHeightM)} m</strong>
+          <AqiScale value={twinSelection.aqi} />
+        </Section>
+        <Section title="Data provenance">
+          <div className="ur-prov">
+            {[['AQI', twinSelection.provenance?.aqi], ['Building', twinSelection.provenance?.building], ['Shading', twinSelection.provenance?.shading]].map(([k, v]) => (
+              <div key={k}><Icon name={k === 'AQI' ? 'air' : k === 'Building' ? 'building' : 'sun'} size={15} />{k}<b data-kind={kind(v)} title={v}>{kindLabel[kind(v)]}</b></div>
+            ))}
           </div>
-        )}
-        {twinSelection.buildingType && (
-          <div>
-            <span>OSM class</span>
-            <strong>{String(twinSelection.buildingType)}</strong>
-          </div>
-        )}
-      </div>
-
-      <div className="dt-inspect__prov">
-        <div>AQI: {twinSelection.provenance?.aqi}</div>
-        <div>Building: {twinSelection.provenance?.building}</div>
-        <div>Shading: {twinSelection.provenance?.shading}</div>
-      </div>
-
-      <div className="dt-inspect__actions">
-        {twinSelection.stationId && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!aqiMode) setAqiMode?.(true);
-              setStationId?.(String(twinSelection.stationId));
-            }}
-          >
-            Open station forecast
+        </Section>
+        <div className="ur-actions" style={{ justifyContent: 'stretch' }}>
+          {twinSelection.stationId && (
+            <button type="button" className="ur-btn ur-btn--primary" style={{ flex: 1 }}
+              onClick={() => {
+                if (!aqiMode) setAqiMode?.(true);
+                setStationId?.(String(twinSelection.stationId));
+                useMapStore.getState().setWorkspace?.('station');
+                clearTwinSelection?.();
+              }}>
+              Open station forecast
+            </button>
+          )}
+          <button type="button" className="ur-btn" style={{ flex: 1 }} onClick={() => flyToLngLat(twinSelection.lng, twinSelection.lat, { zoom: 16, pitch: 62 })}>
+            Fly here
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => flyToLngLat(twinSelection.lng, twinSelection.lat, { zoom: 16, pitch: 62 })}
-        >
-          Fly here
-        </button>
+        </div>
       </div>
-    </div>
+    </aside>
   );
 });
-
 export default TwinBuildingInspector;

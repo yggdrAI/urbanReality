@@ -98,6 +98,16 @@ export default function SimulationShell({
     }
   }, [buildEngine, cityEngine, engines?.citySimulationEngine, engines?.trafficEngine]);
 
+  // Leaving simulation from the global top bar unmounts this shell: pause the
+  // clock with the real engine and drop any in-progress placement.
+  useEffect(() => {
+    const engine = cityEngine || engines?.citySimulationEngine;
+    return () => {
+      try { SimulationClock.pause({ cityEngine: engine }); } catch { /* already paused */ }
+      try { SimulationInteraction.cancel(); } catch { /* nothing to cancel */ }
+    };
+  }, [cityEngine, engines?.citySimulationEngine]);
+
   useSimulationKeyboard({
     buildEngine,
     enabled: appMode === 'simulation' && Boolean(buildEngine),

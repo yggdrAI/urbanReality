@@ -30,6 +30,17 @@ export default memo(function TopSearch({onLocationSelect}) {
     return [...all,...remote].slice(0,12);
   },[q,stations,history,remote]);
 
+  // Ctrl/⌘ K focuses search (simulation mode keeps Ctrl K for its AI command bar).
+  useEffect(()=>{
+    const onKey=e=>{
+      if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k')return;
+      if(useMapStore.getState().appMode==='simulation')return;
+      e.preventDefault();
+      root.current?.querySelector('input')?.focus();
+    };
+    window.addEventListener('keydown',onKey);
+    return ()=>window.removeEventListener('keydown',onKey);
+  },[]);
   useEffect(()=>{
     if(!open || stations?.length)return;
     const abort=new AbortController();
@@ -85,8 +96,9 @@ export default memo(function TopSearch({onLocationSelect}) {
   return <div className="ur-search" ref={root} onBlur={e=>{if(!root.current.contains(e.relatedTarget))show(false)}}>
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m12 12 6 6"/></svg>
     <input type="text" role="combobox" aria-label="Search places, coordinates and stations" aria-controls="ur-options" aria-autocomplete="list" aria-expanded={open} aria-activedescendant={open&&items[index]?'ur-item-'+index:undefined}
-      placeholder="Search places or stations" value={query} onFocus={()=>{setHistory(recent());show(true)}} onClick={()=>show(true)} onChange={e=>change(e.target.value)} onKeyDown={keys}/>
+      placeholder="Search places, stations, coordinates…" value={query} onFocus={()=>{setHistory(recent());show(true)}} onClick={()=>show(true)} onChange={e=>change(e.target.value)} onKeyDown={keys}/>
     {query&&<button aria-label="Clear search" onMouseDown={e=>e.preventDefault()} onClick={()=>{change('');root.current.querySelector('input').focus()}}>×</button>}
+    {!query&&<kbd aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform||'')?'⌘ K':'Ctrl K'}</kbd>}
     {open&&<div className="ur-results ur-glass"><div id="ur-options" role="listbox" aria-label="Search results">
       {items.map((item,i)=><button tabIndex={-1} key={i} id={'ur-item-'+i} role="option" aria-selected={index===i} className="ur-result" onMouseDown={e=>e.preventDefault()} onClick={()=>select(item)}>{item.title}<small>{item.subtitle}</small></button>)}
     </div><small role="status">{notice || (!items.length?'Enter a place, station or latitude, longitude':'')}</small></div>}
