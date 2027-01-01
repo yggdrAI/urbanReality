@@ -1,5 +1,7 @@
 import {Panel,Tool,Tabs,Icon,AirTime,Stat,Section,Pill} from './Controls';
 import MapTools from '../../engines/MapToolsEngine';
+import {OPEN_DATA,setOpenData,subscribeOpenData} from '../../engines/OpenDataLayers';
+import DataSources from './DataSources';
 import {Donut} from './Charts';
 import {applyVisualPreset} from '../../engines/MapVisualPresets';
 import {applyCityFidelity,applyMapDimension} from '../../engines/DigitalTwinEngine';
@@ -23,7 +25,7 @@ const pages = {
   infrastructure:['Infrastructure','City facilities and networks','city'],
   emergency:['Emergency layers','Hazards and response coverage','shield'],
   places:['Saved places','Locations you pinned','places'],
-  settings:['Settings','Rendering and privacy','settings'],
+  settings:['Settings','Rendering, privacy and data sources','settings'],
 };
 const presets = [
   ['Region',7,0,'map'],['City',11,25,'city'],['Neighbourhood',15,48,'home'],['Street',18,65,'road'],['Bird’s-eye',16,0,'views']
@@ -196,6 +198,39 @@ function SavedSets({total}){
 const STYLES={reality:['Terrain','terrain'],terrain:['Topo','map'],night:['Dark','cloud'],satellite:['Satellite','map'],environment:['Air','air']};
 const FIDELITY=[['standard','Standard','MapLibre 3D buildings'],['realistic','Photoreal','Google 3D Tiles in Cesium'],['immersive','Immersive','Photoreal with atmosphere']];
 
+/* Public satellite and open datasets (key-free). Each row credits its source. */
+function useOpenData(){
+  const [st,setSt]=useState({on:[],status:{}});
+  useEffect(()=>subscribeOpenData(setSt),[]);
+  return st;
+}
+function OpenDataGroup({view}){
+  const {on,status}=useOpenData();
+  const rows=Object.entries(OPEN_DATA).filter(([k])=>view==='all'||on.includes(k));
+  if(!rows.length)return null;
+  return <Group title="Open data (satellite)" icon="map" tone="#a78bfa" count={on.length} defaultOpen={false}>
+    {rows.map(([k,d])=><div key={k} className="ur-opendata">
+      <Check checked={on.includes(k)} onChange={v=>setOpenData(k,v)}>{d.label}</Check>
+      <small className="ur-opendata__src">{d.hint}. {d.source}{d.date?`, ${d.date()}`:''} · {d.licence}
+        {status[k]==='loading'&&<em> · loading</em>}
+        {status[k]==='error'&&<em className="ur-opendata__err"> · no data here right now</em>}</small>
+    </div>)}
+  </Group>;
+}
+
+const FAC_SRC={'osm-proxy':'Live OpenStreetMap (via backend)','osm-direct':'Live OpenStreetMap (Overpass)',sample:'Sample list only: live OpenStreetMap did not answer',none:'No facility data for this area yet'};
+function FacilitySource(){
+  const [src,setSrc]=useState('none');
+  useEffect(()=>{
+    let engine=null,live=true;
+    const read=()=>{if(live&&engine)setSrc(engine.getFacilitySource?.()||'none')};
+    import('../../engines/DataEngine').then(m=>{engine=m.default;read()}).catch(()=>{});
+    const t=setInterval(read,4000);
+    return ()=>{live=false;clearInterval(t)};
+  },[]);
+  return <small className="ur-opendata__src" style={{marginLeft:0}}>Source: {FAC_SRC[src]||src}{src.startsWith('osm')?' · ODbL':''}</small>;
+}
+
 function BaseMap(){
   const preset=useStore(s=>s.visualPreset);
   const dimension=useStore(s=>s.mapDimension)||'3d';
@@ -268,8 +303,9 @@ function Layers({page}) {
         {Object.entries(TERRAIN).filter(([k])=>show(terrain[k])).map(([k,label])=><Check key={k} checked={terrain[k]} onChange={on=>{if(on)applyVisualPreset('terrain');state().setTerrainSubLayers(prev=>({...prev,[k]:on}))}}>{label}</Check>)}
       </Group>}
     </>}
-    {(view==='all'||cityCount>0)&&<Group title="City & facilities" icon="city" tone="#38bdf8" count={cityCount} defaultOpen={page!=='environment'}>{simple(cityKeys,CITY)}</Group>}
+    {(view==='all'||cityCount>0)&&<Group title="City & facilities" icon="city" tone="#38bdf8" count={cityCount} defaultOpen={page!=='environment'}>{simple(cityKeys,CITY)}<FacilitySource/></Group>}
     {hazardKeys.length>0&&(view==='all'||hazardCount>0)&&<Group title="Hazards" icon="shield" tone="#60a5fa" count={hazardCount} defaultOpen={page!=='environment'}>{simple(hazardKeys,HAZARD)}</Group>}
+    <OpenDataGroup view={view}/>
     {view==='active'&&total===0&&<p>No layers are on. Switch to All to choose some.</p>}
     {view==='all'&&<BaseMap/>}
     </>}
@@ -303,6 +339,7 @@ function WorkspacePanel({page,setPage}) {
         <label><input type="checkbox" checked={safe} onChange={()=>{state().setSafeMode(!safe);PerformanceManager.setSafeMode(!safe)}}/>Safe rendering mode</label>
         <p>Use the system reduced-motion preference to suppress camera flights and interface transitions.</p>
         <div className="ur-actions" style={{justifyContent:'flex-start'}}><button className="ur-btn" onClick={()=>{localStorage.removeItem('recentSearches');state().setNotification('Search history cleared.')}}>Clear recent searches</button></div>
+        <Section title="Data sources"><DataSources/></Section>
         <Section title="About"><Pill>Urban Reality OS</Pill></Section>
       </>}
   </Panel>;

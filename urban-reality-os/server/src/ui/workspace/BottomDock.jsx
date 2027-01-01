@@ -1,4 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
+import {OPEN_DATA,subscribeOpenData} from '../../engines/OpenDataLayers';
+import {indiaAqi} from '../../utils/indiaAqi';
 import useStore from '../../store/useMapStore';
 import MapEngine from '../../engines/MapEngine';
 import {Icon} from './Controls';
@@ -114,10 +116,33 @@ function useNearestAqi(center){
  },[center,surface,horizon]);
 }
 
+/* ── Modelled air quality where no station is near (Open-Meteo / Copernicus CAMS) ── */
+const aqCache=new Map();
+function useModelAqi(center,skip){
+ const [val,setVal]=useState(null);
+ const key=center&&!skip?`${center.lat.toFixed(1)},${center.lng.toFixed(1)}`:null;
+ useEffect(()=>{
+   if(!key)return;
+   const hit=aqCache.get(key);
+   const abort=new AbortController();
+   const [lat,lng]=key.split(',');
+   const t=setTimeout(()=>{
+     if(hit&&Date.now()-hit.at<30*60000){setVal(hit.data);return}
+     fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=pm2_5,pm10,nitrogen_dioxide,ozone&timezone=auto`,{signal:abort.signal})
+       .then(r=>r.ok?r.json():Promise.reject(new Error('aq '+r.status)))
+       .then(j=>{const c=j?.current||{};const v=indiaAqi({pm25:c.pm2_5,pm10:c.pm10});const data=v==null?null:{value:v,pm25:c.pm2_5,pm10:c.pm10,no2:c.nitrogen_dioxide,o3:c.ozone,time:c.time};aqCache.set(key,{at:Date.now(),data});setVal(data)})
+       .catch(()=>{if(!abort.signal.aborted)setVal(null)});
+   },600);
+   return ()=>{clearTimeout(t);abort.abort()};
+ },[key]);
+ return key?val:null;
+}
+
 function Conditions(){
  const center=useMapCenter();
  const weather=useWeather(center);
  const aqi=useNearestAqi(center);
+ const model=useModelAqi(center,!!aqi);
  const pointer=usePointer();
  const name=placeName(center);
  if(!center)return null;
@@ -132,6 +157,7 @@ function Conditions(){
   {has(w.relative_humidity_2m)&&<span title="Relative humidity (Open-Meteo)"><Icon name="drop" size={15}/>{Math.round(w.relative_humidity_2m)}%</span>}
   {has(w.precipitation)&&<span title="Precipitation this hour (Open-Meteo)"><Icon name="rain" size={16}/>{w.precipitation.toFixed(1)} mm</span>}
   {aqi&&<span className="ur-conditions__aqi" title={`${aqi.station.name} · ${aqi.kind} · ${aqi.source}`}><i style={{background:tone}}/>AQI <b>{Math.round(aqi.value)}</b>{kindNote&&<small>{kindNote}</small>}</span>}
+  {!aqi&&model&&<span className="ur-conditions__aqi" title={`Modelled, not a station reading: Copernicus CAMS via Open-Meteo. PM2.5 ${Math.round(model.pm25)} µg/m³, PM10 ${Math.round(model.pm10)} µg/m³. India AQI estimated from these.`}><i style={{background:categoryColorFromAqi(model.value)}}/>AQI <b>{model.value}</b><small>model</small></span>}
   {pointer&&<span className="ur-conditions__coords" aria-live="off">{Math.abs(pointer.lat).toFixed(4)}°{pointer.lat>=0?'N':'S'} {Math.abs(pointer.lng).toFixed(4)}°{pointer.lng>=0?'E':'W'}{pointer.elev!=null&&` · ${Math.round(pointer.elev)} m`}</span>}
  </div>;
 }
@@ -143,7 +169,13 @@ const RAMPS={
  wind:{title:'Wind transport',ramp:'linear-gradient(90deg,#60a5fa,#38bdf8,#22c55e,#eab308,#f97316)',labels:['Calm','','','Strong']},
 };
 /* Which legends matter right now: one per environmental layer family that is on. */
+function useOpenDataOn(){
+ const [on,setOn]=useState([]);
+ useEffect(()=>subscribeOpenData(st=>setOn(st.on)),[]);
+ return on;
+}
 function useLegendTabs(){
+ const open=useOpenDataOn();
  const fire=useStore(s=>!!(s.aqiMapShowNasaFire||s.aqiMapShowSmokeAerosol||s.aqiMapShowWindTransport||s.aqiMapShowFireInfluence));
  const air=useStore(s=>!!(s.aqiMode||s.aqiMapShowStations||s.aqiMapShowHeatmap||s.aqiMapShowHexSurface||s.aqiMapShowHex3d||s.layers?.airQuality));
  const flood=useStore(s=>!!(s.layers?.flood||s.layers?.floodDepth));
@@ -153,12 +185,23 @@ function useLegendTabs(){
  if(fire)tabs.push('fire');
  if(flood)tabs.push('flood');
  if(wind)tabs.push('wind');
+ for(const k of open)tabs.push('od:'+k);
  tabs.push('rain');
  return tabs;
 }
-const TAB_LABEL={aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind'};
+const TAB_LABEL={aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind',
+ 'od:water':'Water','od:landcover':'Land','od:impervious':'Built','od:heat':'Heat','od:nightlights':'Lights'};
 
 function LegendBody({tab}){
+ if(tab.startsWith('od:')){
+   const d=OPEN_DATA[tab.slice(3)];
+   if(!d)return null;
+   const l=d.legend||{};
+   return <>{l.classes
+     ?<ul>{l.classes.map(([c,n])=><li key={n}><i style={{background:c,borderRadius:2}}/><span>{n}</span></li>)}</ul>
+     :<div className="ur-legend__ramp"><b>{l.title}</b><i style={{background:l.ramp}}/><div>{l.labels.map((x,i)=><span key={i}>{x}</span>)}</div></div>}
+    <p className="ur-legend__note">{d.source}{d.date?`, ${d.date()}`:''} · {d.licence}</p></>;
+ }
  if(tab==='aqi')return <><ul>{AQI_CATEGORY_COLORS.map((b,i)=><li key={b.name}><i style={{background:b.color}}/><span>{b.name}</span><small>{(i?AQI_CATEGORY_COLORS[i-1].max+1:0)}–{b.max}</small></li>)}</ul>
    <p className="ur-legend__note">India AQI (CPCB) bands</p></>;
  if(tab==='fire')return <><ul>

@@ -230,6 +230,19 @@ body:has(.ur-tools) .os-panel.right{top:calc(var(--slot-top) + 96px)!important}
 .os-surface .ur-result:hover{background:var(--ur-hover)!important}
 .os-panel .os-group>div{gap:2px}
 
+.ur-opendata{margin-bottom:4px}
+.ur-opendata__src{display:block;margin:-2px 0 4px 25px;font-size:11px;line-height:1.35;color:var(--ur-text-3)}
+.ur-opendata__src em{font-style:normal;color:var(--ur-text-2)}
+.ur-opendata__err{color:#fbbf24!important}
+
+.ur-sources{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ur-sources li{display:grid;grid-template-columns:8px 1fr auto;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--ur-line,rgba(255,255,255,.06))}
+.ur-sources li>i{width:8px;height:8px;border-radius:50%;margin-top:5px}
+.ur-sources b{display:block;font-size:12.5px;font-weight:600;color:var(--ur-text-1)}
+.ur-sources small{display:block;font-size:11px;line-height:1.35;color:var(--ur-text-3)}
+.ur-sources__hint{color:#fbbf24!important}
+.ur-sources em{font-style:normal;font-size:11px;color:var(--ur-text-2);white-space:nowrap}
+
 /* Other level-2 surfaces use the same slots */
 .ur-place{top:var(--slot-top)!important;left:var(--edge)!important;width:min(320px,calc(100vw - var(--edge) * 3 - var(--ctl-w)))!important;max-height:calc(100dvh - var(--slot-top) - var(--slot-bottom))!important;border-radius:var(--ur-radius)!important}
 .dt-inspect.ur-inspector{top:var(--slot-top)!important;right:calc(var(--edge) * 2 + var(--ctl-w))!important;width:min(340px,calc(100vw - var(--edge) * 3 - var(--ctl-w)))!important;border-radius:var(--ur-radius)!important}
