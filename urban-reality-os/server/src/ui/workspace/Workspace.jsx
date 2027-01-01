@@ -1,6 +1,8 @@
 import {Panel,Tool,Tabs,Icon,AirTime,Stat,Section,Pill} from './Controls';
 import {Donut} from './Charts';
 import {applyVisualPreset} from '../../engines/MapVisualPresets';
+import {applyCityFidelity,applyMapDimension} from '../../engines/DigitalTwinEngine';
+import {MAP_KEY_STATUS} from '../../constants/mapConstants';
 import TimeSlider from '../../components/TimeSlider';
 import { useEffect, useMemo, useState } from 'react';
 import PerformanceManager from '../../core/PerformanceManager';
@@ -100,47 +102,46 @@ function Analytics() {
 
 /* ── Layers (Environment reference) ───────────────────────────────────── */
 const AIR=[
-  ['Stations','Monitoring stations','ncr-aqi-surface-circles','circle'],
-  ['Heatmap','AQI heatmap','ncr-aqi-surface-heat','heatmap','linear-gradient(90deg,#22c55e,#eab308,#f97316,#ef4444,#a855f7)'],
+  ['Stations','AQI stations','ncr-aqi-surface-circles','circle'],
+  ['Heatmap','AQI heatmap','ncr-aqi-surface-heat','heatmap'],
   ['HexSurface','H3 AQI surface'],
   ['Hex3d','3D hexagons'],
 ];
 const FIRE=[
-  ['NasaFire','Fire detections (NASA FIRMS)','nasa-firms-points','circle'],
-  ['SmokeAerosol','Smoke / aerosol proxy','nasa-aerosol-circles','circle'],
+  ['NasaFire','Fire detections (NASA)','nasa-firms-points','circle'],
+  ['SmokeAerosol','Smoke / aerosol','nasa-aerosol-circles','circle'],
   ['WindTransport','Wind transport paths','nasa-fire-transport-lines','line'],
   ['FireInfluence','Station fire influence','nasa-fire-influence-circles','circle'],
 ];
-const CITY={hospitals:'Hospitals',schools:'Schools',policeStations:'Police stations',fireStations:'Fire stations',drainage:'Drainage',traffic:'Live traffic',airQuality:'Air quality overlay'};
-const HAZARD={flood:'Flood scenario',floodDepth:'Flood depth',nasaEvents:'NASA events',windAdvection:'Wind advection',co2Emissions:'CO₂ emissions'};
-const TERRAIN={heat:'Urban heat',elevation:'Terrain / elevation',green:'Green cover',hillshade:'Hillshade'};
+const METRICS={wind:'Wind (10 m)',co2:'CO₂ emissions',o2:'Oxygen index'};
+const TERRAIN={elevation:'Terrain / elevation',heat:'Urban heat',green:'Green cover',hillshade:'Hillshade'};
+const CITY={hospitals:'Hospitals',schools:'Schools',policeStations:'Police stations',fireStations:'Fire stations',drainage:'Drainage',traffic:'Live traffic'};
+const HAZARD={floodDepth:'Flood depth',nasaEvents:'NASA natural events'};
+const SAVED_KEY='ur.layerSets';
 
 function useAirLayers(){
   return useStore(s=>Object.fromEntries([...AIR,...FIRE].map(([k])=>[k,!!s['aqiMapShow'+k]])));
 }
 
-function Overlay({entry:[key,label,id,type,swatch],checked}) {
-  const [opacity,setOpacity]=useState(null);
+/** One opacity for every visible map layer of a group (MapLibre paint opacity). */
+function GroupOpacity({entries,air,label}){
+  const [value,setValue]=useState(1);
+  const targets=entries.filter(([k,,id])=>air[k]&&id);
   useEffect(()=>{
     const map=MapEngine.getMap();
-    if(!map || !checked || !id) return;
-    const apply=()=>{
-      if(!map.getLayer(id))return;
-      if(opacity!=null) map.setPaintProperty(id,type+'-opacity',opacity);
-    };
-    apply();map.on('style.load',apply);
-    return ()=>map.off('style.load',apply);
-  },[checked,id,type,opacity]);
-  const toggle=on=>{
-    if(on&&!state().aqiMode)state().setAqiMode(true);
-    state()['setAqiMapShow'+key](on);
-  };
-  const value=opacity??1;
-  return <div className="ur-layer">
-    <label><input className="ur-check" type="checkbox" checked={checked} onChange={e=>toggle(e.target.checked)}/>{label}{swatch&&<i className="ur-layer__swatch" style={{background:swatch}}/>}</label>
-    {checked && id && <div className="ur-row"><span>Opacity</span><input className="ur-range" aria-label={label+' opacity'} type="range" min="0" max="1" step=".05" value={value} style={{'--filled':value*100+'%'}} onChange={e=>setOpacity(Number(e.target.value))}/><output>{Math.round(value*100)}%</output>
-    <button onClick={()=>{const map=MapEngine.getMap();if(map?.getLayer(id))map.moveLayer(id)}} title="Draw above other layers">Front</button></div>}
-  </div>;
+    if(!map||!targets.length)return;
+    const apply=()=>targets.forEach(([,,id,type])=>{try{if(map.getLayer(id))map.setPaintProperty(id,type+'-opacity',value)}catch{/* layer reloading */}});
+    apply();map.on('styledata',apply);
+    return ()=>map.off('styledata',apply);
+  },[value,targets.map(t=>t[0]).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  if(!targets.length)return null;
+  return <div className="ur-row ur-layer__opacity"><span>Opacity</span>
+    <input className="ur-range" aria-label={label+' opacity'} type="range" min="0.1" max="1" step=".02" value={value} style={{'--filled':(value-0.1)/0.9*100+'%'}} onChange={e=>setValue(Number(e.target.value))}/>
+    <output>{Math.round(value*100)}%</output></div>;
+}
+
+function Check({checked,onChange,children}){
+  return <div className="ur-layer"><label><input className="ur-check" type="checkbox" checked={!!checked} onChange={e=>onChange(e.target.checked)}/>{children}</label></div>;
 }
 
 function Group({title,icon,tone,count,children}){
@@ -150,52 +151,115 @@ function Group({title,icon,tone,count,children}){
   </section>;
 }
 
+function snapshot(){
+  const s=state();
+  return {
+    air:Object.fromEntries([...AIR,...FIRE].map(([k])=>[k,!!s['aqiMapShow'+k]])),
+    metric:s.environmentLayer?.activeSubLayer||null,
+    terrain:{...s.terrainSubLayers},
+    layers:Object.fromEntries([...Object.keys(CITY),...Object.keys(HAZARD),'flood','airQuality','aqi'].map(k=>[k,!!s.layers?.[k]])),
+  };
+}
+function restore(set){
+  const s=state();
+  const anyAir=Object.values(set.air||{}).some(Boolean);
+  if(anyAir&&!s.aqiMode)s.setAqiMode(true);
+  for(const [k,on] of Object.entries(set.air||{}))s['setAqiMapShow'+k]?.(!!on);
+  if((set.metric||null)!==(s.environmentLayer?.activeSubLayer||null))s.activateEnvironmentLayer(set.metric||null);
+  if(set.terrain){if(Object.values(set.terrain).some(Boolean))applyVisualPreset('terrain');s.setTerrainSubLayers(prev=>({...prev,...set.terrain}))}
+  if(set.layers)s.setLayers(p=>({...p,...set.layers}));
+}
+const readSets=()=>{try{return JSON.parse(localStorage.getItem(SAVED_KEY)||'[]')}catch{return []}};
+
+function SavedSets({total}){
+  const [sets,setSets]=useState(readSets);
+  const [name,setName]=useState('');
+  const persist=next=>{setSets(next);try{localStorage.setItem(SAVED_KEY,JSON.stringify(next))}catch{/* storage full */}};
+  return <div className="ur-saved">
+    <form className="ur-saved__new" onSubmit={e=>{e.preventDefault();const label=name.trim()||`Layer set ${sets.length+1}`;persist([{id:Date.now(),name:label,set:snapshot()},...sets].slice(0,12));setName('')}}>
+      <input aria-label="Name for this layer set" placeholder={total?`Save the ${total} active layers as…`:'Turn some layers on, then save them'} value={name} onChange={e=>setName(e.target.value)}/>
+      <button type="submit" className="ur-btn" disabled={!total}><Icon name="save" size={15}/>Save</button>
+    </form>
+    {!sets.length&&<p>Saved layer sets appear here, stored in this browser.</p>}
+    {sets.map(x=><div className="ur-saved__row" key={x.id}>
+      <button className="ur-result" onClick={()=>restore(x.set)}>{x.name}<small>{Object.values(x.set.air||{}).filter(Boolean).length+Object.values(x.set.terrain||{}).filter(Boolean).length+Object.values(x.set.layers||{}).filter(Boolean).length+(x.set.metric?1:0)} layers · apply</small></button>
+      <button className="os-tool" aria-label={'Delete '+x.name} title="Delete" onClick={()=>persist(sets.filter(y=>y.id!==x.id))}><Icon name="close" size={15}/></button>
+    </div>)}
+  </div>;
+}
+
+const STYLES={reality:['Dark city','city'],night:['Night','cloud'],satellite:['Satellite','map'],terrain:['Terrain','terrain'],environment:['Air','air']};
+const FIDELITY=[['standard','Standard','MapLibre 3D buildings'],['realistic','Photoreal','Google 3D Tiles in Cesium'],['immersive','Immersive','Photoreal with atmosphere']];
+
+function BaseMap(){
+  const preset=useStore(s=>s.visualPreset);
+  const dimension=useStore(s=>s.mapDimension)||'3d';
+  const fidelity=useStore(s=>s.cityFidelity)||'standard';
+  const note=m=>state().setNotification?.(m);
+  return <section className="ur-layergroup">
+    <header><Icon name="cube"/><h3>Base map &amp; 3D</h3></header>
+    <div className="os-tabs" role="group" aria-label="Map view">
+      {['2d','3d'].map(d=><button key={d} aria-pressed={dimension===d} onClick={()=>applyMapDimension(d)}>{d.toUpperCase()}</button>)}
+    </div>
+    <div className="os-styles ur-styles" role="group" aria-label="Map appearance">{Object.entries(STYLES).map(([id,[label,icon]])=>{
+      const off=id==='satellite'&&!MAP_KEY_STATUS.maptiler;
+      return <button key={id} aria-pressed={id===(preset||'reality')} disabled={off} title={off?'Satellite imagery needs a MapTiler key (VITE_MAPTILER_KEY)':label} onClick={()=>applyVisualPreset(id)}><Icon name={icon}/>{label}</button>})}</div>
+    <div className="ur-fidelity" role="group" aria-label="Building realism">{FIDELITY.map(([id,label,hint])=>{
+      const needsKey=id!=='standard'&&!MAP_KEY_STATUS.google3d;
+      return <button key={id} className="ur-result" aria-pressed={fidelity===id} disabled={dimension==='2d'} onClick={async()=>{
+        const r=await applyCityFidelity(id);
+        if(r?.tiles==='no_api_key')note('Photorealistic 3D needs a Google Maps Platform key (VITE_GOOGLE_MAPS_API_KEY). Showing the Cesium globe instead.');
+      }}>{label}<small>{needsKey?hint+' · needs a Google Maps key':hint}</small></button>})}</div>
+    {!MAP_KEY_STATUS.maptiler&&<p className="ur-note">Running without a MapTiler key: free OpenFreeMap buildings and AWS terrain are in use; satellite imagery is off.</p>}
+  </section>;
+}
+
 function Layers({page}) {
   const layers=useStore(s=>s.layers);
-  const preset=useStore(s=>s.visualPreset);
   const metric=useStore(s=>s.environmentLayer?.activeSubLayer);
-  const terrain=useStore(s=>s.terrainSubLayers);
+  const terrain=useStore(s=>s.terrainSubLayers)||{};
   const air=useAirLayers();
-  const [filter,search]=useState('');
   const [view,setView]=useState('all');
-  const match=text=>text.toLowerCase().includes(filter.trim().toLowerCase());
-  const show=(label,on)=>match(label)&&(view==='all'||on);
+  const show=on=>view==='all'||on;
 
   const cityKeys=page==='emergency'?['fireStations','hospitals']:Object.keys(CITY);
-  const hazardKeys=page==='infrastructure'?[]:Object.keys(HAZARD).filter(k=>page!=='emergency'||['flood','floodDepth','nasaEvents'].includes(k));
+  const hazardKeys=page==='infrastructure'?[]:Object.keys(HAZARD);
   const count=list=>list.filter(Boolean).length;
-  const airCount=count(AIR.map(([k])=>air[k]));
+  const airCount=count(AIR.map(([k])=>air[k]))+(layers.airQuality?1:0);
   const fireCount=count(FIRE.map(([k])=>air[k]));
-  const envCount=count(Object.keys(TERRAIN).map(k=>terrain[k]))+(metric?1:0);
+  const envCount=count(Object.keys(TERRAIN).map(k=>terrain[k]))+(metric?1:0)+(layers.flood?1:0);
   const cityCount=count(cityKeys.map(k=>layers[k]));
   const hazardCount=count(hazardKeys.map(k=>layers[k]));
-  const total=(page==='environment'?airCount+fireCount+envCount:0)+cityCount+hazardCount;
+  const env=page==='environment';
+  const total=(env?airCount+fireCount+envCount:0)+cityCount+hazardCount;
 
-  const cityToggle=k=>k==='airQuality'?state().setLayers(p=>({...p,airQuality:!p.airQuality,aqi:!p.airQuality})):state().toggleLayer(k);
-  const simple=(keys,names)=>keys.filter(k=>show(names[k],layers[k])).map(k=><div className="ur-layer" key={k}><label><input className="ur-check" type="checkbox" checked={!!layers[k]} onChange={()=>cityToggle(k)}/>{names[k]}</label></div>);
+  const airToggle=(k,on)=>{if(on&&!state().aqiMode)state().setAqiMode(true);state()['setAqiMapShow'+k](on)};
+  const simple=(keys,names)=>keys.filter(k=>show(layers[k])).map(k=><Check key={k} checked={layers[k]} onChange={()=>state().toggleLayer(k)}>{names[k]}</Check>);
 
   return <div className="os-layers">
-    <Tabs label="Layer view" value={view} select={setView} items={{all:'All',active:'Active'}} counts={{active:total}}/>
-    {page==='environment'&&view==='all'&&<div className="os-styles" role="group" aria-label="Map appearance">{Object.entries({reality:['Light','sun'],night:['Midnight','cloud'],satellite:['Satellite','map'],terrain:['Terrain','terrain'],environment:['Air','air']}).map(([id,[label,icon]])=>
-      <button key={id} aria-pressed={id===(preset||'reality')} onClick={()=>applyVisualPreset(id)}><Icon name={icon}/>{label}</button>)}</div>}
-    <input type="search" placeholder="Filter layers" aria-label="Filter layers" value={filter} onChange={e=>search(e.target.value)}/>
-    {page==='environment'&&<>
-      {AIR.some(([k,l])=>show(l,air[k]))&&<Group title="Air quality" icon="air" tone="#f97316" count={airCount}>
-        {AIR.filter(([k,l])=>show(l,air[k])).map(e=><Overlay key={e[0]} entry={e} checked={air[e[0]]}/>)}
+    <Tabs label="Layer view" value={view} select={setView} items={{all:'All',active:'Active',saved:'Saved'}} counts={{active:total}}/>
+    {view==='saved'?<SavedSets total={total}/>:<>
+    {env&&<>
+      {(view==='all'||airCount>0)&&<Group title="Air Quality" icon="air" tone="#22d3ee" count={airCount}>
+        {AIR.filter(([k])=>show(air[k])).map(([k,label])=><Check key={k} checked={air[k]} onChange={on=>airToggle(k,on)}>{label}</Check>)}
+        {show(layers.airQuality)&&<Check checked={layers.airQuality} onChange={()=>state().setLayers(p=>({...p,airQuality:!p.airQuality,aqi:!p.airQuality}))}>City AQI overlay</Check>}
+        <GroupOpacity entries={AIR} air={air} label="Air quality layers"/>
       </Group>}
-      {FIRE.some(([k,l])=>show(l,air[k]))&&<Group title="Fire & smoke" icon="flame" tone="#ef4444" count={fireCount}>
-        {FIRE.filter(([k,l])=>show(l,air[k])).map(e=><Overlay key={e[0]} entry={e} checked={air[e[0]]}/>)}
+      {(view==='all'||fireCount>0)&&<Group title="Fire & Smoke" icon="flame" tone="#f97316" count={fireCount}>
+        {FIRE.filter(([k])=>show(air[k])).map(([k,label])=><Check key={k} checked={air[k]} onChange={on=>airToggle(k,on)}>{label}</Check>)}
+        <GroupOpacity entries={FIRE} air={air} label="Fire and smoke layers"/>
       </Group>}
       {(view==='all'||envCount>0)&&<Group title="Environment" icon="environment" tone="#22c55e" count={envCount}>
-        {(view==='all'||metric)&&<div className="ur-metric-seg"><Tabs label="Environmental metric" value={metric||'off'} items={{off:'Off',wind:'Wind',co2:'CO₂',o2:'O₂'}} select={id=>state().activateEnvironmentLayer(id==='off'?null:id)}/></div>}
-        {Object.entries(TERRAIN).filter(([k,l])=>show(l,terrain[k])).map(([k,label])=>
-          <div className="ur-layer" key={k}><label><input className="ur-check" type="checkbox" checked={!!terrain[k]} onChange={()=>{if(!terrain[k])applyVisualPreset('terrain');state().setTerrainSubLayers(prev=>({...prev,[k]:!prev[k]}))}}/>{label}</label></div>)}
+        {Object.entries(METRICS).filter(([k])=>show(metric===k)).map(([k,label])=><Check key={k} checked={metric===k} onChange={on=>state().activateEnvironmentLayer(on?k:null)}>{label}</Check>)}
+        {show(layers.flood)&&<Check checked={layers.flood} onChange={()=>state().toggleLayer('flood')}>Flood risk <span className="ur-layer__hint">scenario</span></Check>}
+        {Object.entries(TERRAIN).filter(([k])=>show(terrain[k])).map(([k,label])=><Check key={k} checked={terrain[k]} onChange={on=>{if(on)applyVisualPreset('terrain');state().setTerrainSubLayers(prev=>({...prev,[k]:on}))}}>{label}</Check>)}
       </Group>}
     </>}
-    {cityKeys.some(k=>show(CITY[k],layers[k]))&&<Group title="City & facilities" icon="city" tone="#38bdf8" count={cityCount}>{simple(cityKeys,CITY)}</Group>}
-    {hazardKeys.some(k=>show(HAZARD[k],layers[k]))&&<Group title="Hazards" icon="shield" tone="#60a5fa" count={hazardCount}>{simple(hazardKeys,HAZARD)}</Group>}
+    {(view==='all'||cityCount>0)&&<Group title="City & facilities" icon="city" tone="#38bdf8" count={cityCount}>{simple(cityKeys,CITY)}</Group>}
+    {hazardKeys.length>0&&(view==='all'||hazardCount>0)&&<Group title="Hazards" icon="shield" tone="#60a5fa" count={hazardCount}>{simple(hazardKeys,HAZARD)}</Group>}
     {view==='active'&&total===0&&<p>No layers are on. Switch to All to choose some.</p>}
-    <small className="ur-note ur-layers-foot">Flood scenarios are illustrative. Layer coverage varies by region.</small>
+    {view==='all'&&<BaseMap/>}
+    </>}
   </div>
 }
 

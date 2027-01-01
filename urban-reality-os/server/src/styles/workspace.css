@@ -4,50 +4,53 @@
    hard-codes its own palette. Screen-specific composition lives in theme.css.
    ========================================================================== */
 :root{
- /* Surfaces */
+ /* Surfaces — frosted glass over the map */
  --ur-bg:#060b16;
- --ur-surface:rgba(8,14,26,.9);
- --ur-surface-solid:#0a1322;
- --ur-surface-2:#0d1828;
- --ur-surface-3:#13213a;
- --ur-hover:rgba(148,190,230,.07);
- --ur-border:rgba(125,170,215,.13);
- --ur-border-strong:rgba(125,170,215,.26);
+ --ur-surface:linear-gradient(180deg,rgba(22,34,52,.62),rgba(10,18,31,.56));
+ --ur-surface-flat:rgba(12,20,34,.6);
+ --ur-surface-solid:rgba(9,15,27,.9);
+ --ur-surface-2:rgba(255,255,255,.045);
+ --ur-surface-3:rgba(255,255,255,.09);
+ --ur-hover:rgba(160,205,255,.08);
+ --ur-border:rgba(165,205,255,.14);
+ --ur-border-strong:rgba(165,205,255,.26);
+ --ur-glass-edge:inset 0 1px 0 rgba(255,255,255,.08),inset 0 0 0 1px rgba(255,255,255,.02);
  /* Text */
- --ur-text:#e8eff8;
- --ur-text-2:#9eb0c6;
- --ur-text-3:#62748c;
- /* Accent — restrained cyan */
+ --ur-text:#eef4fb;
+ --ur-text-2:#a6b7cb;
+ --ur-text-3:#6c7e95;
+ /* Accent — luminous cyan */
  --ur-accent:#22d3ee;
  --ur-accent-2:#38bdf8;
- --ur-accent-soft:rgba(34,211,238,.12);
- --ur-accent-line:rgba(34,211,238,.42);
+ --ur-accent-soft:rgba(34,211,238,.13);
+ --ur-accent-line:rgba(34,211,238,.5);
+ --ur-accent-glow:0 0 0 1px rgba(34,211,238,.35),0 0 22px rgba(34,211,238,.22);
  --ur-on-accent:#03141b;
  /* Status */
  --ur-good:#22c55e;--ur-warn:#eab308;--ur-poor:#f97316;--ur-bad:#ef4444;--ur-severe:#a855f7;
  /* Shape & depth */
- --ur-radius-sm:8px;--ur-radius:12px;--ur-radius-lg:16px;
- --ur-shadow:0 14px 36px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.24);
- --ur-blur:blur(18px) saturate(140%);
+ --ur-radius-sm:9px;--ur-radius:13px;--ur-radius-lg:18px;
+ --ur-shadow:0 18px 48px rgba(0,0,0,.42),0 2px 10px rgba(0,0,0,.22),var(--ur-glass-edge);
+ --ur-blur:blur(22px) saturate(165%);
  /* Type */
  --ur-font:Inter,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
  --ur-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
  /* Layout */
- --ur-top:60px;--ur-rail:64px;--ur-gap:12px;
+ --ur-top:72px;--ur-rail:0px;--ur-gap:14px;
  --ur-content-top:calc(var(--ur-top) + var(--ur-gap) + env(safe-area-inset-top));
  --ur-content-left:calc(var(--ur-rail) + var(--ur-gap));
- --ur-panel-w:368px;
+ --ur-panel-w:300px;
 
  /* Legacy aliases — older modules read these names */
  --ink:var(--ur-text);--muted:var(--ur-text-2);--sky:var(--ur-accent);--blue:var(--ur-accent-2);
  --green:var(--ur-good);--amber:var(--ur-warn);--critical:var(--ur-bad);
  --graphite:var(--ur-surface-solid);--night:var(--ur-bg);--lift:var(--ur-surface-2);--field:var(--ur-surface-2);
- --line:1px solid var(--ur-border);--glass:var(--ur-surface);--depth:var(--ur-shadow);--font:var(--ur-font);
+ --line:1px solid var(--ur-border);--glass:var(--ur-surface-flat);--depth:var(--ur-shadow);--font:var(--ur-font);
  --gutter:var(--ur-gap);--bar:44px;--start:var(--ur-content-top);
 }
 /* Simulation tokens follow the same system (higher specificity beats ui/simulation/tokens.css). */
 :root:root{
- --sim-surface:var(--ur-surface);--sim-surface-elevated:var(--ur-surface-solid);--sim-surface-soft:var(--ur-surface-2);
+ --sim-surface:var(--ur-surface-flat);--sim-surface-elevated:var(--ur-surface-solid);--sim-surface-soft:var(--ur-surface-2);
  --sim-border:var(--ur-border);--sim-border-strong:var(--ur-border-strong);
  --sim-text:var(--ur-text);--sim-text-secondary:var(--ur-text-2);--sim-text-muted:var(--ur-text-3);
  --sim-accent:var(--ur-accent);--sim-accent-soft:var(--ur-accent-soft);--sim-info:var(--ur-accent);
@@ -109,7 +112,7 @@ body{font-family:var(--ur-font);-webkit-font-smoothing:antialiased;-moz-osx-font
 .ur-results button[aria-selected=true]{color:var(--ur-accent);background:var(--ur-accent-soft)}
 
 /* ── Side panels ─────────────────────────────────────────────────────── */
-.os-panel{position:fixed;z-index:560;top:var(--ur-content-top);left:var(--ur-content-left);width:min(var(--ur-panel-w),calc(100vw - 105px));max-height:calc(100dvh - var(--ur-content-top) - 56px);display:flex;flex-direction:column;overflow:hidden;animation:os-arrive .2s cubic-bezier(.2,.8,.2,1);outline:0!important;border-radius:var(--ur-radius-lg)}
+.os-panel{position:fixed;z-index:560;top:calc(var(--ur-content-top) + 20px);left:var(--ur-content-left);width:min(var(--ur-panel-w),calc(100vw - 105px));max-height:calc(100dvh - var(--ur-content-top) - 130px);display:flex;flex-direction:column;overflow:hidden;animation:os-arrive .2s cubic-bezier(.2,.8,.2,1);outline:0!important;border-radius:var(--ur-radius-lg)}
 .os-panel.right{left:auto;right:var(--ur-gap);width:min(392px,calc(100vw - 105px))}
 .os-panel.wide{width:min(560px,calc(100vw - 105px))}
 .os-panel.mini{width:max-content;max-width:calc(100vw - 105px)}

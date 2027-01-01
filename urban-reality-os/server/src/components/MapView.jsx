@@ -15,7 +15,6 @@ import '../styles/aqiDashboard.css';
 import '../styles/digitalTwin.css';
 import '../styles/workspace.css';
 import { TourBar, Workspace } from '../ui/workspace/Workspace';
-import AirTimeline from '../ui/workspace/AirTimeline';
 import '../styles/theme.css';
 
 /** Prevent AQI panel render crashes from blanking the entire map OS. */
@@ -156,7 +155,7 @@ import ContextCard from '../ui/layout/ContextCard';
 
 import { addSavedPlace } from '../utils/savedPlaces';
 import { installStressTestGlobals } from '../utils/performanceStressTest';
-import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL, TERRAIN_RGB_TILE_URL } from '../constants/mapConstants';
+import { BASE_YEAR, MAX_YEAR, IMPACT_MODEL, TERRAIN_RGB_TILE_URL, HAS_MAPTILER_KEY } from '../constants/mapConstants';
 import NasaFilterBar from './NasaFilterBar';
 import NasaEventPanel from './NasaEventPanel';
 import CityOperatingSystem from './CityOperatingSystem';
@@ -265,7 +264,8 @@ export default function MapView() {
   }, [mapReady]);
 
   // Elevation control URL (use MapTiler terrain PNGs if available)
-  const terrainTileUrl = TERRAIN_RGB_TILE_URL || '';
+  // The elevation widget decodes MapTiler terrain-RGB tiles; without a key the status line shows elevation instead.
+  const terrainTileUrl = HAS_MAPTILER_KEY ? TERRAIN_RGB_TILE_URL : '';
 
   const [draftName, setDraftName] = useState('');
   const [draftType, setDraftType] = useState('custom');
@@ -575,7 +575,7 @@ export default function MapView() {
 
       {/* Elevation control (adds a small UI to inspect elevation at cursor) */}
       {mapReady && terrainTileUrl && (
-        <ElevationControl map={mapRef.current} url={terrainTileUrl} options={{ fontSize: 12, mainColor: '#22d3ee' }} position="bottom-right" />
+        <ElevationControl map={mapRef.current} url={terrainTileUrl} options={{ fontSize: 12, mainColor: '#22d3ee' }} position="top-right" />
       )}
 
       {/* ── MODERN LAYOUT ROOT (strict non-overlapping zones) ── */}
@@ -636,7 +636,6 @@ export default function MapView() {
         {aqiMode && <Suspense fallback={<div role="status" className="ur-loading">Loading station network…</div>}>
           <AqiMapWorkspace />
           <AqiForecastPanel />
-          <AirTimeline />
         </Suspense>}
       </AqiUiErrorBoundary>
 

@@ -29,7 +29,7 @@ const MAX_BUILDINGS_LOW = 80;
 const MAX_BUILDINGS_MEDIUM = 140;
 
 /** @type {number} Minimum zoom to process buildings (baseline / Reality) */
-const MIN_ZOOM = 14;
+const MIN_ZOOM = 13;
 const HIGH_DETAIL_ZOOM = 16;
 const LOD_SYNC_MS = 250;
 
@@ -88,11 +88,10 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
           ['boolean', ['feature-state', 'isSubmerged'], false],
           ['interpolate', ['linear'], ['feature-state', 'submersionRatio'],
             0, '#475569', 1, '#f97316'],
-          // ── Material-aware day palette ─────────────────────────────────────
-          // Low-rise (< 15 m): warm concrete/brick — #c2b280 → #b5a27a
-          // Mid-rise (15–60 m): off-white/light concrete — #d6d0c4 → #bfbab0
-          // High-rise (60–120 m): glass/steel curtain wall — #8fb4d0 → #a8cce0
-          // Tower (> 120 m): reflective glass — #cce4f4 → #e8f4fc
+          // ── Material-aware palette for the dark city base map ─────────────
+          // Height-stratified concrete → curtain-wall tones. Kept mid-dark so
+          // the directional light and vertical gradient read as real facades
+          // against the night-blue ground instead of glowing boxes.
           ['interpolate', ['linear'],
             ['coalesce',
               ['to-number', ['feature-state', 'adjustedHeight']],
@@ -100,14 +99,14 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
               ['to-number', ['get', 'height']],
               0,
             ],
-            0,   '#b8a98a',   // ground storey — warm sandstone
-            8,   '#c2b48e',   // low residential — brick/render
-            15,  '#cec8bc',   // low-mid — light concrete
-            30,  '#d4cec6',   // mid-rise — off-white panels
-            50,  '#bfd0dd',   // upper mid — light curtain wall
-            80,  '#a8c4d8',   // high-rise — steel/glass blue
-            120, '#c0ddf0',   // tower base — reflective glass
-            200, '#daeeff',   // supertall — bright specular sky reflection
+            0,   '#3a3f47',   // ground storey — weathered concrete
+            8,   '#454a52',   // low residential — render / brick in shade
+            15,  '#50565f',   // low-mid — light concrete
+            30,  '#5a616b',   // mid-rise — precast panels
+            50,  '#4f6273',   // upper mid — tinted curtain wall
+            80,  '#557089',   // high-rise — steel and blue glass
+            120, '#6683a0',   // tower — reflective glass
+            200, '#7d9bb8',   // supertall — sky reflection
           ],
         ],
         'fill-extrusion-height': [
@@ -127,18 +126,15 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
         // Smooth fade-in with near-full opacity at high zoom for realism
         'fill-extrusion-opacity': [
           'interpolate', ['linear'], ['zoom'],
-          13.8, 0,
-          14.2, 0.82,
-          15.5, 0.92,
+          12.8, 0,
+          13.4, 0.86,
+          15.5, 0.94,
           17,   0.97,
         ],
-        // Vertical gradient = roof lighter than facade (diffuse sky lighting)
+        // Vertical gradient = roof lighter than facade (diffuse sky lighting).
+        // (MapLibre has no ambient-occlusion / flood-light paint properties; passing
+        // them made MapLibre reject this whole layer, so buildings never appeared.)
         'fill-extrusion-vertical-gradient': true,
-        // Deep contact shadow for grounding + soft edge AO
-        'fill-extrusion-ambient-occlusion-intensity': 0.92,
-        'fill-extrusion-ambient-occlusion-ground-radius': 20,
-        // Floor-to-floor detail at high zoom
-        'fill-extrusion-flood-light-intensity': 0.0,
       },
       layout: { visibility: 'none' },
     });
@@ -341,26 +337,6 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
     try {
       map.setLayoutProperty('3d-buildings', 'visibility', shouldShowFillExtrusion ? 'visible' : 'none');
 
-      // ── Hyper-realism LOD: scale AO radius + intensity with zoom ──────────
-      let aoRadius, aoIntensity;
-      if (quality === 'performance') {
-        aoRadius = 8;
-        aoIntensity = 0.55;
-      } else if (zoom >= 17) {
-        // Street-level: deep contact shadows, wide soft penumbra
-        aoRadius = 24;
-        aoIntensity = 0.95;
-      } else if (zoom >= HIGH_DETAIL_ZOOM) {
-        aoRadius = 18;
-        aoIntensity = 0.90;
-      } else {
-        aoRadius = quality === 'cinematic' ? 14 : 12;
-        aoIntensity = quality === 'cinematic' ? 0.88 : 0.80;
-      }
-
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-vertical-gradient', true);
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-ambient-occlusion-ground-radius', aoRadius);
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-ambient-occlusion-intensity', aoIntensity);
     } catch (_) {
       // Style may be reloading; skip safely.
     }
@@ -439,14 +415,14 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
               ['to-number', ['get', 'height']],
               0,
             ],
-            0,   '#b8a98a',
-            8,   '#c2b48e',
-            15,  '#cec8bc',
-            30,  '#d4cec6',
-            50,  '#bfd0dd',
-            80,  '#a8c4d8',
-            120, '#c0ddf0',
-            200, '#daeeff',
+            0,   '#3a3f47',
+            8,   '#454a52',
+            15,  '#50565f',
+            30,  '#5a616b',
+            50,  '#4f6273',
+            80,  '#557089',
+            120, '#6683a0',
+            200, '#7d9bb8',
           ];
 
       // Preserve flood-simulation overrides
@@ -466,18 +442,12 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
       // Night: slightly higher opacity + deeper AO so dark buildings read crisply
       this._map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', [
         'interpolate', ['linear'], ['zoom'],
-        13.8, 0,
-        14.2, isNight ? 0.90 : 0.82,
+        12.8, 0,
+        13.4, isNight ? 0.90 : 0.86,
         15.5, isNight ? 0.97 : 0.92,
         17,   isNight ? 1.00 : 0.97,
       ]);
 
-      // Night AO: deeper shadow intensity for dramatic realism
-      this._map.setPaintProperty(
-        '3d-buildings',
-        'fill-extrusion-ambient-occlusion-intensity',
-        isNight ? 0.98 : 0.92,
-      );
     } catch (_) {
       // Layer may not exist yet during style reload — safe to ignore
     }

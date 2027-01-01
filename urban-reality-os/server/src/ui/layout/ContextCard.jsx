@@ -85,9 +85,11 @@ const ContextCard = memo(function ContextCard({
       return { value: null, estimated: false };
     };
 
+    const aqiEstimated = Boolean(locationData?.aqiEstimated);
     return {
       aqi,
-      pollutants: {
+      aqiEstimated,
+      pollutants: aqiEstimated ? {} : {
         pm25: num(env.pm25, rt?.pm25, comp?.pm2_5),
         pm10: num(env.pm10, rt?.pm10, comp?.pm10),
         no2: num(env.no2, rt?.no2, comp?.no2),
@@ -177,6 +179,7 @@ const ContextCard = memo(function ContextCard({
                   <div className="ur-hero__meta">
                     <small>AQI</small>
                     {model.aqi != null && <Pill tone={aqiColor}>{categoryNameFromAqi(model.aqi)}</Pill>}
+                    {model.aqi != null && model.aqiEstimated && <Pill>Estimated</Pill>}
                   </div>
                 </div>
                 <AqiScale value={model.aqi} />
@@ -186,7 +189,9 @@ const ContextCard = memo(function ContextCard({
                       .filter(([k]) => model.pollutants[k] != null)
                       .map(([k, label]) => <Stat key={k} label={label} value={fmt(model.pollutants[k], k === 'co' ? 1 : 0)} unit={k === 'co' ? 'mg/m³' : 'µg/m³'} />)}
                   </div>
-                ) : <small className="ur-note">No pollutant breakdown from the data source for this point.</small>}
+                ) : <small className="ur-note">{model.aqiEstimated
+                  ? 'No AQI provider answered for this point, so this value is a placeholder estimate, not a reading.'
+                  : 'No pollutant breakdown from the data source for this point.'}</small>}
                 {model.aqiSource && <small className="ur-note" style={{ marginTop: 8 }}>Source · {model.aqiSource}</small>}
               </div>
 

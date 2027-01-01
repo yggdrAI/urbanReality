@@ -407,6 +407,13 @@ export default function useInteractions() {
         }
 
         const finalAQI = realTimeAQI?.aqi ?? cityData?.aqi ?? nearestVal ?? IMPACT_MODEL.baseAQI;
+        // The backend answers with seeded placeholder values when no AQI provider responds
+        // (provider names such as "synthetic-fallback" or "waqi-error-fallback"); the default
+        // model value is a placeholder too. Either way the UI must call the number an estimate.
+        const realProvider = String(realTimeAQI?.provider || '');
+        const aqiEstimated = !Number.isFinite(realTimeAQI?.aqi) && !Number.isFinite(cityData?.aqi) && !Number.isFinite(nearestVal)
+          ? true
+          : (Number.isFinite(realTimeAQI?.aqi) && /fallback|synthetic/i.test(realProvider) && !realTimeAQI?.fallbackFrom);
         const cityProfilePopulation = Number.isFinite(Number(cityProfile?.population)) && Number(cityProfile.population) > 0
           ? Number(cityProfile.population)
           : null;
@@ -624,7 +631,7 @@ export default function useInteractions() {
             },
             ...(InteractionEngine.isCurrentSession(sessionId) ? {
               locationData: {
-                placeName: resolvedPlaceName, lat, lng, year: y, finalAQI, realTimeAQI,
+                placeName: resolvedPlaceName, lat, lng, year: y, finalAQI, aqiEstimated, realTimeAQI,
                 rainfall, impact,
                 environmentalSignals,
                 demographics: {

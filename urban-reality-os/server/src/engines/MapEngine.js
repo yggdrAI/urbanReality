@@ -3,7 +3,7 @@
 // Pure JS — no React dependency
 // ================================================
 import maplibregl from 'maplibre-gl';
-import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
+import { MAP_CONFIG, STYLE_URLS, HAS_MAPTILER_KEY, TERRAIN_SOURCE_URL, TERRAIN_DEM_SOURCE, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
 import PERFORMANCE_CONFIG from '../config/performance';
 import { throttle } from '../utils/cache';
 import { createLogger } from '../core/Logger';
@@ -193,6 +193,22 @@ class MapEngine {
 
     this._currentStyle = startupStyle;
     // Navigation (zoom / compass / pitch) is rendered by the app's own map-control stack (ui/workspace/Navigation.jsx).
+    // If the dark city's vector tiles cannot be reached, show the (dimmed) OpenStreetMap
+    // raster that the style keeps underneath, so the map is never blank.
+    let vectorFallbackShown = false;
+    map.on('error', (event) => {
+      if (vectorFallbackShown || event?.sourceId !== 'openmaptiles') return;
+      try {
+        if (map.getLayer('osm-fallback')) {
+          map.setLayoutProperty('osm-fallback', 'visibility', 'visible');
+          vectorFallbackShown = true;
+          log.warn('Vector base map tiles failed to load; showing the OpenStreetMap raster fallback (no 3D buildings).');
+        }
+      } catch (_) { /* style reloading */ }
+    });
+    if (!HAS_MAPTILER_KEY) {
+      log.info('No VITE_MAPTILER_KEY: using free OpenFreeMap vector tiles and AWS terrain tiles. Satellite and topo styles need a MapTiler key.');
+    }
     map.on('styleimagemissing', (event) => {
       const imageId = String(event?.id ?? '');
       if (imageId.trim() !== '') return;
@@ -584,11 +600,7 @@ class MapEngine {
       }
 
       if (!this._map.getSource(TERRAIN_SOURCE_ID)) {
-        this._map.addSource(TERRAIN_SOURCE_ID, {
-          type: 'raster-dem',
-          url: TERRAIN_SOURCE_URL,
-          tileSize: 256,
-        });
+        this._map.addSource(TERRAIN_SOURCE_ID, { ...TERRAIN_DEM_SOURCE });
       }
       this._map.setTerrain({
         source: TERRAIN_SOURCE_ID,

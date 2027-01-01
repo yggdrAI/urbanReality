@@ -1,0 +1,177 @@
+import {useEffect,useMemo,useState} from 'react';
+import useStore from '../../store/useMapStore';
+import MapEngine from '../../engines/MapEngine';
+import {Icon,Tabs} from './Controls';
+import AirTimeline from './AirTimeline';
+import {summarize} from './metrics';
+import {AQI_CATEGORY_COLORS,categoryColorFromAqi} from '../../adapters/aqiForecastAdapter';
+import {MAJOR_INDIAN_CITIES} from '../../constants/mapConstants';
+
+/*
+ * Bottom dock, as in the Environment reference: current conditions at the map
+ * centre (left), the forecast timeline (centre) and a legend for the layers on
+ * the map (right). Every figure comes from a live source; anything missing is
+ * left out rather than filled in.
+ */
+
+/* ── Where is the map looking? ────────────────────────────────────────── */
+function useMapCenter(){
+ const ready=useStore(s=>s.mapReady);
+ const [center,setCenter]=useState(null);
+ useEffect(()=>{
+   const map=ready&&MapEngine.getMap();
+   if(!map)return;
+   const sync=()=>{const c=map.getCenter();setCenter({lat:c.lat,lng:c.lng})};
+   sync();
+   map.on('moveend',sync);
+   return ()=>map.off('moveend',sync);
+ },[ready]);
+ return center;
+}
+
+const km=(a,b)=>{
+ const r=Math.PI/180,dLat=(b.lat-a.lat)*r,dLng=(b.lng-a.lng)*r;
+ const h=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)**2;
+ return 12742*Math.asin(Math.sqrt(h));
+};
+function placeName(c){
+ if(!c)return null;
+ if(c.lat>28.2&&c.lat<29.05&&c.lng>76.7&&c.lng<77.75)return 'Delhi NCR';
+ let best=null,dist=Infinity;
+ for(const city of MAJOR_INDIAN_CITIES){const d=km(c,city);if(d<dist){dist=d;best=city}}
+ return best&&dist<45?best.name:null;
+}
+
+/* ── Pointer position (and terrain height when 3D terrain is on) ───────── */
+function usePointer(){
+ const ready=useStore(s=>s.mapReady);
+ const [p,setP]=useState(null);
+ useEffect(()=>{
+   const map=ready&&MapEngine.getMap();
+   if(!map)return;
+   let raf=0,last=null;
+   const flush=()=>{
+     raf=0;
+     if(!last){setP(null);return}
+     let elev=null;
+     try{if(map.getTerrain?.())elev=map.queryTerrainElevation?.(last)}catch{/* no terrain */}
+     setP({lat:last.lat,lng:last.lng,elev:Number.isFinite(elev)?elev:null});
+   };
+   const move=e=>{last=e.lngLat;if(!raf)raf=requestAnimationFrame(flush)};
+   const out=()=>{last=null;if(!raf)raf=requestAnimationFrame(flush)};
+   map.on('mousemove',move);map.on('mouseout',out);
+   return ()=>{cancelAnimationFrame(raf);map.off('mousemove',move);map.off('mouseout',out)};
+ },[ready]);
+ return p;
+}
+
+/* ── Current weather from Open-Meteo (free, no key; the app already uses it) ── */
+const weatherCache=new Map();
+function useWeather(center){
+ const [weather,setWeather]=useState(null);
+ const key=center?`${center.lat.toFixed(1)},${center.lng.toFixed(1)}`:null;
+ useEffect(()=>{
+   if(!key)return;
+   const hit=weatherCache.get(key);
+   const fresh=hit&&Date.now()-hit.at<15*60000;
+   const abort=new AbortController();
+   const [lat,lng]=key.split(',');
+   const t=setTimeout(()=>{
+     if(fresh){setWeather(hit.data);return}
+     fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,weather_code&timezone=auto`,{signal:abort.signal})
+       .then(r=>r.ok?r.json():Promise.reject(new Error('weather '+r.status)))
+       .then(j=>{const data=j?.current||null;weatherCache.set(key,{at:Date.now(),data});setWeather(data)})
+       .catch(()=>{if(!abort.signal.aborted)setWeather(null)});
+   },400);
+   return ()=>{clearTimeout(t);abort.abort()};
+ },[key]);
+ return weather;
+}
+const COMPASS=['N','NE','E','SE','S','SW','W','NW'];
+const dir=deg=>Number.isFinite(deg)?COMPASS[Math.round(deg/45)%8]:'';
+const cloudy=code=>Number.isFinite(code)&&code>=2;
+
+/* ── Nearest station AQI, with what kind of value it is ──────────────── */
+function useNearestAqi(center){
+ const surface=useStore(s=>s.aqiMapSurface);
+ const horizon=useStore(s=>s.aqiMapHorizon)||'current';
+ return useMemo(()=>{
+   if(!center||!surface?.stations?.length)return null;
+   const {rows}=summarize(surface,horizon);
+   let best=null,dist=Infinity;
+   for(const r of rows){
+     const lat=Number(r.station.latitude),lng=Number(r.station.longitude);
+     if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+     const d=km(center,{lat,lng});
+     if(d<dist){dist=d;best=r}
+   }
+   return best&&dist<25?best:null;
+ },[center,surface,horizon]);
+}
+
+function Conditions(){
+ const center=useMapCenter();
+ const weather=useWeather(center);
+ const aqi=useNearestAqi(center);
+ const pointer=usePointer();
+ const name=placeName(center);
+ if(!center)return null;
+ const w=weather||{};
+ const has=v=>Number.isFinite(v);
+ const tone=aqi?categoryColorFromAqi(aqi.value):null;
+ const kindNote=aqi&&aqi.kind!=='Observation'?{Estimate:'est.','Stale / historical':'old',Forecast:'fcst','Past forecast':'fcst',Unverified:'unverified'}[aqi.kind]:null;
+ return <div className="ur-conditions" role="group" aria-label="Conditions at the map centre">
+  <span className="ur-conditions__place"><Icon name="places" size={15}/>{name||`${center.lat.toFixed(2)}°, ${center.lng.toFixed(2)}°`}</span>
+  {has(w.temperature_2m)&&<span title="Air temperature (Open-Meteo)"><Icon name={cloudy(w.weather_code)?'cloud':'sun'} size={16}/>{Math.round(w.temperature_2m)}°C</span>}
+  {has(w.wind_speed_10m)&&<span title="Wind at 10 m (Open-Meteo)"><Icon name="wind" size={16}/>{Math.round(w.wind_speed_10m)} km/h {dir(w.wind_direction_10m)}</span>}
+  {has(w.relative_humidity_2m)&&<span title="Relative humidity (Open-Meteo)"><Icon name="drop" size={15}/>{Math.round(w.relative_humidity_2m)}%</span>}
+  {has(w.precipitation)&&<span title="Precipitation this hour (Open-Meteo)"><Icon name="rain" size={16}/>{w.precipitation.toFixed(1)} mm</span>}
+  {aqi&&<span className="ur-conditions__aqi" style={{background:`color-mix(in srgb, ${tone} 55%, transparent)`,boxShadow:`0 0 16px color-mix(in srgb, ${tone} 45%, transparent)`}}
+    title={`${aqi.station.name} · ${aqi.kind} · ${aqi.source}`}>AQI {Math.round(aqi.value)}{kindNote&&<small>{kindNote}</small>}</span>}
+  {pointer&&<span className="ur-conditions__coords" aria-live="off">{Math.abs(pointer.lat).toFixed(4)}°{pointer.lat>=0?'N':'S'} {Math.abs(pointer.lng).toFixed(4)}°{pointer.lng>=0?'E':'W'}{pointer.elev!=null&&` · ${Math.round(pointer.elev)} m`}</span>}
+ </div>;
+}
+
+/* ── Legend ───────────────────────────────────────────────────────────── */
+const RAMPS={
+ rain:{title:'Rainfall intensity',ramp:'linear-gradient(90deg,#1e3a5f,#1d4ed8,#22d3ee,#a5f3fc)',labels:['0','2.5','7.6','50+ mm/h']},
+ flood:{title:'Flood depth',ramp:'linear-gradient(90deg,#bfdbfe,#60a5fa,#2563eb,#1e3a8a)',labels:['0 m','1 m','2 m','3 m+']},
+ wind:{title:'Wind transport',ramp:'linear-gradient(90deg,#60a5fa,#38bdf8,#22c55e,#eab308,#f97316)',labels:['Calm','','','Strong']},
+};
+function Legend(){
+ const showFire=useStore(s=>s.aqiMapShowNasaFire||s.aqiMapShowSmokeAerosol);
+ const layers=useStore(s=>s.layers);
+ const wind=useStore(s=>s.environmentLayer?.activeSubLayer==='wind'||s.layers?.windAdvection);
+ const initial=showFire?'fire':(layers?.flood||layers?.floodDepth)?'flood':wind?'wind':'aqi';
+ // The user's pick holds until the layers on the map change what the legend should lead with.
+ const [pick,setPick]=useState(null);
+ const tab=pick&&pick.for===initial?pick.tab:initial;
+ const setTab=t=>setPick({tab:t,for:initial});
+ return <section className="ur-legend os-surface" aria-label="Map legend">
+  <Tabs label="Legend" value={tab} select={setTab} items={{aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind'}}/>
+  {tab==='aqi'&&<><ul>{AQI_CATEGORY_COLORS.map((b,i)=><li key={b.name} style={{color:b.color}}><i style={{background:b.color}}/><span style={{color:'var(--ur-text)'}}>{b.name}</span><small>{(i?AQI_CATEGORY_COLORS[i-1].max+1:0)}–{b.max}</small></li>)}</ul>
+   <p className="ur-legend__note">India AQI (CPCB) bands.</p></>}
+  {tab==='fire'&&<><ul>
+    <li style={{color:'#dc2626'}}><i style={{background:'#dc2626'}}/><span style={{color:'var(--ur-text)'}}>Active fire · high confidence</span></li>
+    <li style={{color:'#f97316'}}><i style={{background:'#f97316'}}/><span style={{color:'var(--ur-text)'}}>Medium confidence</span></li>
+    <li style={{color:'#fdba74'}}><i style={{background:'#fdba74'}}/><span style={{color:'var(--ur-text)'}}>Low confidence</span></li>
+   </ul>
+   <div className="ur-legend__ramp"><b>Smoke (aerosol)</b><i style={{background:'linear-gradient(90deg,rgba(125,211,252,.55),rgba(251,191,36,.6),rgba(248,113,113,.7))'}}/><div><span>Low</span><span>Moderate</span><span>High</span></div></div>
+   <p className="ur-legend__note">NASA FIRMS detections, last 24 h.</p></>}
+  {RAMPS[tab]&&<div className="ur-legend__ramp"><b>{RAMPS[tab].title}</b><i style={{background:RAMPS[tab].ramp}}/><div>{RAMPS[tab].labels.map((l,i)=><span key={i}>{l}</span>)}</div>
+   {tab==='flood'&&<p className="ur-legend__note">Flood scenarios are modelled, not observed.</p>}
+   {tab==='rain'&&<p className="ur-legend__note">Current rainfall is shown in the conditions bar.</p>}
+  </div>}
+ </section>;
+}
+
+export default function BottomDock(){
+ const appMode=useStore(s=>s.appMode);
+ const cesium=useStore(s=>s.cesiumActive);
+ if(appMode==='simulation')return null;
+ return <div className="ur-dock">
+  <Conditions/>
+  <div className="ur-dock__mid"><AirTimeline/></div>
+  {!cesium&&<Legend/>}
+ </div>;
+}

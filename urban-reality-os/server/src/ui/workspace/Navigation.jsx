@@ -6,21 +6,25 @@ import {Tool,Panel,Icon} from './Controls';
 import {applyVisualPreset} from '../../engines/MapVisualPresets';
 import MapEngine from '../../engines/MapEngine';
 import SimulationClock from '../../simulation/SimulationClock.js';
+import {applyMapDimension} from '../../engines/DigitalTwinEngine';
+import BottomDock from './BottomDock';
 
 /*
- * Global chrome: one top bar (brand, modes, search, account), one slim tool
- * rail, one map-control stack and one status line. Everything else on screen
- * is contextual and appears only when a mode or tool asks for it.
+ * Global chrome, as in the Environment reference: one glass top bar (brand,
+ * modes, search, alerts, account), one map-control stack on the right and one
+ * bottom dock (conditions, timeline, legend). Every other tool lives in the
+ * account menu, and panels appear only when a mode or tool asks for them.
  */
 
 const groups=[
- ['Explore',[['city','Camera views','views'],['places','Saved places'],['search','Search & recents'],['time','Sky & year']]],
+ ['Explore',[['city','Camera views','views'],['places','Saved places'],['search','Search & recents'],['time','Sky & year'],['fly','Fly through city'],['locate','My location']]],
  ['Intelligence',[['overview','Air quality network','air'],['environment','Environment layers','layers'],['station','Monitoring stations'],['hotspots','Pollution hotspots','alert'],['emergency','Emergency layers','shield']]],
  ['Digital twin',[['simulation','Simulation'],['infrastructure','Infrastructure','city'],['terrain','Terrain'],['twin','Buildings & 3D','cube']]],
  ['Analytics',[['analytics','Air analytics'],['history','Historical trends','time'],['forecast','Forecasts','trend'],['issues','City issues & AI','intelligence']]],
  ['System',[['settings','Settings'],['sources','Data sources','layers'],['status','System status']]]
 ];
 
+const SUBTITLE={explore:'Urban Digital Twin',aqi:'Air Quality Intelligence',environment:'Environmental Intelligence',simulation:'City Simulation',analytics:'City Analytics',intelligence:'Urban Intelligence'};
 const MODES=[
  ['explore','Explore','explore'],
  ['aqi','AQI','air'],
@@ -66,6 +70,7 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
    if(id==='issues'){s.setActivePanel('city-issues');return}
    if(id==='terrain'){applyVisualPreset('terrain');set('environment');return}
    if(id==='fly'){onFlyThrough();return}
+   if(id==='locate'){locateMe();return}
    if(['overview','station','forecast','history','hotspots','sources','status','analytics','insight'].includes(id)){
      leaveSimulation();
      if(!air)s.setAqiMode(true);
@@ -96,8 +101,8 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
  return <>
  <header className="ur-topbar" aria-label="Urban Reality OS">
   <div className="ur-brand">
-   <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path fill="var(--ur-accent)" d="M2 9L16 2l14 7-14 7z"/><path fill="var(--ur-accent-2)" d="M2 14l14 7 14-7v5l-14 7-14-7z" opacity=".85"/><path fill="var(--ur-text-2)" d="M2 22l14 7 14-7v3l-14 7-14-7z" opacity=".55"/></svg>
-   <div><strong>Urban Reality OS</strong><small>Digital twin · NCR</small></div>
+   <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="ur-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#67e8f9"/><stop offset="1" stopColor="#0891b2"/></linearGradient></defs><path fill="url(#ur-logo)" d="M16 2.5 30 28.5H21.6L16 17.6 10.4 28.5H2z"/><path fill="#a5f3fc" opacity=".55" d="M16 17.6 21.6 28.5H10.4z"/></svg>
+   <div><strong>Urban Reality OS</strong><small>{SUBTITLE[mode]}</small></div>
   </div>
   <nav className="ur-modes" aria-label="Modes">
    {MODES.map(([id,label,icon])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>selectMode(id)}><Icon name={icon} size={17}/><span>{label}</span></button>)}
@@ -105,127 +110,84 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
   <div className="ur-topbar__end">
    <TopSearch onLocationSelect={onLocationSelect}/>
    <Tool icon="bell" label={alerts?.length?`${alerts.length} air quality alerts`:'Alerts'} quiet badge={alerts?.length>0} onClick={()=>{const s=useStore.getState();leaveSimulation();if(!air)s.setAqiMode(true);s.setAqiAlertsOpen?.(true);set('overview')}}/>
-   <Tool icon="settings" label="Settings" quiet aria-pressed={page==='settings'} onClick={()=>toggle('settings')}/>
-   <button type="button" className="ur-avatar" aria-label={user?'Account':'Sign in'} aria-pressed={page==='menu'} onClick={()=>toggle('menu')}>
-    {user?.name||user?.email?<span>{String(user.name||user.email).trim().charAt(0).toUpperCase()}</span>:<Icon name="user" size={17}/>}
+   <button type="button" className="ur-avatar" aria-label={user?'Account and all tools':'Sign in and all tools'} title="Account and all tools" aria-pressed={page==='menu'} onClick={()=>toggle('menu')}>
+    {user?.name||user?.email?<span>{String(user.name||user.email).trim().charAt(0).toUpperCase()}</span>:<Icon name="user" size={18}/>}
    </button>
   </div>
  </header>
 
- <nav className="ur-rail" aria-label="Tools">
-  <RailButton icon="layers" label="Layers" active={['environment','infrastructure','emergency'].includes(page)} onClick={()=>toggle('environment')}/>
-  <RailButton icon="places" label="Places" active={page==='places'} onClick={()=>toggle('places')}/>
-  <RailButton icon="views" label="Views" active={page==='city'} onClick={()=>toggle('city')}/>
-  <RailButton icon="time" label="Sky" active={page==='time'} onClick={()=>toggle('time')}/>
-  <RailButton icon="station" label="Stations" active={page==='overview'} onClick={()=>toggle('overview')}/>
-  <RailButton icon="intelligence" label="Issues" onClick={()=>action('issues')}/>
-  <span className="ur-rail__spacer"/>
-  <RailButton icon="apps" label="All tools" active={page==='menu'} onClick={()=>toggle('menu')}/>
- </nav>
+ <MapControls layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')}/>
+ {ready&&<BottomDock/>}
 
- <MapControls onFlyThrough={onFlyThrough} ready={ready} layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')}/>
- <StatusBar/>
-
- {page==='menu'&&<Panel title="All tools" subtitle="Every Urban Reality OS workspace" icon="apps" close={()=>set(null)}>
-   {groups.map(([title,links])=><section className="os-group" key={title}><h3>{title}</h3><div>{links.map(([key,label,icon])=><button key={key} onClick={()=>action(key)}><Icon name={icon||key}/>{label}</button>)}</div></section>)}
+ {page==='menu'&&<Panel title="All tools" subtitle="Every Urban Reality OS workspace" icon="apps" close={()=>set(null)} side="right">
+   {groups.map(([title,links])=><section className="os-group" key={title}><h3>{title}</h3><div>{links.map(([key,label,icon])=><button key={key} disabled={key==='fly'&&!ready} onClick={()=>action(key)}><Icon name={icon||key}/>{label}</button>)}</div></section>)}
    <AccountSection onRequestLogin={()=>{set(null);onRequestLogin()}}/>
  </Panel>}
  </>
 }
 
-function RailButton({icon,label,active,onClick}){
- return <button type="button" className="ur-rail__btn" aria-pressed={!!active} aria-label={label} title={label} onClick={onClick}><Icon name={icon} size={19}/><span>{label}</span></button>
-}
-
-/* ── Map controls: compass, zoom, 3D, layers, locate, tour ── */
-function useMapView(){
+/* ── Map controls: north, zoom, 2D/3D, layers, fullscreen ── */
+function useBearing(){
  const ready=useStore(s=>s.mapReady);
- const [view,setView]=useState({bearing:0,pitch:0,zoom:0});
+ const [bearing,setBearing]=useState(0);
  useEffect(()=>{
    const map=ready&&MapEngine.getMap();
    if(!map)return;
-   const sync=()=>setView({bearing:map.getBearing(),pitch:map.getPitch(),zoom:map.getZoom()});
-   sync();
-   map.on('rotate',sync);map.on('pitch',sync);map.on('zoomend',sync);
-   return ()=>{map.off('rotate',sync);map.off('pitch',sync);map.off('zoomend',sync)};
+   const sync=()=>setBearing(map.getBearing());
+   sync();map.on('rotate',sync);
+   return ()=>map.off('rotate',sync);
  },[ready]);
- return view;
+ return bearing;
 }
 const motionOk=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function ease(opts){const map=MapEngine.getMap();if(!map)return;motionOk()?map.easeTo({...opts,duration:500}):map.jumpTo(opts)}
 
-function MapControls({onFlyThrough,ready,layersOpen,toggleLayers}){
- const {bearing,pitch}=useMapView();
- const cesium=useStore(s=>s.cesiumActive);
- const [locating,setLocating]=useState(false);
- if(cesium)return null;
- const is3d=pitch>5;
- const locate=()=>{
-   if(!navigator.geolocation)return useStore.getState().setNotification?.('Location is not available in this browser.');
-   setLocating(true);
-   navigator.geolocation.getCurrentPosition(p=>{
-     setLocating(false);
-     const map=MapEngine.getMap();
-     const o={center:[p.coords.longitude,p.coords.latitude],zoom:15};
-     if(map)motionOk()?map.flyTo({...o,duration:1200}):map.jumpTo(o);
-   },()=>{setLocating(false);useStore.getState().setNotification?.('Location permission was not granted.')},{timeout:10000});
- };
- return <div className="ur-mapctl" aria-label="Map controls">
-  <button type="button" className="ur-mapctl__btn ur-compass" aria-label="Reset north" title="Reset north" onClick={()=>ease({bearing:0})}>
-   <span style={{transform:`rotate(${-bearing}deg)`}}><Icon name="north" size={16}/><b>N</b></span>
-  </button>
-  <div className="ur-mapctl__group">
-   <button type="button" className="ur-mapctl__btn" aria-label="Zoom in" title="Zoom in" onClick={()=>MapEngine.getMap()?.zoomIn()}><Icon name="plus"/></button>
-   <button type="button" className="ur-mapctl__btn" aria-label="Zoom out" title="Zoom out" onClick={()=>MapEngine.getMap()?.zoomOut()}><Icon name="min"/></button>
-  </div>
-  <button type="button" className="ur-mapctl__btn ur-mapctl__3d" aria-pressed={is3d} title={is3d?'Switch to 2D':'Switch to 3D'} onClick={()=>ease({pitch:is3d?0:58})}>{is3d?'3D':'2D'}</button>
-  <div className="ur-mapctl__group">
-   <button type="button" className="ur-mapctl__btn" aria-label="Layers" title="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers"/></button>
-   <button type="button" className="ur-mapctl__btn" aria-label="Fly through city" title="Fly through city" disabled={!ready} onClick={onFlyThrough}><Icon name="fly"/></button>
-   <button type="button" className="ur-mapctl__btn" aria-label="Show my location" title="Show my location" aria-busy={locating} onClick={locate}><Icon name="locate"/></button>
-  </div>
- </div>;
+function locateMe(){
+ const note=msg=>useStore.getState().setNotification?.(msg);
+ if(!navigator.geolocation)return note('Location is not available in this browser.');
+ navigator.geolocation.getCurrentPosition(p=>{
+   const map=MapEngine.getMap();
+   const o={center:[p.coords.longitude,p.coords.latitude],zoom:15};
+   if(map)motionOk()?map.flyTo({...o,duration:1200}):map.jumpTo(o);
+ },()=>note('Location permission was not granted.'),{timeout:10000});
 }
 
-/* ── Status line: scale bar + pointer coordinates (+ terrain elevation when available) ── */
-const NICE=[1,2,5,10,20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000,200000,500000,1000000];
-function scaleFor(lat,zoom,maxPx=110){
- const mpp=40075016.686*Math.abs(Math.cos(lat*Math.PI/180))/Math.pow(2,zoom+9);
- const meters=NICE.filter(n=>n/mpp<=maxPx).pop()||1;
- return {px:Math.round(meters/mpp),label:meters>=1000?meters/1000+' km':meters+' m'};
-}
-function StatusBar(){
- const ready=useStore(s=>s.mapReady);
- const cesium=useStore(s=>s.cesiumActive);
- const [state,setState]=useState(null);
+function useFullscreen(){
+ const [on,setOn]=useState(()=>!!document.fullscreenElement);
  useEffect(()=>{
-   const map=ready&&MapEngine.getMap();
-   if(!map)return;
-   let pointer=null,raf=0;
-   const update=()=>{
-     raf=0;
-     const c=map.getCenter();
-     const p=pointer||c;
-     let elev=null;
-     try{if(map.getTerrain?.())elev=map.queryTerrainElevation?.(p)}catch{/* no terrain */}
-     setState({lat:p.lat,lng:p.lng,elev:Number.isFinite(elev)?elev:null,scale:scaleFor(c.lat,map.getZoom())});
-   };
-   const schedule=()=>{if(!raf)raf=requestAnimationFrame(update)};
-   const move=e=>{pointer=e.lngLat;schedule()};
-   const leave=()=>{pointer=null;schedule()};
-   update();
-   map.on('mousemove',move);map.on('mouseout',leave);map.on('move',schedule);
-   return ()=>{cancelAnimationFrame(raf);map.off('mousemove',move);map.off('mouseout',leave);map.off('move',schedule)};
- },[ready]);
- if(!state||cesium)return null;
- const ns=state.lat>=0?'N':'S',ew=state.lng>=0?'E':'W';
- return <>
-  <div className="ur-scale" aria-label={'Map scale '+state.scale.label}><span>{state.scale.label}</span><i style={{width:state.scale.px}}/></div>
-  <output className="ur-coords" aria-live="off">
-   <Icon name="locate" size={14}/>
-   <span>{Math.abs(state.lat).toFixed(4)}° {ns}</span>
-   <span>{Math.abs(state.lng).toFixed(4)}° {ew}</span>
-   {state.elev!=null&&<span><Icon name="terrain" size={13}/>{Math.round(state.elev)} m</span>}
-  </output>
- </>;
+   const sync=()=>setOn(!!document.fullscreenElement);
+   document.addEventListener('fullscreenchange',sync);
+   return ()=>document.removeEventListener('fullscreenchange',sync);
+ },[]);
+ const toggle=()=>{
+   try{
+     if(document.fullscreenElement)document.exitFullscreen?.();
+     else document.documentElement.requestFullscreen?.();
+   }catch{/* not allowed */}
+ };
+ return [on,toggle,!!document.documentElement.requestFullscreen];
+}
+
+function MapControls({layersOpen,toggleLayers}){
+ const bearing=useBearing();
+ const cesium=useStore(s=>s.cesiumActive);
+ const dimension=useStore(s=>s.mapDimension)||'3d';
+ const [full,toggleFull,canFull]=useFullscreen();
+ if(cesium)return null;
+ const is3d=dimension!=='2d';
+ return <div className="ur-mapctl" aria-label="Map controls">
+  <button type="button" className="ur-mapctl__btn ur-compass" aria-label="Reset north" title="Reset north" onClick={()=>ease({bearing:0})}>
+   <span style={{transform:`rotate(${-bearing}deg)`}}><b>N</b><Icon name="north" size={16}/></span>
+  </button>
+  <div className="ur-mapctl__group">
+   <button type="button" className="ur-mapctl__btn" aria-label="Zoom in" title="Zoom in" onClick={()=>MapEngine.getMap()?.zoomIn()}><Icon name="plus" size={20}/></button>
+   <button type="button" className="ur-mapctl__btn" aria-label="Zoom out" title="Zoom out" onClick={()=>MapEngine.getMap()?.zoomOut()}><Icon name="min" size={20}/></button>
+  </div>
+  <button type="button" className="ur-mapctl__btn ur-mapctl__3d" aria-pressed={is3d} aria-label={is3d?'3D view on. Switch to 2D':'2D view. Switch to 3D'} title={is3d?'Switch to 2D':'Switch to 3D'}
+    onClick={()=>applyMapDimension(is3d?'2d':'3d')}>{is3d?'3D':'2D'}</button>
+  <div className="ur-mapctl__group">
+   <button type="button" className="ur-mapctl__btn" aria-label="Layers" title="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" size={19}/></button>
+   {canFull&&<button type="button" className="ur-mapctl__btn" aria-label={full?'Exit full screen':'Full screen'} title={full?'Exit full screen':'Full screen'} aria-pressed={full} onClick={toggleFull}><Icon name="fullscreen" size={18}/></button>}
+  </div>
+ </div>;
 }

@@ -1,6 +1,7 @@
 // ================================================
 // Urban Reality OS — Centralized Constants
 // ================================================
+import { buildCityStyle } from './cityStyle';
 
 export const BASE_YEAR = 2026;
 export const INITIAL_YEAR = BASE_YEAR;
@@ -8,8 +9,9 @@ export const MIN_YEAR = BASE_YEAR;
 export const MAX_YEAR = 2040;
 
 export const MAP_CONFIG = {
-  center: [77.209, 28.6139],
-  zoom: 12,
+  // Central New Delhi, framed so 3D buildings are on screen at start.
+  center: [77.2135, 28.6235],
+  zoom: 14,
   pitch: 60,
   bearing: -20,
 };
@@ -56,27 +58,65 @@ export const SATELLITE_RASTER_TILE_URL = HAS_MAPTILER_KEY
   : '';
 const BASE_URL = import.meta.env.BASE_URL || '/';
 
+// Digital elevation model for terrain and hillshade. MapTiler terrain-RGB with a key;
+// otherwise the free Terrain Tiles (Terrarium encoding) on AWS Open Data, no key needed.
+export const TERRAIN_DEM_SOURCE = HAS_MAPTILER_KEY
+  ? { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb/tiles.json?key=${MAPTILER_KEY}`, tileSize: 256 }
+  : {
+    type: 'raster-dem',
+    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+    encoding: 'terrarium',
+    tileSize: 256,
+    maxzoom: 15,
+    attribution: 'Terrain Tiles: Mapzen, AWS Open Data',
+  };
+
+// OpenMapTiles-schema vector tiles for the dark city base map (and its 3D buildings).
+export const CITY_VECTOR_TILES_URL = HAS_MAPTILER_KEY
+  ? `https://api.maptiler.com/tiles/v3/tiles.json?key=${MAPTILER_KEY}`
+  : 'https://tiles.openfreemap.org/planet';
+const CITY_GLYPHS = HAS_MAPTILER_KEY
+  ? `https://api.maptiler.com/fonts/{fontstack}/{range}.pbf?key=${MAPTILER_KEY}`
+  : 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
+/** A fresh style object each time (MapLibre may keep a reference to what it is given). */
+export const cityStyle = () => buildCityStyle({
+  vectorUrl: CITY_VECTOR_TILES_URL,
+  glyphs: CITY_GLYPHS,
+  demSource: { ...TERRAIN_DEM_SOURCE },
+});
+
+/** Which optional map keys are missing, for the in-app notice and the console. */
+export const MAP_KEY_STATUS = {
+  maptiler: HAS_MAPTILER_KEY,
+  google3d: HAS_GOOGLE_MAPS_3D_KEY,
+};
+
 export const STYLE_URLS = {
   ultraLight: `${BASE_URL}ultra-light-style.json`,
-  default: HAS_MAPTILER_KEY
-    ? `https://api.maptiler.com/maps/streets-v2/style.json?key=${MAPTILER_KEY}`
-    : `${BASE_URL}ultra-light-style.json`,
+  // Dark vector city (works with or without a MapTiler key).
+  get default() { return cityStyle(); },
   satellite: HAS_MAPTILER_KEY
     ? `https://api.maptiler.com/maps/hybrid/style.json?key=${MAPTILER_KEY}`
     : `${BASE_URL}ultra-light-style.json`,
-  terrain: HAS_MAPTILER_KEY
-    ? `https://api.maptiler.com/maps/topo-v2/style.json?key=${MAPTILER_KEY}`
-    : `${BASE_URL}ultra-light-style.json`,
+  // Without a key, terrain mode keeps the dark city and adds free 3D terrain on top.
+  get terrain() {
+    return HAS_MAPTILER_KEY
+      ? `https://api.maptiler.com/maps/topo-v2/style.json?key=${MAPTILER_KEY}`
+      : cityStyle();
+  },
   // Dark vector “Night City” — illuminated roads, not night-lights satellite
-  night: HAS_MAPTILER_KEY
-    ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_KEY}`
-    : `${BASE_URL}ultra-light-style.json`,
+  get night() {
+    return HAS_MAPTILER_KEY
+      ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${MAPTILER_KEY}`
+      : cityStyle();
+  },
 };
 
 export const TERRAIN_SOURCE_ID = 'urbanRealityTerrain';
+// Kept for existing callers as an "is terrain available" flag; terrain now always has a source.
 export const TERRAIN_SOURCE_URL = HAS_MAPTILER_KEY
   ? `https://api.maptiler.com/tiles/terrain-rgb/tiles.json?key=${MAPTILER_KEY}`
-  : '';
+  : TERRAIN_DEM_SOURCE.tiles[0];
 
 // Direct terrain-rgb tile PNG template (useful for elevation widgets)
 // Fallback is a public DEM tile source so the control can still be verified locally.
