@@ -8,6 +8,7 @@ import MapEngine from '../../engines/MapEngine';
 import SimulationClock from '../../simulation/SimulationClock.js';
 import {applyMapDimension} from '../../engines/DigitalTwinEngine';
 import BottomDock from './BottomDock';
+import PanelBoundary from './PanelBoundary';
 
 /*
  * Global chrome, as in the Environment reference: one glass top bar (brand,
@@ -116,13 +117,13 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
   </div>
  </header>
 
- <MapControls layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')}/>
- {ready&&<BottomDock/>}
+ <PanelBoundary name="Map controls" quiet><MapControls layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')}/></PanelBoundary>
+ {ready&&<PanelBoundary name="Bottom dock" quiet><BottomDock/></PanelBoundary>}
 
- {page==='menu'&&<Panel title="All tools" subtitle="Every Urban Reality OS workspace" icon="apps" close={()=>set(null)} side="right">
+ {page==='menu'&&<PanelBoundary name="All tools" onClose={()=>set(null)}><Panel title="All tools" subtitle="Every Urban Reality OS workspace" icon="apps" close={()=>set(null)} side="right">
    {groups.map(([title,links])=><section className="os-group" key={title}><h3>{title}</h3><div>{links.map(([key,label,icon])=><button key={key} disabled={key==='fly'&&!ready} onClick={()=>action(key)}><Icon name={icon||key}/>{label}</button>)}</div></section>)}
    <AccountSection onRequestLogin={()=>{set(null);onRequestLogin()}}/>
- </Panel>}
+ </Panel></PanelBoundary>}
  </>
 }
 

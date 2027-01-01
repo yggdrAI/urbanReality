@@ -206,6 +206,11 @@ export default function useUrbanIntelligence() {
 
       // Avoid "Style is not done loading" during startup and style switches.
       await waitForStyleReady(map);
+      // The map may have been destroyed or replaced while we waited.
+      if (mapEngine.getMap() !== map || !map.style) {
+        console.warn('[Urban Intelligence] Map changed during start-up; skipping layer registration');
+        return;
+      }
 
       const predictionLayer = new PredictionLayerPlugin();
       const ndviLayer = new NDVILayerPlugin();

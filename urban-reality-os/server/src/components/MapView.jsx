@@ -149,6 +149,7 @@ import TwinBuildingInspector from './TwinBuildingInspector';
 const CesiumScene = lazy(() => import('./map/cesium/CesiumScene'));
 import { panelSlideLeft } from '../ui/animations/transitions';
 import Navigation from '../ui/workspace/Navigation';
+import PanelBoundary from '../ui/workspace/PanelBoundary';
 import { LoginModal } from '../ui/components/LoginModal';
 
 import ContextCard from '../ui/layout/ContextCard';
@@ -624,7 +625,7 @@ export default function MapView() {
 
       {/* ── GLOBAL CHROME: top bar, tool rail, map controls, status line (all modes) ── */}
       {!flyThroughActive && createPortal(
-        <Navigation onLocationSelect={handleLocationSelect} onFlyThrough={handleFlyThroughAction} ready={mapReady && !loading} onRequestLogin={() => setIsLoginOpen(true)} />,
+        <PanelBoundary name="Navigation" quiet><Navigation onLocationSelect={handleLocationSelect} onFlyThrough={handleFlyThroughAction} ready={mapReady && !loading} onRequestLogin={() => setIsLoginOpen(true)} /></PanelBoundary>,
         document.body,
       )}
       {!flyThroughActive && urbanInitialized && appMode === 'simulation' && <Workspace page={workspace} setPage={setWorkspace} />}

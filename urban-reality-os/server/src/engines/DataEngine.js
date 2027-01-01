@@ -1404,9 +1404,22 @@ class DataEngine {
 
   async _fetchOpenWeather(lat, lng, signal) {
     if (!OPENWEATHER_KEY) return null;
+    // When the backend is down, back off instead of retrying on every map move.
+    if (Date.now() < (this._weatherBackoffUntil || 0)) return null;
     const url = `${import.meta.env.VITE_BACKEND_URL || ''}/api/weather/weather?lat=${lat}&lon=${lng}`;
-    const res = await fetch(url, { signal });
+    let res;
+    try {
+      res = await fetch(url, { signal });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      this._weatherFailures = (this._weatherFailures || 0) + 1;
+      const waitMs = Math.min(10 * 60 * 1000, 15000 * 2 ** Math.min(this._weatherFailures - 1, 5));
+      this._weatherBackoffUntil = Date.now() + waitMs;
+      if (this._weatherFailures === 1) console.warn(`[DataEngine] Weather backend unreachable; retrying in ${Math.round(waitMs / 1000)} s`);
+      return null;
+    }
     if (!res.ok) throw new Error(`OpenWeather HTTP ${res.status}`);
+    this._weatherFailures = 0;
     return await res.json();
   }
 

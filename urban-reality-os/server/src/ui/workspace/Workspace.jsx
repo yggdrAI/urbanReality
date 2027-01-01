@@ -8,6 +8,8 @@ import { useEffect, useMemo, useState } from 'react';
 import PerformanceManager from '../../core/PerformanceManager';
 import MapEngine from '../../engines/MapEngine';
 import useStore from '../../store/useMapStore';
+import { useShallow } from 'zustand/react/shallow';
+import PanelBoundary from './PanelBoundary';
 import { summarize } from './metrics';
 import { readSavedPlaces } from '../../utils/savedPlaces';
 import { categoryColorFromAqi, categoryNameFromAqi } from '../../adapters/aqiForecastAdapter';
@@ -120,7 +122,8 @@ const HAZARD={floodDepth:'Flood depth',nasaEvents:'NASA natural events'};
 const SAVED_KEY='ur.layerSets';
 
 function useAirLayers(){
-  return useStore(s=>Object.fromEntries([...AIR,...FIRE].map(([k])=>[k,!!s['aqiMapShow'+k]])));
+  // useShallow: a fresh object from the selector on every render makes zustand 5 loop forever and crash the app.
+  return useStore(useShallow(s=>Object.fromEntries([...AIR,...FIRE].map(([k])=>[k,!!s['aqiMapShow'+k]]))));
 }
 
 /** One opacity for every visible map layer of a group (MapLibre paint opacity). */
@@ -264,6 +267,10 @@ function Layers({page}) {
 }
 
 export function Workspace({page,setPage}) {
+  return <PanelBoundary name={pages[page]?.[0]} resetKey={page} onClose={()=>setPage(null)}><WorkspacePanel page={page} setPage={setPage}/></PanelBoundary>;
+}
+
+function WorkspacePanel({page,setPage}) {
   const safe=useStore(s=>s.safeMode);
   const cesium=useStore(s=>s.cesiumActive);
   const close=()=>setPage(null);

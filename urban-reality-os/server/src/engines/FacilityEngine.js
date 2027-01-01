@@ -126,8 +126,14 @@ class FacilityEngine {
     this._renderScheduled = true;
 
     requestAnimationFrame(() => {
-      this._performRenderCoverage(map, facilityData, layers, viewMode, options);
       this._renderScheduled = false;
+      // The map may have been removed between scheduling and this frame.
+      if (!map || typeof map.getSource !== 'function' || !map.style) return;
+      try {
+        this._performRenderCoverage(map, facilityData, layers || {}, viewMode, options);
+      } catch (err) {
+        console.warn('[FacilityEngine] coverage render skipped:', err?.message || err);
+      }
     });
   }
 

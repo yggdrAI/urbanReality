@@ -147,8 +147,12 @@ function Legend(){
  const [pick,setPick]=useState(null);
  const tab=pick&&pick.for===initial?pick.tab:initial;
  const setTab=t=>setPick({tab:t,for:initial});
+ const [open,setOpen]=useState(()=>{try{return localStorage.getItem('ur.legend')!=='closed'}catch{return true}});
+ const toggle=()=>{const next=!open;setOpen(next);try{localStorage.setItem('ur.legend',next?'open':'closed')}catch{/* private mode */}};
+ if(!open)return <button type="button" className="ur-legend-pill os-surface" aria-expanded="false" onClick={toggle}><Icon name="layers" size={15}/>Legend</button>;
  return <section className="ur-legend os-surface" aria-label="Map legend">
-  <Tabs label="Legend" value={tab} select={setTab} items={{aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind'}}/>
+  <div className="ur-legend__head"><Tabs label="Legend" value={tab} select={setTab} items={{aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind'}}/>
+   <button type="button" className="os-tool" aria-label="Hide legend" aria-expanded="true" title="Hide legend" onClick={toggle}><Icon name="close" size={14}/></button></div>
   {tab==='aqi'&&<><ul>{AQI_CATEGORY_COLORS.map((b,i)=><li key={b.name} style={{color:b.color}}><i style={{background:b.color}}/><span style={{color:'var(--ur-text)'}}>{b.name}</span><small>{(i?AQI_CATEGORY_COLORS[i-1].max+1:0)}–{b.max}</small></li>)}</ul>
    <p className="ur-legend__note">India AQI (CPCB) bands.</p></>}
   {tab==='fire'&&<><ul>
