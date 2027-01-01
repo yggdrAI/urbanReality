@@ -443,7 +443,9 @@ export default class RealisticBuildingRenderer {
     this._onContextRestored = null;
     this._featureCache = [];
     this._districtAccent = [0.18, 0.52, 0.82];
-    this._active = true;
+    // Off by default: the building layer already renders lit 3D extrusions, and this
+    // pass re-queries every rendered building after each move (visible hitches).
+    this._active = false;
 
     // Uniform locations cache
     this._u = {};

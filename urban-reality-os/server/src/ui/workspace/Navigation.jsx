@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import useStore from '../../store/useMapStore';
 import {AccountSection} from '../components/AccountSection';
 import TopSearch from '../layout/TopSearch';
@@ -8,6 +8,7 @@ import MapEngine from '../../engines/MapEngine';
 import SimulationClock from '../../simulation/SimulationClock.js';
 import {applyMapDimension} from '../../engines/DigitalTwinEngine';
 import BottomDock from './BottomDock';
+import MapToolsBar from './MapTools';
 import PanelBoundary from './PanelBoundary';
 
 /*
@@ -25,7 +26,6 @@ const groups=[
  ['System',[['settings','Settings'],['sources','Data sources','layers'],['status','System status']]]
 ];
 
-const SUBTITLE={explore:'Urban Digital Twin',aqi:'Air Quality Intelligence',environment:'Environmental Intelligence',simulation:'City Simulation',analytics:'City Analytics',intelligence:'Urban Intelligence'};
 const MODES=[
  ['explore','Explore','explore'],
  ['aqi','AQI','air'],
@@ -61,6 +61,7 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
  const alerts=useStore(s=>s.aqiAlerts);
  const user=useStore(s=>s.user);
  const mode=useMode();
+ const [tools,setTools]=useState(false);
 
  const action=id=>{
    const s=useStore.getState();
@@ -112,10 +113,6 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
 
  return <>
  <header className="ur-topbar" aria-label="Urban Reality OS">
-  <div className="ur-brand">
-   <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="ur-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#67e8f9"/><stop offset="1" stopColor="#0891b2"/></linearGradient></defs><path fill="url(#ur-logo)" d="M16 2.5 30 28.5H21.6L16 17.6 10.4 28.5H2z"/><path fill="#a5f3fc" opacity=".55" d="M16 17.6 21.6 28.5H10.4z"/></svg>
-   <div><strong>Urban Reality OS</strong><small>{SUBTITLE[mode]}</small></div>
-  </div>
   <nav className="ur-modes" aria-label="Modes">
    {MODES.map(([id,label,icon])=><button key={id} type="button" aria-pressed={mode===id} aria-label={label} onClick={()=>selectMode(id)}><Icon name={icon} size={16}/><span>{label}</span></button>)}
   </nav>
@@ -128,8 +125,9 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
   </div>
  </header>
 
- <PanelBoundary name="Map controls" quiet><MapControls layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')}/></PanelBoundary>
- {ready&&<PanelBoundary name="Bottom dock" quiet><BottomDock/></PanelBoundary>}
+ <PanelBoundary name="Map controls" quiet><MapControls layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')} toolsOpen={tools} toggleTools={()=>setTools(v=>!v)}/></PanelBoundary>
+ {tools&&ready&&<PanelBoundary name="Measure and draw" quiet><MapToolsBar onClose={()=>setTools(false)}/></PanelBoundary>}
+ {ready&&mode!=='explore'&&<PanelBoundary name="Bottom dock" quiet><BottomDock/></PanelBoundary>}
 
  {page==='menu'&&<PanelBoundary name="All tools" onClose={()=>set(null)}><Panel title="All tools" subtitle="Every Urban Reality OS workspace" icon="apps" close={()=>set(null)} side="right">
    {groups.map(([title,links])=><section className="os-group" key={title}><h3>{title}</h3><div>{links.map(([key,label,icon])=><button key={key} disabled={key==='fly'&&!ready} onClick={()=>action(key)}><Icon name={icon||key}/>{label}</button>)}</div></section>)}
@@ -139,17 +137,18 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
 }
 
 /* ── Map controls: north, zoom, 2D/3D, layers, fullscreen ── */
-function useBearing(){
+/** Rotates the compass needle directly (no React re-render per frame while the map turns). */
+function useCompassNeedle(){
  const ready=useStore(s=>s.mapReady);
- const [bearing,setBearing]=useState(0);
+ const ref=useRef(null);
  useEffect(()=>{
    const map=ready&&MapEngine.getMap();
    if(!map)return;
-   const sync=()=>setBearing(map.getBearing());
+   const sync=()=>{const el=ref.current;if(el)el.style.transform=`rotate(${-map.getBearing()}deg)`};
    sync();map.on('rotate',sync);
    return ()=>map.off('rotate',sync);
  },[ready]);
- return bearing;
+ return ref;
 }
 const motionOk=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
 function ease(opts){const map=MapEngine.getMap();if(!map)return;motionOk()?map.easeTo({...opts,duration:500}):map.jumpTo(opts)}
@@ -180,8 +179,8 @@ function useFullscreen(){
  return [on,toggle,!!document.documentElement.requestFullscreen];
 }
 
-function MapControls({layersOpen,toggleLayers}){
- const bearing=useBearing();
+function MapControls({layersOpen,toggleLayers,toolsOpen,toggleTools}){
+ const needle=useCompassNeedle();
  const cesium=useStore(s=>s.cesiumActive);
  const dimension=useStore(s=>s.mapDimension)||'3d';
  const [full,toggleFull,canFull]=useFullscreen();
@@ -190,7 +189,7 @@ function MapControls({layersOpen,toggleLayers}){
  const btn='ur-mapctl__btn';
  return <div className="ur-mapctl" role="toolbar" aria-orientation="vertical" aria-label="Map controls">
   <button type="button" className={btn+' ur-compass'} aria-label="Reset north" data-tip="Reset north" onClick={()=>ease({bearing:0})}>
-   <span style={{transform:`rotate(${-bearing}deg)`}}><Icon name="north" size={15}/></span>
+   <span ref={needle}><Icon name="north" size={15}/></span>
   </button>
   <i className="ur-mapctl__sep" aria-hidden="true"/>
   <button type="button" className={btn} aria-label="Zoom in" data-tip="Zoom in" onClick={()=>MapEngine.getMap()?.zoomIn()}><Icon name="plus" size={17}/></button>
@@ -199,6 +198,7 @@ function MapControls({layersOpen,toggleLayers}){
   <button type="button" className={btn+' ur-mapctl__3d'} aria-pressed={is3d} aria-label={is3d?'3D view on. Switch to 2D':'2D view. Switch to 3D'} data-tip={is3d?'Switch to 2D':'Switch to 3D'}
     onClick={()=>applyMapDimension(is3d?'2d':'3d')}>{is3d?'3D':'2D'}</button>
   <button type="button" className={btn} aria-label="Layers" data-tip="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" size={17}/></button>
+  <button type="button" className={btn} aria-label="Measure and draw" data-tip="Measure & draw" aria-pressed={!!toolsOpen} onClick={toggleTools}><Icon name="ruler" size={17}/></button>
   {canFull&&<button type="button" className={btn+' ur-mapctl__full'} aria-label={full?'Exit full screen':'Full screen'} data-tip={full?'Exit full screen':'Full screen'} aria-pressed={full} onClick={toggleFull}><Icon name="fullscreen" size={16}/></button>}
  </div>;
 }

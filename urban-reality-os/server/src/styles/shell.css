@@ -144,6 +144,25 @@ body:not(:has(.ur-bar)){--slot-bottom:calc(var(--edge) + env(safe-area-inset-bot
 .ur-icon-btn:hover{background:var(--ur-hover);color:var(--ur-text)}
 body:has(.os-panel.right:not(.mini)) .ur-legend,body:has(.dt-inspect.ur-inspector) .ur-legend{display:none}
 
+
+/* ── Level 2 · Measure & draw toolbar (beside the rail) ──────────────── */
+.ur-tools{position:fixed;z-index:545;top:var(--slot-top);right:calc(var(--edge) * 2 + var(--ctl-w));max-width:calc(100vw - var(--edge) * 4 - var(--ctl-w));
+ background:var(--shell-bg);backdrop-filter:var(--shell-blur);-webkit-backdrop-filter:var(--shell-blur);border:var(--hair);box-shadow:var(--ur-shadow);
+ border-radius:var(--ur-radius);font:500 12.5px var(--ur-font);color:var(--ur-text);animation:ur-slide-r .18s var(--ur-ease)}
+.ur-tools__row{display:flex;align-items:center;gap:2px;padding:4px;flex-wrap:wrap}
+.ur-tools__btn{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:7px;background:none;color:var(--ur-text-2);cursor:pointer;position:relative;transition:color .15s,background .15s}
+.ur-tools__btn:hover:not(:disabled){background:var(--ur-hover);color:var(--ur-text)}
+.ur-tools__btn[aria-pressed=true]{background:var(--ur-accent-soft);color:var(--ur-accent)}
+.ur-tools__btn:disabled{opacity:.35;cursor:default}
+.ur-tools__btn:focus-visible{outline:2px solid var(--ur-accent)!important;outline-offset:-2px}
+.ur-tools__sep{width:1px;height:20px;margin:0 4px;background:var(--ur-border)}
+.ur-tools__readout{display:flex;flex-wrap:wrap;gap:12px;padding:7px 12px 9px;border-top:var(--hair);color:var(--ur-text-3);font-size:12px;font-variant-numeric:tabular-nums}
+.ur-tools__readout b{color:var(--ur-text);font-weight:620;margin-left:4px}
+.ur-tools [data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;opacity:0;z-index:5;
+ padding:5px 9px;border-radius:7px;font:500 12px var(--ur-font);color:var(--ur-text);background:var(--ur-surface-solid);border:var(--hair);transition:opacity .12s ease .25s}
+.ur-tools [data-tip]:is(:hover,:focus-visible)::after{opacity:1}
+body:has(.ur-tools) .os-panel.right{top:calc(var(--slot-top) + 96px)!important}
+
 /* Compact segmented control (used inside level-2 containers) */
 .ur-seg{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.04);border:var(--hair)}
 .ur-seg button{flex:1;border:0;background:none;border-radius:6px;padding:4px 9px;min-height:24px;font:500 12px var(--ur-font);color:var(--ur-text-2);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
@@ -283,7 +302,9 @@ html body .maplibregl-ctrl-bottom-left{bottom:var(--slot-bottom)!important}
   left:0!important;right:0!important;width:auto!important;top:auto!important;bottom:var(--tabs-h)!important;max-height:62dvh!important;height:auto;
   border-radius:14px 14px 0 0!important;animation:ur-sheet .22s var(--ur-ease)}
  @keyframes ur-sheet{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
- body:has(:is(.os-panel:not(.mini),.ur-place,.dt-inspect.ur-inspector)) :is(.ur-bar,.ur-legend,.ur-mapctl){visibility:hidden}
+ body:has(:is(.os-panel:not(.mini),.ur-place,.dt-inspect.ur-inspector)) :is(.ur-bar,.ur-legend,.ur-mapctl,.ur-tools){visibility:hidden}
+ .ur-tools{left:var(--edge);right:calc(var(--edge) * 2 + var(--ctl-w));max-width:none}
+ .ur-tools [data-tip]::after{display:none}
  .sim-shell .sim-shell__timeline{left:6px!important;right:6px!important;bottom:calc(var(--tabs-h) + 8px)!important}
  .sim-shell .sim-command-bar{max-width:calc(100vw - 16px);overflow-x:auto}
  .ur-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -48,8 +48,7 @@ function setMapLibreBuildingVisibility(visible) {
   try {
     const rbr = MapEngine._realisticBuildingRenderer;
     if (rbr) {
-      if (visible) rbr.enable?.();
-      else rbr.disable?.();
+      if (!visible) rbr.disable?.();
     }
   } catch (_) { /* ignore */ }
 }

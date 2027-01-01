@@ -49,18 +49,23 @@ function usePointer(){
  useEffect(()=>{
    const map=ready&&MapEngine.getMap();
    if(!map)return;
-   let raf=0,last=null;
+   // Readout refreshes at most ~12 times a second and only when the rounded value changes,
+   // so moving the pointer never re-renders React on every frame.
+   let timer=0,last=null,prev='';
    const flush=()=>{
-     raf=0;
-     if(!last){setP(null);return}
+     timer=0;
+     if(!last){if(prev){prev='';setP(null)}return}
      let elev=null;
      try{if(map.getTerrain?.())elev=map.queryTerrainElevation?.(last)}catch{/* no terrain */}
-     setP({lat:last.lat,lng:last.lng,elev:Number.isFinite(elev)?elev:null});
+     const next={lat:last.lat,lng:last.lng,elev:Number.isFinite(elev)?elev:null};
+     const key=`${next.lat.toFixed(4)},${next.lng.toFixed(4)},${next.elev==null?'':Math.round(next.elev)}`;
+     if(key===prev)return;
+     prev=key;setP(next);
    };
-   const move=e=>{last=e.lngLat;if(!raf)raf=requestAnimationFrame(flush)};
-   const out=()=>{last=null;if(!raf)raf=requestAnimationFrame(flush)};
+   const move=e=>{last=e.lngLat;if(!timer)timer=setTimeout(flush,80)};
+   const out=()=>{last=null;if(!timer)timer=setTimeout(flush,80)};
    map.on('mousemove',move);map.on('mouseout',out);
-   return ()=>{cancelAnimationFrame(raf);map.off('mousemove',move);map.off('mouseout',out)};
+   return ()=>{clearTimeout(timer);map.off('mousemove',move);map.off('mouseout',out)};
  },[ready]);
  return p;
 }

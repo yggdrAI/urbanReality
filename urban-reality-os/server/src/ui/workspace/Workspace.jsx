@@ -1,4 +1,5 @@
 import {Panel,Tool,Tabs,Icon,AirTime,Stat,Section,Pill} from './Controls';
+import MapTools from '../../engines/MapToolsEngine';
 import {Donut} from './Charts';
 import {applyVisualPreset} from '../../engines/MapVisualPresets';
 import {applyCityFidelity,applyMapDimension} from '../../engines/DigitalTwinEngine';
@@ -201,6 +202,7 @@ function BaseMap(){
   const fidelity=useStore(s=>s.cityFidelity)||'standard';
   const note=m=>state().setNotification?.(m);
   const needsGoogle=!MAP_KEY_STATUS.google3d;
+  const [contours,setContours]=useState(()=>MapTools.isContoursOn());
   return <details className="ur-layergroup ur-basemap">
     <summary><Icon name="cube" size={16}/><h3>Map &amp; rendering</h3><small>{dimension.toUpperCase()} · {(STYLES[preset||'reality']||STYLES.reality)[0]}</small><Icon name="chevron" size={13}/></summary>
     <div className="ur-layergroup__body">
@@ -219,6 +221,7 @@ function BaseMap(){
             if(r?.tiles==='no_api_key')note('Photorealistic 3D needs a Google Maps Platform key (VITE_GOOGLE_MAPS_API_KEY). Showing the Cesium globe instead.');
           }}>{label}</button>)}</div>
       </div>
+      <Check checked={contours} onChange={async on=>{setContours(on);await MapTools.setContours(on)}}>Contour lines <span className="ur-layer__hint">from terrain, no key needed</span></Check>
       {(needsGoogle||!MAP_KEY_STATUS.maptiler)&&<p className="ur-note">{!MAP_KEY_STATUS.maptiler?'No MapTiler key: free OpenFreeMap buildings and AWS terrain in use, satellite off. ':''}{needsGoogle?'Photoreal buildings need a Google Maps key.':''}</p>}
     </div>
   </details>;

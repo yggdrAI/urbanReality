@@ -13,6 +13,7 @@ import RealisticBuildingRenderer from '../renderers/RealisticBuildingRenderer';
 import RealisticSkyRenderer from '../renderers/RealisticSkyRenderer';
 import EventBus from '../core/EventBus';
 import { probeWebGL, formatMapInitError } from '../utils/webglSupport';
+import PerformanceGovernor, { initialPixelRatio } from './PerformanceGovernor';
 
 const log = createLogger('MapEngine');
 
@@ -164,6 +165,16 @@ class MapEngine {
       trackResize: true,
       preserveDrawingBuffer: false,
       canvasContextAttributes,
+      // Cap the render resolution: 3x retina canvases cost ~2x the GPU time of 2x
+      // for no visible gain on a map. The governor lowers it further if needed.
+      pixelRatio: initialPixelRatio({ software: preferSoftGl, quality }),
+      // Smooth, free exploration.
+      dragRotate: true,
+      touchPitch: true,
+      keyboard: true,
+      cooperativeGestures: false,
+      clickTolerance: 4,
+      cancelPendingTileRequestsWhileZooming: true,
     };
 
     let map;
@@ -233,6 +244,12 @@ class MapEngine {
       this._updateAtmosphereMode(this._currentStyle);
     });
     this._map = map;
+    try {
+      this._governor?.destroy();
+      this._governor = new PerformanceGovernor(map, { maxRatio: baseOptions.pixelRatio });
+    } catch (err) {
+      log.warn('Performance governor unavailable', err);
+    }
 
     log.info('Map initialized', { softwareGl: preferSoftGl, renderer: probe.renderer });
     return map;
@@ -1158,7 +1175,7 @@ class MapEngine {
   }
 
   getFps() {
-    return this._fpsTracker?.fps || 0;
+    return this._governor?.fps || this._fpsTracker?.fps || 0;
   }
 
   /**
