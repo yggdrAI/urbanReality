@@ -113,11 +113,11 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
  return <>
  <header className="ur-topbar" aria-label="Urban Reality OS">
   <div className="ur-brand">
-   <svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="ur-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#67e8f9"/><stop offset="1" stopColor="#0891b2"/></linearGradient></defs><path fill="url(#ur-logo)" d="M16 2.5 30 28.5H21.6L16 17.6 10.4 28.5H2z"/><path fill="#a5f3fc" opacity=".55" d="M16 17.6 21.6 28.5H10.4z"/></svg>
+   <svg width="24" height="24" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="ur-logo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#67e8f9"/><stop offset="1" stopColor="#0891b2"/></linearGradient></defs><path fill="url(#ur-logo)" d="M16 2.5 30 28.5H21.6L16 17.6 10.4 28.5H2z"/><path fill="#a5f3fc" opacity=".55" d="M16 17.6 21.6 28.5H10.4z"/></svg>
    <div><strong>Urban Reality OS</strong><small>{SUBTITLE[mode]}</small></div>
   </div>
   <nav className="ur-modes" aria-label="Modes">
-   {MODES.map(([id,label,icon])=><button key={id} type="button" aria-pressed={mode===id} onClick={()=>selectMode(id)}><Icon name={icon} size={17}/><span>{label}</span></button>)}
+   {MODES.map(([id,label,icon])=><button key={id} type="button" aria-pressed={mode===id} aria-label={label} onClick={()=>selectMode(id)}><Icon name={icon} size={16}/><span>{label}</span></button>)}
   </nav>
   <div className="ur-topbar__end">
    <TopSearch onLocationSelect={onLocationSelect}/>
@@ -187,19 +187,18 @@ function MapControls({layersOpen,toggleLayers}){
  const [full,toggleFull,canFull]=useFullscreen();
  if(cesium)return null;
  const is3d=dimension!=='2d';
- return <div className="ur-mapctl" aria-label="Map controls">
-  <button type="button" className="ur-mapctl__btn ur-compass" aria-label="Reset north" data-tip="Reset north" onClick={()=>ease({bearing:0})}>
-   <span style={{transform:`rotate(${-bearing}deg)`}}><b>N</b><Icon name="north" size={16}/></span>
+ const btn='ur-mapctl__btn';
+ return <div className="ur-mapctl" role="toolbar" aria-orientation="vertical" aria-label="Map controls">
+  <button type="button" className={btn+' ur-compass'} aria-label="Reset north" data-tip="Reset north" onClick={()=>ease({bearing:0})}>
+   <span style={{transform:`rotate(${-bearing}deg)`}}><Icon name="north" size={15}/></span>
   </button>
-  <div className="ur-mapctl__group">
-   <button type="button" className="ur-mapctl__btn" aria-label="Zoom in" data-tip="Zoom in" onClick={()=>MapEngine.getMap()?.zoomIn()}><Icon name="plus" size={20}/></button>
-   <button type="button" className="ur-mapctl__btn" aria-label="Zoom out" data-tip="Zoom out" onClick={()=>MapEngine.getMap()?.zoomOut()}><Icon name="min" size={20}/></button>
-  </div>
-  <button type="button" className="ur-mapctl__btn ur-mapctl__3d" aria-pressed={is3d} aria-label={is3d?'3D view on. Switch to 2D':'2D view. Switch to 3D'} data-tip={is3d?'Switch to 2D':'Switch to 3D'}
+  <i className="ur-mapctl__sep" aria-hidden="true"/>
+  <button type="button" className={btn} aria-label="Zoom in" data-tip="Zoom in" onClick={()=>MapEngine.getMap()?.zoomIn()}><Icon name="plus" size={17}/></button>
+  <button type="button" className={btn} aria-label="Zoom out" data-tip="Zoom out" onClick={()=>MapEngine.getMap()?.zoomOut()}><Icon name="min" size={17}/></button>
+  <i className="ur-mapctl__sep" aria-hidden="true"/>
+  <button type="button" className={btn+' ur-mapctl__3d'} aria-pressed={is3d} aria-label={is3d?'3D view on. Switch to 2D':'2D view. Switch to 3D'} data-tip={is3d?'Switch to 2D':'Switch to 3D'}
     onClick={()=>applyMapDimension(is3d?'2d':'3d')}>{is3d?'3D':'2D'}</button>
-  <div className="ur-mapctl__group">
-   <button type="button" className="ur-mapctl__btn" aria-label="Layers" data-tip="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" size={19}/></button>
-   {canFull&&<button type="button" className="ur-mapctl__btn" aria-label={full?'Exit full screen':'Full screen'} data-tip={full?'Exit full screen':'Full screen'} aria-pressed={full} onClick={toggleFull}><Icon name="fullscreen" size={18}/></button>}
-  </div>
+  <button type="button" className={btn} aria-label="Layers" data-tip="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" size={17}/></button>
+  {canFull&&<button type="button" className={btn+' ur-mapctl__full'} aria-label={full?'Exit full screen':'Full screen'} data-tip={full?'Exit full screen':'Full screen'} aria-pressed={full} onClick={toggleFull}><Icon name="fullscreen" size={16}/></button>}
  </div>;
 }

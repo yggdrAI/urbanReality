@@ -147,11 +147,12 @@ function Check({checked,onChange,children}){
   return <div className="ur-layer"><label><input className="ur-check" type="checkbox" checked={!!checked} onChange={e=>onChange(e.target.checked)}/>{children}</label></div>;
 }
 
-function Group({title,icon,tone,count,children}){
-  return <section className="ur-layergroup" style={{'--tone':tone}}>
-    <header><Icon name={icon}/><h3>{title}</h3><span className="ur-count" data-on={count>0||undefined}>{count}</span></header>
-    {children}
-  </section>;
+function Group({title,icon,tone,count,children,defaultOpen=true}){
+  const [initiallyOpen]=useState(()=>defaultOpen||count>0);
+  return <details className="ur-layergroup" style={{'--tone':tone}} open={initiallyOpen||undefined}>
+    <summary><Icon name={icon} size={16}/><h3>{title}</h3>{count>0&&<span className="ur-count" data-on>{count}</span>}<Icon name="chevron" size={13}/></summary>
+    <div className="ur-layergroup__body">{children}</div>
+  </details>;
 }
 
 function snapshot(){
@@ -191,7 +192,7 @@ function SavedSets({total}){
   </div>;
 }
 
-const STYLES={reality:['Dark city','city'],night:['Night','cloud'],satellite:['Satellite','map'],terrain:['Terrain','terrain'],environment:['Air','air']};
+const STYLES={reality:['City','city'],night:['Night','cloud'],satellite:['Satellite','map'],terrain:['Terrain','terrain'],environment:['Air','air']};
 const FIDELITY=[['standard','Standard','MapLibre 3D buildings'],['realistic','Photoreal','Google 3D Tiles in Cesium'],['immersive','Immersive','Photoreal with atmosphere']];
 
 function BaseMap(){
@@ -199,22 +200,28 @@ function BaseMap(){
   const dimension=useStore(s=>s.mapDimension)||'3d';
   const fidelity=useStore(s=>s.cityFidelity)||'standard';
   const note=m=>state().setNotification?.(m);
-  return <section className="ur-layergroup">
-    <header><Icon name="cube"/><h3>Base map &amp; 3D</h3></header>
-    <div className="os-tabs" role="group" aria-label="Map view">
-      {['2d','3d'].map(d=><button key={d} aria-pressed={dimension===d} onClick={()=>applyMapDimension(d)}>{d.toUpperCase()}</button>)}
+  const needsGoogle=!MAP_KEY_STATUS.google3d;
+  return <details className="ur-layergroup ur-basemap">
+    <summary><Icon name="cube" size={16}/><h3>Map &amp; rendering</h3><small>{dimension.toUpperCase()} · {(STYLES[preset||'reality']||STYLES.reality)[0]}</small><Icon name="chevron" size={13}/></summary>
+    <div className="ur-layergroup__body">
+      <div className="ur-field-row"><span>View</span>
+        <div className="ur-seg" role="group" aria-label="Map view">{['2d','3d'].map(d=><button key={d} aria-pressed={dimension===d} onClick={()=>applyMapDimension(d)}>{d.toUpperCase()}</button>)}</div>
+      </div>
+      <div className="ur-field-row"><span>Style</span>
+        <div className="ur-seg ur-seg--wrap" role="group" aria-label="Map style">{Object.entries(STYLES).map(([id,[label]])=>{
+          const off=id==='satellite'&&!MAP_KEY_STATUS.maptiler;
+          return <button key={id} aria-pressed={id===(preset||'reality')} disabled={off} title={off?'Satellite imagery needs a MapTiler key (VITE_MAPTILER_KEY)':undefined} onClick={()=>applyVisualPreset(id)}>{label}</button>})}</div>
+      </div>
+      <div className="ur-field-row"><span>Buildings</span>
+        <div className="ur-seg" role="group" aria-label="Building realism">{FIDELITY.map(([id,label,hint])=>
+          <button key={id} aria-pressed={fidelity===id} disabled={dimension==='2d'} title={hint+(id!=='standard'&&needsGoogle?' (needs VITE_GOOGLE_MAPS_API_KEY)':'')} onClick={async()=>{
+            const r=await applyCityFidelity(id);
+            if(r?.tiles==='no_api_key')note('Photorealistic 3D needs a Google Maps Platform key (VITE_GOOGLE_MAPS_API_KEY). Showing the Cesium globe instead.');
+          }}>{label}</button>)}</div>
+      </div>
+      {(needsGoogle||!MAP_KEY_STATUS.maptiler)&&<p className="ur-note">{!MAP_KEY_STATUS.maptiler?'No MapTiler key: free OpenFreeMap buildings and AWS terrain in use, satellite off. ':''}{needsGoogle?'Photoreal buildings need a Google Maps key.':''}</p>}
     </div>
-    <div className="os-styles ur-styles" role="group" aria-label="Map appearance">{Object.entries(STYLES).map(([id,[label,icon]])=>{
-      const off=id==='satellite'&&!MAP_KEY_STATUS.maptiler;
-      return <button key={id} aria-pressed={id===(preset||'reality')} disabled={off} title={off?'Satellite imagery needs a MapTiler key (VITE_MAPTILER_KEY)':label} onClick={()=>applyVisualPreset(id)}><Icon name={icon}/>{label}</button>})}</div>
-    <div className="ur-fidelity" role="group" aria-label="Building realism">{FIDELITY.map(([id,label,hint])=>{
-      const needsKey=id!=='standard'&&!MAP_KEY_STATUS.google3d;
-      return <button key={id} className="ur-result" aria-pressed={fidelity===id} disabled={dimension==='2d'} onClick={async()=>{
-        const r=await applyCityFidelity(id);
-        if(r?.tiles==='no_api_key')note('Photorealistic 3D needs a Google Maps Platform key (VITE_GOOGLE_MAPS_API_KEY). Showing the Cesium globe instead.');
-      }}>{label}<small>{needsKey?hint+' · needs a Google Maps key':hint}</small></button>})}</div>
-    {!MAP_KEY_STATUS.maptiler&&<p className="ur-note">Running without a MapTiler key: free OpenFreeMap buildings and AWS terrain are in use; satellite imagery is off.</p>}
-  </section>;
+  </details>;
 }
 
 function Layers({page}) {
@@ -258,8 +265,8 @@ function Layers({page}) {
         {Object.entries(TERRAIN).filter(([k])=>show(terrain[k])).map(([k,label])=><Check key={k} checked={terrain[k]} onChange={on=>{if(on)applyVisualPreset('terrain');state().setTerrainSubLayers(prev=>({...prev,[k]:on}))}}>{label}</Check>)}
       </Group>}
     </>}
-    {(view==='all'||cityCount>0)&&<Group title="City & facilities" icon="city" tone="#38bdf8" count={cityCount}>{simple(cityKeys,CITY)}</Group>}
-    {hazardKeys.length>0&&(view==='all'||hazardCount>0)&&<Group title="Hazards" icon="shield" tone="#60a5fa" count={hazardCount}>{simple(hazardKeys,HAZARD)}</Group>}
+    {(view==='all'||cityCount>0)&&<Group title="City & facilities" icon="city" tone="#38bdf8" count={cityCount} defaultOpen={page!=='environment'}>{simple(cityKeys,CITY)}</Group>}
+    {hazardKeys.length>0&&(view==='all'||hazardCount>0)&&<Group title="Hazards" icon="shield" tone="#60a5fa" count={hazardCount} defaultOpen={page!=='environment'}>{simple(hazardKeys,HAZARD)}</Group>}
     {view==='active'&&total===0&&<p>No layers are on. Switch to All to choose some.</p>}
     {view==='all'&&<BaseMap/>}
     </>}

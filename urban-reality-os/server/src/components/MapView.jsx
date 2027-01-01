@@ -16,6 +16,7 @@ import '../styles/digitalTwin.css';
 import '../styles/workspace.css';
 import { TourBar, Workspace } from '../ui/workspace/Workspace';
 import '../styles/theme.css';
+import '../styles/shell.css';
 
 /** Prevent AQI panel render crashes from blanking the entire map OS. */
 class AqiPanelErrorBoundary extends Component {

@@ -6,14 +6,14 @@
 :root{
  /* Surfaces — frosted glass over the map */
  --ur-bg:#060b16;
- --ur-surface:linear-gradient(160deg,rgba(20,32,52,.66),rgba(9,15,28,.58));
- --ur-surface-flat:rgba(12,20,36,.64);
- --ur-surface-solid:rgba(9,15,27,.9);
- --ur-surface-2:rgba(255,255,255,.045);
- --ur-surface-3:rgba(255,255,255,.09);
- --ur-hover:rgba(160,205,255,.08);
- --ur-border:rgba(190,220,255,.12);
- --ur-border-strong:rgba(165,205,255,.26);
+ --ur-surface:rgba(9,14,23,.78);
+ --ur-surface-flat:rgba(9,14,23,.78);
+ --ur-surface-solid:rgba(10,15,25,.96);
+ --ur-surface-2:rgba(255,255,255,.04);
+ --ur-surface-3:rgba(255,255,255,.08);
+ --ur-hover:rgba(255,255,255,.06);
+ --ur-border:rgba(255,255,255,.08);
+ --ur-border-strong:rgba(255,255,255,.16);
  --ur-glass-edge:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 1px rgba(255,255,255,.015);
  /* Text */
  --ur-text:#eef4fb;
@@ -22,16 +22,16 @@
  /* Accent — luminous cyan */
  --ur-accent:#22d3ee;
  --ur-accent-2:#38bdf8;
- --ur-accent-soft:rgba(34,211,238,.13);
- --ur-accent-line:rgba(34,211,238,.5);
- --ur-accent-glow:0 0 0 1px rgba(34,211,238,.35),0 0 22px rgba(34,211,238,.22);
+ --ur-accent-soft:rgba(34,211,238,.10);
+ --ur-accent-line:rgba(34,211,238,.35);
+ --ur-accent-glow:none;
  --ur-on-accent:#03141b;
  /* Status */
  --ur-good:#22c55e;--ur-warn:#eab308;--ur-poor:#f97316;--ur-bad:#ef4444;--ur-severe:#a855f7;
  /* Shape & depth */
- --ur-radius-sm:9px;--ur-radius:13px;--ur-radius-lg:18px;
- --ur-shadow:0 16px 40px rgba(0,0,0,.34),0 1px 4px rgba(0,0,0,.18),var(--ur-glass-edge);
- --ur-blur:blur(20px) saturate(160%);
+ --ur-radius-sm:8px;--ur-radius:10px;--ur-radius-lg:12px;
+ --ur-shadow:0 8px 28px rgba(0,0,0,.30),0 1px 2px rgba(0,0,0,.2);
+ --ur-blur:blur(16px) saturate(140%);
  /* Spacing scale (8px) and motion */
  --ur-s1:4px;--ur-s2:8px;--ur-s3:12px;--ur-s4:16px;--ur-s5:24px;--ur-s6:32px;
  --ur-ease:cubic-bezier(.2,.8,.2,1);--ur-fast:.16s;--ur-med:.26s;
@@ -39,7 +39,8 @@
  --ur-font:Inter,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
  --ur-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
  /* Layout */
- --ur-top:68px;--ur-rail:0px;--ur-gap:14px;
+ --ur-top:52px;--ur-rail:0px;--ur-gap:12px;
+ --ur-bar-h:52px;--ur-ctl-w:40px;
  --ur-content-top:calc(var(--ur-top) + var(--ur-gap) + env(safe-area-inset-top));
  --ur-content-left:calc(var(--ur-rail) + var(--ur-gap));
  --ur-panel-w:300px;

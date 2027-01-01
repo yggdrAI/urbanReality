@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import useStore from '../../store/useMapStore';
 import MapEngine from '../../engines/MapEngine';
-import {Icon,Tabs} from './Controls';
+import {Icon} from './Controls';
 import AirTimeline from './AirTimeline';
 import {summarize} from './metrics';
 import {AQI_CATEGORY_COLORS,categoryColorFromAqi} from '../../adapters/aqiForecastAdapter';
@@ -126,8 +126,7 @@ function Conditions(){
   {has(w.wind_speed_10m)&&<span title="Wind at 10 m (Open-Meteo)"><Icon name="wind" size={16}/>{Math.round(w.wind_speed_10m)} km/h {dir(w.wind_direction_10m)}</span>}
   {has(w.relative_humidity_2m)&&<span title="Relative humidity (Open-Meteo)"><Icon name="drop" size={15}/>{Math.round(w.relative_humidity_2m)}%</span>}
   {has(w.precipitation)&&<span title="Precipitation this hour (Open-Meteo)"><Icon name="rain" size={16}/>{w.precipitation.toFixed(1)} mm</span>}
-  {aqi&&<span className="ur-conditions__aqi" style={{background:`color-mix(in srgb, ${tone} 55%, transparent)`,boxShadow:`0 0 16px color-mix(in srgb, ${tone} 45%, transparent)`}}
-    title={`${aqi.station.name} · ${aqi.kind} · ${aqi.source}`}>AQI {Math.round(aqi.value)}{kindNote&&<small>{kindNote}</small>}</span>}
+  {aqi&&<span className="ur-conditions__aqi" title={`${aqi.station.name} · ${aqi.kind} · ${aqi.source}`}><i style={{background:tone}}/>AQI <b>{Math.round(aqi.value)}</b>{kindNote&&<small>{kindNote}</small>}</span>}
   {pointer&&<span className="ur-conditions__coords" aria-live="off">{Math.abs(pointer.lat).toFixed(4)}°{pointer.lat>=0?'N':'S'} {Math.abs(pointer.lng).toFixed(4)}°{pointer.lng>=0?'E':'W'}{pointer.elev!=null&&` · ${Math.round(pointer.elev)} m`}</span>}
  </div>;
 }
@@ -138,44 +137,69 @@ const RAMPS={
  flood:{title:'Flood depth',ramp:'linear-gradient(90deg,#bfdbfe,#60a5fa,#2563eb,#1e3a8a)',labels:['0 m','1 m','2 m','3 m+']},
  wind:{title:'Wind transport',ramp:'linear-gradient(90deg,#60a5fa,#38bdf8,#22c55e,#eab308,#f97316)',labels:['Calm','','','Strong']},
 };
-function Legend(){
- const showFire=useStore(s=>s.aqiMapShowNasaFire||s.aqiMapShowSmokeAerosol);
- const layers=useStore(s=>s.layers);
- const wind=useStore(s=>s.environmentLayer?.activeSubLayer==='wind'||s.layers?.windAdvection);
- const initial=showFire?'fire':(layers?.flood||layers?.floodDepth)?'flood':wind?'wind':'aqi';
- // The user's pick holds until the layers on the map change what the legend should lead with.
- const [pick,setPick]=useState(null);
- const tab=pick&&pick.for===initial?pick.tab:initial;
- const setTab=t=>setPick({tab:t,for:initial});
- const [open,setOpen]=useState(()=>{try{return localStorage.getItem('ur.legend')!=='closed'}catch{return true}});
- const toggle=()=>{const next=!open;setOpen(next);try{localStorage.setItem('ur.legend',next?'open':'closed')}catch{/* private mode */}};
- if(!open)return <button type="button" className="ur-legend-pill os-surface" aria-expanded="false" onClick={toggle}><Icon name="layers" size={15}/>Legend</button>;
- return <section className="ur-legend os-surface" aria-label="Map legend">
-  <div className="ur-legend__head"><Tabs label="Legend" value={tab} select={setTab} items={{aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind'}}/>
-   <button type="button" className="os-tool" aria-label="Hide legend" aria-expanded="true" title="Hide legend" onClick={toggle}><Icon name="close" size={14}/></button></div>
-  {tab==='aqi'&&<><ul>{AQI_CATEGORY_COLORS.map((b,i)=><li key={b.name} style={{color:b.color}}><i style={{background:b.color}}/><span style={{color:'var(--ur-text)'}}>{b.name}</span><small>{(i?AQI_CATEGORY_COLORS[i-1].max+1:0)}–{b.max}</small></li>)}</ul>
-   <p className="ur-legend__note">India AQI (CPCB) bands.</p></>}
-  {tab==='fire'&&<><ul>
-    <li style={{color:'#dc2626'}}><i style={{background:'#dc2626'}}/><span style={{color:'var(--ur-text)'}}>Active fire · high confidence</span></li>
-    <li style={{color:'#f97316'}}><i style={{background:'#f97316'}}/><span style={{color:'var(--ur-text)'}}>Medium confidence</span></li>
-    <li style={{color:'#fdba74'}}><i style={{background:'#fdba74'}}/><span style={{color:'var(--ur-text)'}}>Low confidence</span></li>
+/* Which legends matter right now: one per environmental layer family that is on. */
+function useLegendTabs(){
+ const fire=useStore(s=>!!(s.aqiMapShowNasaFire||s.aqiMapShowSmokeAerosol||s.aqiMapShowWindTransport||s.aqiMapShowFireInfluence));
+ const air=useStore(s=>!!(s.aqiMode||s.aqiMapShowStations||s.aqiMapShowHeatmap||s.aqiMapShowHexSurface||s.aqiMapShowHex3d||s.layers?.airQuality));
+ const flood=useStore(s=>!!(s.layers?.flood||s.layers?.floodDepth));
+ const wind=useStore(s=>!!(s.environmentLayer?.activeSubLayer==='wind'||s.layers?.windAdvection));
+ const tabs=[];
+ if(air)tabs.push('aqi');
+ if(fire)tabs.push('fire');
+ if(flood)tabs.push('flood');
+ if(wind)tabs.push('wind');
+ tabs.push('rain');
+ return tabs;
+}
+const TAB_LABEL={aqi:'AQI',fire:'Fire',rain:'Rain',flood:'Flood',wind:'Wind'};
+
+function LegendBody({tab}){
+ if(tab==='aqi')return <><ul>{AQI_CATEGORY_COLORS.map((b,i)=><li key={b.name}><i style={{background:b.color}}/><span>{b.name}</span><small>{(i?AQI_CATEGORY_COLORS[i-1].max+1:0)}–{b.max}</small></li>)}</ul>
+   <p className="ur-legend__note">India AQI (CPCB) bands</p></>;
+ if(tab==='fire')return <><ul>
+    <li><i style={{background:'#dc2626'}}/><span>Fire · high confidence</span></li>
+    <li><i style={{background:'#f97316'}}/><span>Medium confidence</span></li>
+    <li><i style={{background:'#fdba74'}}/><span>Low confidence</span></li>
    </ul>
-   <div className="ur-legend__ramp"><b>Smoke (aerosol)</b><i style={{background:'linear-gradient(90deg,rgba(125,211,252,.55),rgba(251,191,36,.6),rgba(248,113,113,.7))'}}/><div><span>Low</span><span>Moderate</span><span>High</span></div></div>
-   <p className="ur-legend__note">NASA FIRMS detections, last 24 h.</p></>}
-  {RAMPS[tab]&&<div className="ur-legend__ramp"><b>{RAMPS[tab].title}</b><i style={{background:RAMPS[tab].ramp}}/><div>{RAMPS[tab].labels.map((l,i)=><span key={i}>{l}</span>)}</div>
-   {tab==='flood'&&<p className="ur-legend__note">Flood scenarios are modelled, not observed.</p>}
-   {tab==='rain'&&<p className="ur-legend__note">Current rainfall is shown in the conditions bar.</p>}
-  </div>}
+   <div className="ur-legend__ramp"><b>Smoke (aerosol)</b><i style={{background:'linear-gradient(90deg,rgba(125,211,252,.55),rgba(251,191,36,.6),rgba(248,113,113,.7))'}}/><div><span>Low</span><span>High</span></div></div>
+   <p className="ur-legend__note">NASA FIRMS, last 24 h</p></>;
+ const r=RAMPS[tab];
+ return <div className="ur-legend__ramp"><b>{r.title}</b><i style={{background:r.ramp}}/><div>{r.labels.map((l,i)=><span key={i}>{l}</span>)}</div>
+   {tab==='flood'&&<p className="ur-legend__note">Modelled scenario, not observed</p>}
+ </div>;
+}
+
+/** Contextual legend: a compact popover above the bar, led by the layers that are on. */
+function Legend({open,setOpen}){
+ const tabs=useLegendTabs();
+ const lead=tabs[0];
+ const [pick,setPick]=useState(null);
+ const tab=pick&&tabs.includes(pick)?pick:lead;
+ if(!open)return null;
+ return <section className="ur-legend" id="ur-legend" aria-label="Map legend">
+  <header>
+   {tabs.length>1
+     ?<div className="ur-seg" role="tablist" aria-label="Legend">{tabs.map(t=><button key={t} role="tab" aria-selected={t===tab} onClick={()=>setPick(t)}>{TAB_LABEL[t]}</button>)}</div>
+     :<b>{TAB_LABEL[tab]}</b>}
+   <button type="button" className="ur-icon-btn" aria-label="Close legend" onClick={()=>setOpen(false)}><Icon name="close" size={14}/></button>
+  </header>
+  <LegendBody tab={tab}/>
  </section>;
 }
 
 export default function BottomDock(){
  const appMode=useStore(s=>s.appMode);
  const cesium=useStore(s=>s.cesiumActive);
+ const [legend,setLegendState]=useState(()=>{try{return localStorage.getItem('ur.legend')==='open'}catch{return false}});
+ const setLegend=v=>{setLegendState(v);try{localStorage.setItem('ur.legend',v?'open':'closed')}catch{/* private mode */}};
  if(appMode==='simulation')return null;
- return <div className="ur-dock">
-  <Conditions/>
-  <div className="ur-dock__mid"><AirTimeline/></div>
-  {!cesium&&<Legend/>}
- </div>;
+ return <>
+  <div className="ur-bar" role="region" aria-label="Conditions and forecast timeline">
+   <Conditions/>
+   <AirTimeline/>
+   {!cesium&&<button type="button" className="ur-bar__legend" aria-expanded={legend} aria-controls="ur-legend" onClick={()=>setLegend(!legend)}>
+     <Icon name="layers" size={15}/><span>Legend</span><Icon name="chevron" size={13}/></button>}
+  </div>
+  {!cesium&&<Legend open={legend} setOpen={setLegend}/>}
+ </>;
 }

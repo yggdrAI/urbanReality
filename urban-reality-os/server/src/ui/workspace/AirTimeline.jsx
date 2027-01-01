@@ -44,19 +44,11 @@ export default function AirTimeline(){
  const pct=index/(horizons.length-1)*100;
  const stop=()=>setPlaying(false);
 
- return <section className="ur-timeline os-surface" aria-label="Forecast timeline">
-  <div className="ur-timeline__row">
-   <button type="button" className="ur-timeline__play" aria-label={playing?'Pause forecast playback':'Play forecast'} aria-pressed={playing}
-     onClick={()=>{if(!playing&&index===horizons.length-1)set(horizons[0]);setPlaying(!playing)}}>
-    <Icon name={playing?'pause':'play'} size={16}/>
-   </button>
-   <select aria-label="Forecast horizon" value={String(hour)} onChange={e=>{stop();set(e.target.value==='current'?'current':Number(e.target.value))}}>
-    {horizons.map(h=><option key={h} value={String(h)}>{horizonLabel(h)}</option>)}
-   </select>
-   <span className="ur-chip" title={origin?'Forecast issue time from the AQI service':'Local clock'}>{fmt.format(valid)}</span>
-   <span className="ur-chip">{fmtTime.format(valid)}</span>
-   <span className="ur-timeline__hint">{aqiMode?(origin?'IST · AQI forecast':'IST · waiting for forecast'):'Turn on an air layer to see forecasts'}</span>
-  </div>
+ return <section className="ur-timeline" aria-label="Forecast timeline">
+  <button type="button" className="ur-timeline__play" aria-label={playing?'Pause forecast playback':'Play forecast'} aria-pressed={playing} data-tip={playing?'Pause':'Play forecast'}
+    onClick={()=>{if(!playing&&index===horizons.length-1)set(horizons[0]);setPlaying(!playing)}}>
+   <Icon name={playing?'pause':'play'} size={14}/>
+  </button>
   <div className="ur-timeline__track">
    <input type="range" min="0" max={horizons.length-1} step="1" value={index} aria-label="Forecast horizon" aria-valuetext={horizonLabel(hour)}
      onChange={e=>{stop();set(horizons[Number(e.target.value)])}} style={{'--filled':pct+'%'}}/>
@@ -64,5 +56,8 @@ export default function AirTimeline(){
     {horizons.map(h=><button type="button" key={h} aria-pressed={h===hour} onClick={()=>{stop();set(h)}}>{horizonLabel(h)}</button>)}
    </div>
   </div>
+  <span className="ur-timeline__when" title={aqiMode?(origin?'Forecast time (IST) from the AQI service':'Waiting for the AQI forecast'):'Turn on an air layer to see forecasts'}>
+   <b>{horizonLabel(hour)}</b><span>{fmt.format(valid)} · {fmtTime.format(valid)}</span>
+  </span>
  </section>;
 }
