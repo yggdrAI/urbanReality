@@ -8,7 +8,7 @@ import MapEngine from './MapEngine';
 import PerformanceManager from '../core/PerformanceManager';
 import useMapStore from '../store/useMapStore';
 import { createLogger } from '../core/Logger';
-import { TERRAIN_SOURCE_ID, TERRAIN_SOURCE_URL } from '../constants/mapConstants';
+import { TERRAIN_SOURCE_ID, TERRAIN_SOURCE_URL, TERRAIN_DEM_SOURCE } from '../constants/mapConstants';
 
 const log = createLogger('MapVisualPresets');
 
@@ -272,11 +272,7 @@ function ensureHillshade(enabled) {
   if (!map || !TERRAIN_SOURCE_URL) return;
   try {
     if (!map.getSource('terrain-rgb-dem')) {
-      map.addSource('terrain-rgb-dem', {
-        type: 'raster-dem',
-        url: TERRAIN_SOURCE_URL,
-        tileSize: 256,
-      });
+      map.addSource('terrain-rgb-dem', { ...TERRAIN_DEM_SOURCE });
     }
     if (!map.getLayer('terrain-hillshade')) {
       map.addLayer({
@@ -363,6 +359,8 @@ function setBuildingNight(isNight) {
 function easeCinematicCamera(preset, quality) {
   const map = getMap();
   if (!map || quality === 'performance') return;
+  // Respect the user's 2D choice: presets must not tilt a flat map back up.
+  if (useMapStore.getState().mapDimension === '2d') return;
   const cfg = CAMERA[preset] || CAMERA.reality;
   const targetPitch = quality === 'cinematic' ? cfg.pitch + 4 : cfg.pitch;
   try {
@@ -504,13 +502,18 @@ export function polishPreset(preset = 'reality', quality) {
     restoreDayHourIfNeeded();
     easeCinematicCamera('environment', q);
   } else {
-    // REALITY — everyday 3D urban view
+    // REALITY — the default: a normal light map over 3D terrain with buildings
     applySatelliteUnderlay(false);
     applyNightRoadEmphasis(false);
     setSatelliteOpacity(1, false);
     applyLabelDensity(q === 'performance' ? 'reduced' : 'normal');
     try {
-      MapEngine.removeTerrain?.();
+      const flat = useMapStore.getState().mapDimension === '2d' || q === 'performance';
+      if (flat) MapEngine.removeTerrain?.();
+      else {
+        MapEngine.addTerrain?.();
+        applyTerrainExaggeration(ex);
+      }
     } catch (_) {}
     ensureHillshade(false);
     setBuildingNight(false);

@@ -162,87 +162,26 @@ export default function TimeSlider({forceSky=false}) {
   }
 
   return (
-    <>
-      <style>{THUMB_CSS}</style>
-      <div style={{
-        background: 'rgba(6, 12, 28, 0.62)',
-        border: '1px solid rgba(96, 165, 250, 0.12)',
-        borderRadius: '14px',
-        overflow: 'hidden',
-        width: '100%', minWidth: 0, maxWidth: '360px',
-        backdropFilter: 'blur(28px)',
-        WebkitBackdropFilter: 'blur(28px)',
-        boxSizing: 'border-box',
-      }}>
+    <div className="ur-skypanel">
+      <div className="ur-hero__label"><span>Projection year</span><span className="ur-pill">Illustrative</span></div>
+      <div className="ur-hero" style={{ margin: '2px 0 6px' }}><strong style={{ fontSize: 34 }}>{year}</strong></div>
+      <input
+        type="range" className="ur-range" aria-label="Simulation year"
+        min={BASE_YEAR} max={MAX_YEAR} step="1" value={year}
+        onChange={(e) => setYear(Number(e.target.value))}
+        style={{ '--filled': pct(year, BASE_YEAR, MAX_YEAR) }}
+      />
+      <div className="ur-ticks">{YEAR_TICKS.map((t) => <span key={t} data-on={t === year || undefined}>{t}</span>)}</div>
 
-        <div style={{
-          background: 'rgba(37, 99, 235, 0.1)',
-          borderBottom: '1px solid rgba(96, 165, 250, 0.08)',
-          padding: '6px 10px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-        }}>
-          <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#60a5fa', opacity: 0.9 }} />
-          <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#93c5fd' }}>
-            Illustrative timeline
-          </span>
-        </div>
-
-        <div style={{ padding: '8px 10px' }}>
-          <div style={{ marginBottom: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '7px' }}>
-              <span style={sectionLabel}>Simulation Year</span>
-              <span style={monoVal}>{year}</span>
-            </div>
-            <input
-              type="range"
-              aria-label="Simulation year" className="ts-thumb ts-blue"
-              min={BASE_YEAR} max={MAX_YEAR} step="1" value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              style={{
-                ...sliderBase,
-                background: `linear-gradient(to right, #60a5fa ${pct(year, BASE_YEAR, MAX_YEAR)}, rgba(255,255,255,0.07) ${pct(year, BASE_YEAR, MAX_YEAR)})`,
-              }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '5px' }}>
-              {YEAR_TICKS.map((t) => (
-                <span key={t} style={{
-                  fontFamily: "'DM Mono', monospace",
-                  fontSize: '10px',
-                  color: t === year ? '#93c5fd' : '#475569',
-                  fontWeight: t === year ? 600 : 400,
-                  transition: 'color 0.2s',
-                }}>{t}</span>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ height: '1px', background: 'rgba(255,255,255,0.05)', margin: '0 0 10px' }} />
-
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '7px' }}>
-              <span style={sectionLabel}>Sky Time</span>
-              <span style={{ ...monoVal, color: '#c7d2fe' }}>{skyLabel}</span>
-            </div>
-            <input
-              type="range"
-              aria-label="Sky lighting hour" className="ts-thumb ts-indigo"
-              min="0" max="24" step="0.5" value={skyTime}
-              onChange={(e) => setSkyTime(Number(e.target.value))}
-              style={{
-                ...sliderBase,
-                background: `linear-gradient(to right, #a5b4fc ${pct(skyTime, 0, 24)}, rgba(255,255,255,0.07) ${pct(skyTime, 0, 24)})`,
-              }}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '5px' }}>
-              {SKY_TICKS.map((t) => (
-                <span key={t} style={{ fontFamily: "'DM Mono', monospace", fontSize: '10px', color: '#475569' }}>{t}</span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+      <div className="ur-hero__label" style={{ marginTop: 18 }}><span>Sky lighting</span><span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--ur-text)' }}>{skyLabel}</span></div>
+      <input
+        type="range" className="ur-range" aria-label="Sky lighting hour"
+        min="0" max="24" step="0.5" value={skyTime}
+        onChange={(e) => setSkyTime(Number(e.target.value))}
+        style={{ '--filled': pct(skyTime, 0, 24) }}
+      />
+      <div className="ur-ticks">{SKY_TICKS.map((t) => <span key={t}>{t}</span>)}</div>
+      <small className="ur-note" style={{ marginTop: 12 }}>The projection year drives illustrative growth scenarios; sky lighting only changes the map's rendering.</small>
+    </div>
   );
 }

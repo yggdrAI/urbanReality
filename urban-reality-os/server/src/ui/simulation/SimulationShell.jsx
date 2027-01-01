@@ -1,5 +1,5 @@
 import SimulationClock from '../../simulation/SimulationClock.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useMapStore from '../../store/useMapStore.js';
 import SimulationInteraction from '../../simulation/SimulationInteractionController.js';
 import WorldState from '../../simulation/WorldState.js';
@@ -97,6 +97,16 @@ export default function SimulationShell({
       console.warn('[SimulationShell] bootstrap soft-fail', err);
     }
   }, [buildEngine, cityEngine, engines?.citySimulationEngine, engines?.trafficEngine]);
+
+  // Leaving simulation from the global top bar unmounts this shell: pause the
+  // clock with the real engine and drop any in-progress placement.
+  // Runs on unmount only (not when an engine reference changes mid-session).
+  const engineRef = useRef(null);
+  useEffect(() => { engineRef.current = cityEngine || engines?.citySimulationEngine || null; }, [cityEngine, engines?.citySimulationEngine]);
+  useEffect(() => () => {
+    try { SimulationClock.pause({ cityEngine: engineRef.current }); } catch { /* already paused */ }
+    try { SimulationInteraction.cancel(); } catch { /* nothing to cancel */ }
+  }, []);
 
   useSimulationKeyboard({
     buildEngine,

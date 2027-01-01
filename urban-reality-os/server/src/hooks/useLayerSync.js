@@ -13,7 +13,7 @@ import DataEngine from '../engines/DataEngine';
 import EnvironmentalLayerEngine from '../engines/EnvironmentalLayerEngine';
 import EnvironmentLayerEngine from '../engines/EnvironmentLayerEngine';
 import eventBus, { EVENTS } from '../core/EventBus';
-import { OPENWEATHER_KEY, TERRAIN_SOURCE_URL } from '../constants/mapConstants';
+import { OPENWEATHER_KEY, TERRAIN_SOURCE_URL, TERRAIN_DEM_SOURCE } from '../constants/mapConstants';
 import FrameController from '../core/FrameController';
 import { onStyleSettled, polishPreset } from '../engines/MapVisualPresets';
 
@@ -376,11 +376,7 @@ function syncHillshade(map, enabled) {
   }
   try {
     if (!map.getSource('terrain-rgb-dem')) {
-      map.addSource('terrain-rgb-dem', {
-        type: 'raster-dem',
-        url: TERRAIN_SOURCE_URL,
-        tileSize: 256,
-      });
+      map.addSource('terrain-rgb-dem', { ...TERRAIN_DEM_SOURCE });
     }
     if (!map.getLayer('terrain-hillshade')) {
       map.addLayer({

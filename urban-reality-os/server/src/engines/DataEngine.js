@@ -625,6 +625,8 @@ class DataEngine {
   }
   
   getFloodData() { return this._floodData; }
+  /** Where facility points came from: osm-proxy, osm-direct, sample or none. */
+  getFacilitySource() { return this._facilitySource || (this._facilityData ? "sample" : "none"); }
   setFloodData(data) { 
     this._floodData = data;
     this._checkMemoryPressure();
@@ -1363,6 +1365,9 @@ class DataEngine {
     const normalized = await this._normalizeRealtimeInWorker({ lat, lng, openAq, weather, overpass });
     if (normalized?.aqiGeo) this.setAqiGeo(normalized.aqiGeo);
     if (normalized?.facilityData) {
+      // Live OpenStreetMap results replace the bundled sample list rather than mix with it.
+      const live = String(this._facilitySource || '').startsWith('osm');
+      if (live && !this._facilityIsLive) { this._facilityIsLive = true; this._facilityData = {}; }
       const mergedFacilities = mergeFacilityData(this._facilityData || {}, normalized.facilityData || {});
       this.setFacilityData(mergedFacilities);
       CacheEngine.set(`facilities:live:${lat.toFixed(3)}:${lng.toFixed(3)}`, this._facilityData, TTL_10_MIN);
@@ -1404,9 +1409,22 @@ class DataEngine {
 
   async _fetchOpenWeather(lat, lng, signal) {
     if (!OPENWEATHER_KEY) return null;
+    // When the backend is down, back off instead of retrying on every map move.
+    if (Date.now() < (this._weatherBackoffUntil || 0)) return null;
     const url = `${import.meta.env.VITE_BACKEND_URL || ''}/api/weather/weather?lat=${lat}&lon=${lng}`;
-    const res = await fetch(url, { signal });
+    let res;
+    try {
+      res = await fetch(url, { signal });
+    } catch (err) {
+      if (err?.name === 'AbortError') throw err;
+      this._weatherFailures = (this._weatherFailures || 0) + 1;
+      const waitMs = Math.min(10 * 60 * 1000, 15000 * 2 ** Math.min(this._weatherFailures - 1, 5));
+      this._weatherBackoffUntil = Date.now() + waitMs;
+      if (this._weatherFailures === 1) console.warn(`[DataEngine] Weather backend unreachable; retrying in ${Math.round(waitMs / 1000)} s`);
+      return null;
+    }
     if (!res.ok) throw new Error(`OpenWeather HTTP ${res.status}`);
+    this._weatherFailures = 0;
     return await res.json();
   }
 
@@ -1418,13 +1436,11 @@ class DataEngine {
         .some((key) => Array.isArray(facilities[key]) && facilities[key].length > 0);
     };
 
-    if (hasStaticFacilities()) {
-      return this._facilityData;
-    }
-
+    // Live OpenStreetMap facilities come first; the bundled sample list is only a
+    // last resort when neither the backend proxy nor Overpass itself answers.
     const now = Date.now();
     if (now < this._overpassBackoffUntil) {
-      return null;
+      return hasStaticFacilities() ? this._facilityData : null;
     }
 
     try {
@@ -1433,23 +1449,51 @@ class DataEngine {
         { signal },
         {
           name: 'Overpass proxy',
-          retries: 3,
+          retries: 1,
           backoffMs: 600,
           retryableStatus: DEFAULT_RETRYABLE_STATUS,
         }
       );
-
       if (data?.elements?.length) {
         this._overpassBackoffUntil = 0;
+        this._facilitySource = 'osm-proxy';
+        return data;
       }
-      return data;
     } catch (err) {
       if (err?.status === 429 || /429/.test(String(err?.message || ''))) {
         this._overpassBackoffUntil = Date.now() + 120_000;
+        return hasStaticFacilities() ? this._facilityData : null;
       }
-      if (hasStaticFacilities()) return this._facilityData;
-      return null;
     }
+
+    // No backend: ask the public Overpass API directly (CORS-enabled, no key).
+    // Cached per ~1 km cell for 10 minutes to respect Overpass's fair-use limits.
+    const cellKey = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    this._overpassCache ||= new Map();
+    const hit = this._overpassCache.get(cellKey);
+    if (hit && Date.now() - hit.at < 600_000) { this._facilitySource = 'osm-direct'; return hit.data; }
+    try {
+      const query = `[out:json][timeout:25];nwr(around:5000,${lat},${lng})["amenity"~"^(hospital|clinic|police|fire_station|school)$"];out center 400;`;
+      const res = await fetch('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+        signal,
+      });
+      if (res.status === 429) this._overpassBackoffUntil = Date.now() + 120_000;
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.elements?.length) {
+          this._facilitySource = 'osm-direct';
+          this._overpassCache.set(cellKey, { at: Date.now(), data });
+          if (this._overpassCache.size > 50) this._overpassCache.delete(this._overpassCache.keys().next().value);
+          return data;
+        }
+      }
+    } catch { /* offline or blocked */ }
+
+    this._facilitySource = hasStaticFacilities() ? 'sample' : 'none';
+    return hasStaticFacilities() ? this._facilityData : null;
   }
 
   async _fetchJsonWithRetry(url, options = {}, config = {}) {

@@ -3,7 +3,7 @@
 // Pure JS — no React dependency
 // ================================================
 import maplibregl from 'maplibre-gl';
-import { MAP_CONFIG, STYLE_URLS, TERRAIN_SOURCE_URL, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
+import { MAP_CONFIG, STYLE_URLS, HAS_MAPTILER_KEY, TERRAIN_SOURCE_URL, TERRAIN_DEM_SOURCE, TERRAIN_SOURCE_ID, SATELLITE_RASTER_TILE_URL } from '../constants/mapConstants';
 import PERFORMANCE_CONFIG from '../config/performance';
 import { throttle } from '../utils/cache';
 import { createLogger } from '../core/Logger';
@@ -13,6 +13,8 @@ import RealisticBuildingRenderer from '../renderers/RealisticBuildingRenderer';
 import RealisticSkyRenderer from '../renderers/RealisticSkyRenderer';
 import EventBus from '../core/EventBus';
 import { probeWebGL, formatMapInitError } from '../utils/webglSupport';
+import PerformanceGovernor, { initialPixelRatio } from './PerformanceGovernor';
+import { attachCameraPreloader, detachCameraPreloader } from './CameraPreloader';
 
 const log = createLogger('MapEngine');
 
@@ -164,6 +166,16 @@ class MapEngine {
       trackResize: true,
       preserveDrawingBuffer: false,
       canvasContextAttributes,
+      // Cap the render resolution: 3x retina canvases cost ~2x the GPU time of 2x
+      // for no visible gain on a map. The governor lowers it further if needed.
+      pixelRatio: initialPixelRatio({ software: preferSoftGl, quality }),
+      // Smooth, free exploration.
+      dragRotate: true,
+      touchPitch: true,
+      keyboard: true,
+      cooperativeGestures: false,
+      clickTolerance: 4,
+      cancelPendingTileRequestsWhileZooming: true,
     };
 
     let map;
@@ -192,7 +204,23 @@ class MapEngine {
     }
 
     this._currentStyle = startupStyle;
-    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    // Navigation (zoom / compass / pitch) is rendered by the app's own map-control stack (ui/workspace/Navigation.jsx).
+    // If the dark city's vector tiles cannot be reached, show the (dimmed) OpenStreetMap
+    // raster that the style keeps underneath, so the map is never blank.
+    let vectorFallbackShown = false;
+    map.on('error', (event) => {
+      if (vectorFallbackShown || event?.sourceId !== 'openmaptiles') return;
+      try {
+        if (map.getLayer('osm-fallback')) {
+          map.setLayoutProperty('osm-fallback', 'visibility', 'visible');
+          vectorFallbackShown = true;
+          log.warn('Vector base map tiles failed to load; showing the OpenStreetMap raster fallback (no 3D buildings).');
+        }
+      } catch (_) { /* style reloading */ }
+    });
+    if (!HAS_MAPTILER_KEY) {
+      log.info('No VITE_MAPTILER_KEY: using free OpenFreeMap vector tiles and AWS terrain tiles. Satellite and topo styles need a MapTiler key.');
+    }
     map.on('styleimagemissing', (event) => {
       const imageId = String(event?.id ?? '');
       if (imageId.trim() !== '') return;
@@ -217,6 +245,15 @@ class MapEngine {
       this._updateAtmosphereMode(this._currentStyle);
     });
     this._map = map;
+    try {
+      this._governor?.destroy();
+      this._governor = new PerformanceGovernor(map, { maxRatio: baseOptions.pixelRatio });
+    } catch (err) {
+      log.warn('Performance governor unavailable', err);
+    }
+    attachCameraPreloader(map);
+    // MapLibre's built-in UI strings in the browser's language (maplibre-ui-translations).
+    import('./PlannerPlugins').then((m) => m.applyMapLocale(map)).catch(() => {});
 
     log.info('Map initialized', { softwareGl: preferSoftGl, renderer: probe.renderer });
     return map;
@@ -584,11 +621,7 @@ class MapEngine {
       }
 
       if (!this._map.getSource(TERRAIN_SOURCE_ID)) {
-        this._map.addSource(TERRAIN_SOURCE_ID, {
-          type: 'raster-dem',
-          url: TERRAIN_SOURCE_URL,
-          tileSize: 256,
-        });
+        this._map.addSource(TERRAIN_SOURCE_ID, { ...TERRAIN_DEM_SOURCE });
       }
       this._map.setTerrain({
         source: TERRAIN_SOURCE_ID,
@@ -1105,6 +1138,8 @@ class MapEngine {
         }
     }
     if (this._map) {
+      try { this._governor?.destroy(); this._governor = null; } catch { /* ignore */ }
+      detachCameraPreloader(this._map);
       this._map.remove();
       this._map = null;
     }
@@ -1146,7 +1181,7 @@ class MapEngine {
   }
 
   getFps() {
-    return this._fpsTracker?.fps || 0;
+    return this._governor?.fps || this._fpsTracker?.fps || 0;
   }
 
   /**

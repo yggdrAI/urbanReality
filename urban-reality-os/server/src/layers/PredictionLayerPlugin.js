@@ -16,6 +16,9 @@ export default class PredictionLayerPlugin extends BaseLayerPlugin {
 
   init(map, data = null) {
     if (this.isInitialized()) return;
+    // The map can be destroyed while Urban Intelligence is still starting up
+    // (a removed MapLibre map has no style, and getSource would throw).
+    if (!map || typeof map.getSource !== 'function' || !map.style) return;
 
     this._map = map;
     this._predictionData = data || {};

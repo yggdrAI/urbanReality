@@ -1,18 +1,68 @@
+import {useEffect,useRef,useState} from 'react';
 import useStore from '../../store/useMapStore';
 import {AccountSection} from '../components/AccountSection';
 import TopSearch from '../layout/TopSearch';
 import {Tool,Panel,Icon} from './Controls';
 import {applyVisualPreset} from '../../engines/MapVisualPresets';
+import MapEngine from '../../engines/MapEngine';
+import SimulationClock from '../../simulation/SimulationClock.js';
+import {applyMapDimension} from '../../engines/DigitalTwinEngine';
+import BottomDock from './BottomDock';
+import MapToolsBar from './MapTools';
+import PanelBoundary from './PanelBoundary';
+
+/*
+ * Global chrome, as in the Environment reference: one glass top bar (brand,
+ * modes, search, alerts, account), one map-control stack on the right and one
+ * bottom dock (conditions, timeline, legend). Every other tool lives in the
+ * account menu, and panels appear only when a mode or tool asks for them.
+ */
 
 const groups=[
- ['Explore',[['city','City overview'],['places','Saved places'],['search','Search & recents'],['time','Sky & year']]],
- ['Intelligence',[['overview','Air quality','air'],['environment','Environment','layers'],['station','Monitoring stations'],['hotspots','Pollution hotspots','status'],['emergency','Emergency layers','status']]],
- ['Digital twin',[['simulation','Simulation'],['infrastructure','Infrastructure','city'],['terrain','Terrain'],['twin','Buildings & 3D','simulation']]],
- ['Analytics',[['analytics','Air analytics'],['history','Historical trends','time'],['forecast','Forecasts','analytics'],['issues','City issues & AI','status']]],
+ ['Explore',[['city','Camera views','views'],['places','Saved places'],['search','Search & recents'],['time','Sky & year'],['fly','Fly through city'],['locate','My location']]],
+ ['Intelligence',[['overview','Air quality network','air'],['environment','Environment layers','layers'],['station','Monitoring stations'],['hotspots','Pollution hotspots','alert'],['emergency','Emergency layers','shield']]],
+ ['Digital twin',[['simulation','Simulation'],['infrastructure','Infrastructure','city'],['terrain','Terrain'],['twin','Buildings & 3D','cube']]],
+ ['Analytics',[['analytics','Air analytics'],['history','Historical trends','time'],['forecast','Forecasts','trend'],['issues','City issues & AI','intelligence']]],
  ['System',[['settings','Settings'],['sources','Data sources','layers'],['status','System status']]]
 ];
+
+const MODES=[
+ ['explore','Explore','explore'],
+ ['aqi','AQI','air'],
+ ['environment','Environment','environment'],
+ ['simulation','Simulation','simulation'],
+ ['analytics','Analytics','analytics'],
+ ['intelligence','Intelligence','intelligence'],
+];
+const AIR_PAGES=['overview','station','forecast','history','sources','status'];
+
+/** Which top-level mode is the user in, derived from existing app state. */
+function useMode(){
+ const page=useStore(s=>s.workspace);
+ const air=useStore(s=>s.aqiMode);
+ const appMode=useStore(s=>s.appMode);
+ if(appMode==='simulation')return 'simulation';
+ if(['environment','infrastructure','emergency'].includes(page))return 'environment';
+ if(page==='analytics')return 'analytics';
+ if(page==='insight')return 'intelligence';
+ if(air||AIR_PAGES.includes(page))return 'aqi';
+ return 'explore';
+}
+
+function leaveSimulation(){
+ const s=useStore.getState();
+ if(s.appMode!=='simulation')return;
+ try{SimulationClock.pause({})}catch{/* clock not started */}
+ s.setAppMode('explore');
+}
+
 export default function Navigation({onLocationSelect,onFlyThrough,ready,onRequestLogin}){
  const page=useStore(s=>s.workspace), set=useStore(s=>s.setWorkspace), air=useStore(s=>s.aqiMode);
+ const alerts=useStore(s=>s.aqiAlerts);
+ const user=useStore(s=>s.user);
+ const mode=useMode();
+ const [tools,setTools]=useState(false);
+
  const action=id=>{
    const s=useStore.getState();
    set(null);
@@ -22,7 +72,9 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
    if(id==='issues'){s.setActivePanel('city-issues');return}
    if(id==='terrain'){applyVisualPreset('terrain');set('environment');return}
    if(id==='fly'){onFlyThrough();return}
-   if(['overview','station','forecast','history','hotspots','sources','status','analytics'].includes(id)){
+   if(id==='locate'){locateMe();return}
+   if(['overview','station','forecast','history','hotspots','sources','status','analytics','insight'].includes(id)){
+     leaveSimulation();
      if(!air)s.setAqiMode(true);
      s.setAqiFocusHotspots(id==='hotspots');
      if(id==='forecast'||id==='hotspots')s.setAqiMapHorizon(24);
@@ -31,28 +83,122 @@ export default function Navigation({onLocationSelect,onFlyThrough,ready,onReques
    set(id==='hotspots'?'overview':id);
  };
  const toggle=id=>page===id?set(null):action(id);
+ // Esc closes the open panel (unless a text field or dialog has it).
+ useEffect(()=>{
+   const onKey=e=>{
+     if(e.key!=='Escape'||e.defaultPrevented)return;
+     const t=e.target;
+     if(t?.closest?.('input,textarea,select,[role=dialog],.ur-search'))return;
+     if(useStore.getState().workspace){set(null);e.preventDefault()}
+   };
+   window.addEventListener('keydown',onKey);
+   return ()=>window.removeEventListener('keydown',onKey);
+ },[set]);
+
+ const selectMode=id=>{
+   const s=useStore.getState();
+   if(id===mode&&id!=='explore'){ // second click on an active mode returns to the clean map
+     if(id==='simulation')leaveSimulation();
+     else{set(null);if(id==='aqi')s.setAqiMode(false)}
+     return;
+   }
+   if(id==='simulation'){action('simulation');return}
+   leaveSimulation();
+   if(id==='explore'){set(null);if(air)s.setAqiMode(false);return}
+   if(id==='aqi'){action('station');return}
+   if(id==='environment'){set('environment');return}
+   if(id==='analytics'){action('analytics');return}
+   if(id==='intelligence'){action('insight');return}
+ };
+
  return <>
- <nav className="os-nav" aria-label="Map navigation">
-  <div className="os-brand os-surface">
-   <Tool label="Open navigation" quiet icon="menu" aria-expanded={page==='menu'} onClick={()=>toggle('menu')}/>
-   <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path fill="#56d8ed" d="M2 9L16 2l14 7-14 7z"/><path fill="#6599ff" d="M2 14l14 7 14-7v5l-14 7-14-7z"/><path fill="#a6bfe6" d="M2 22l14 7 14-7v3l-14 7-14-7z"/></svg>
-   <strong>Urban Reality <em>OS</em></strong>
+ <header className="ur-topbar" aria-label="Urban Reality OS">
+  <nav className="ur-modes" aria-label="Modes">
+   {MODES.map(([id,label,icon])=><button key={id} type="button" aria-pressed={mode===id} aria-label={label} onClick={()=>selectMode(id)}><Icon name={icon} size={16}/><span>{label}</span></button>)}
+  </nav>
+  <div className="ur-topbar__end">
+   <TopSearch onLocationSelect={onLocationSelect}/>
+   <Tool icon="bell" label={alerts?.length?`${alerts.length} air quality alerts`:'Alerts'} quiet badge={alerts?.length>0} onClick={()=>{const s=useStore.getState();leaveSimulation();if(!air)s.setAqiMode(true);s.setAqiAlertsOpen?.(true);set('overview')}}/>
+   <button type="button" className="ur-avatar" aria-label={user?'Account and all tools':'Sign in and all tools'} title="Account and all tools" aria-pressed={page==='menu'} onClick={()=>toggle('menu')}>
+    {user?.name||user?.email?<span>{String(user.name||user.email).trim().charAt(0).toUpperCase()}</span>:<Icon name="user" size={18}/>}
+   </button>
   </div>
-  <TopSearch onLocationSelect={onLocationSelect}/>
-  <div className="os-actions os-surface">
-    <Tool icon="views" label="Views" aria-pressed={page==='city'} onClick={()=>toggle('city')}/>
-    <Tool icon="fly" label="Fly Through" disabled={!ready} onClick={()=>action('fly')}/>
-    <Tool icon="simulation" label="Simulation" onClick={()=>action('simulation')}/>
-    <Tool icon="air" label="AQI" aria-pressed={air} onClick={()=>{if(air){set(null);useStore.getState().setAqiMode(false)}else action('overview')}}/>
-  </div>
- </nav>
- <div className="os-rail os-surface">
-   <Tool icon="layers" label="Layers" quiet aria-pressed={page==='environment'} onClick={()=>toggle('environment')}/>
-   {air?<Tool icon="station" label="Air intelligence" quiet onClick={()=>toggle('station')}/>:<Tool icon="time" label="Sky & year" quiet onClick={()=>toggle('time')}/>}
- </div>
- {page==='menu'&&<Panel title="Explore Urban Reality" icon="menu" close={()=>set(null)}>
-   {groups.map(([title,links])=><section className="os-group" key={title}><h3>{title}</h3><div>{links.map(([key,label,icon])=><button key={key} onClick={()=>action(key)}><Icon name={icon||key}/>{label}</button>)}</div></section>)}
+ </header>
+
+ <PanelBoundary name="Map controls" quiet><MapControls layersOpen={['environment','infrastructure','emergency'].includes(page)} toggleLayers={()=>toggle('environment')} toolsOpen={tools} toggleTools={()=>setTools(v=>!v)}/></PanelBoundary>
+ {tools&&ready&&<PanelBoundary name="Measure and draw" quiet><MapToolsBar onClose={()=>setTools(false)}/></PanelBoundary>}
+ {ready&&mode!=='explore'&&<PanelBoundary name="Bottom dock" quiet><BottomDock/></PanelBoundary>}
+
+ {page==='menu'&&<PanelBoundary name="All tools" onClose={()=>set(null)}><Panel title="All tools" subtitle="Every Urban Reality OS workspace" icon="apps" close={()=>set(null)} side="right">
+   {groups.map(([title,links])=><section className="os-group" key={title}><h3>{title}</h3><div>{links.map(([key,label,icon])=><button key={key} disabled={key==='fly'&&!ready} onClick={()=>action(key)}><Icon name={icon||key}/>{label}</button>)}</div></section>)}
    <AccountSection onRequestLogin={()=>{set(null);onRequestLogin()}}/>
- </Panel>}
+ </Panel></PanelBoundary>}
  </>
+}
+
+/* ── Map controls: north, zoom, 2D/3D, layers, fullscreen ── */
+/** Rotates the compass needle directly (no React re-render per frame while the map turns). */
+function useCompassNeedle(){
+ const ready=useStore(s=>s.mapReady);
+ const ref=useRef(null);
+ useEffect(()=>{
+   const map=ready&&MapEngine.getMap();
+   if(!map)return;
+   const sync=()=>{const el=ref.current;if(el)el.style.transform=`rotate(${-map.getBearing()}deg)`};
+   sync();map.on('rotate',sync);
+   return ()=>map.off('rotate',sync);
+ },[ready]);
+ return ref;
+}
+const motionOk=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ease(opts){const map=MapEngine.getMap();if(!map)return;motionOk()?map.easeTo({...opts,duration:500}):map.jumpTo(opts)}
+
+function locateMe(){
+ const note=msg=>useStore.getState().setNotification?.(msg);
+ if(!navigator.geolocation)return note('Location is not available in this browser.');
+ navigator.geolocation.getCurrentPosition(p=>{
+   const map=MapEngine.getMap();
+   const o={center:[p.coords.longitude,p.coords.latitude],zoom:15};
+   if(map)motionOk()?map.flyTo({...o,duration:1200}):map.jumpTo(o);
+ },()=>note('Location permission was not granted.'),{timeout:10000});
+}
+
+function useFullscreen(){
+ const [on,setOn]=useState(()=>!!document.fullscreenElement);
+ useEffect(()=>{
+   const sync=()=>setOn(!!document.fullscreenElement);
+   document.addEventListener('fullscreenchange',sync);
+   return ()=>document.removeEventListener('fullscreenchange',sync);
+ },[]);
+ const toggle=()=>{
+   try{
+     if(document.fullscreenElement)document.exitFullscreen?.();
+     else document.documentElement.requestFullscreen?.();
+   }catch{/* not allowed */}
+ };
+ return [on,toggle,!!document.documentElement.requestFullscreen];
+}
+
+function MapControls({layersOpen,toggleLayers,toolsOpen,toggleTools}){
+ const needle=useCompassNeedle();
+ const cesium=useStore(s=>s.cesiumActive);
+ const dimension=useStore(s=>s.mapDimension)||'3d';
+ const [full,toggleFull,canFull]=useFullscreen();
+ if(cesium)return null;
+ const is3d=dimension!=='2d';
+ const btn='ur-mapctl__btn';
+ return <div className="ur-mapctl" role="toolbar" aria-orientation="vertical" aria-label="Map controls">
+  <button type="button" className={btn+' ur-compass'} aria-label="Reset north" data-tip="Reset north" onClick={()=>ease({bearing:0})}>
+   <span ref={needle}><Icon name="north" size={15}/></span>
+  </button>
+  <i className="ur-mapctl__sep" aria-hidden="true"/>
+  <button type="button" className={btn} aria-label="Zoom in" data-tip="Zoom in" onClick={()=>MapEngine.getMap()?.zoomIn()}><Icon name="plus" size={17}/></button>
+  <button type="button" className={btn} aria-label="Zoom out" data-tip="Zoom out" onClick={()=>MapEngine.getMap()?.zoomOut()}><Icon name="min" size={17}/></button>
+  <i className="ur-mapctl__sep" aria-hidden="true"/>
+  <button type="button" className={btn+' ur-mapctl__3d'} aria-pressed={is3d} aria-label={is3d?'3D view on. Switch to 2D':'2D view. Switch to 3D'} data-tip={is3d?'Switch to 2D':'Switch to 3D'}
+    onClick={()=>applyMapDimension(is3d?'2d':'3d')}>{is3d?'3D':'2D'}</button>
+  <button type="button" className={btn} aria-label="Layers" data-tip="Layers" aria-pressed={layersOpen} onClick={toggleLayers}><Icon name="layers" size={17}/></button>
+  <button type="button" className={btn} aria-label="Measure and draw" data-tip="Measure & draw" aria-pressed={!!toolsOpen} onClick={toggleTools}><Icon name="ruler" size={17}/></button>
+  {canFull&&<button type="button" className={btn+' ur-mapctl__full'} aria-label={full?'Exit full screen':'Full screen'} data-tip={full?'Exit full screen':'Full screen'} aria-pressed={full} onClick={toggleFull}><Icon name="fullscreen" size={16}/></button>}
+ </div>;
 }

@@ -2,13 +2,53 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import cesium from "vite-plugin-cesium";
 
+/*
+ * Optional map plugins are loaded with dynamic import() on first use. If one
+ * isn't installed yet (for example after a pull without `npm install`), Vite's
+ * import analysis would stop the whole app. This resolves a missing optional
+ * package to a stub that rejects, so only that one feature turns off.
+ */
+const OPTIONAL_DEPS = [
+  "maplibre-ui-translations",
+  "@mapbox-controls/image",
+  "@maplibre/maplibre-gl-compare",
+  "terra-draw",
+  "terra-draw-maplibre-gl-adapter",
+  "maplibre-contour",
+];
+const isOptional = (id) => OPTIONAL_DEPS.some((d) => id === d || id.startsWith(d + "/"));
+function optionalDeps() {
+  const PREFIX = "\0ur-optional:";
+  const warned = new Set();
+  return {
+    name: "ur-optional-deps",
+    enforce: "pre",
+    async resolveId(id, importer, opts) {
+      if (!isOptional(id)) return null;
+      const found = await this.resolve(id, importer, { ...opts, skipSelf: true });
+      if (found) return found;
+      if (!warned.has(id)) {
+        warned.add(id);
+        this.warn(`Optional package "${id}" is not installed; that map feature is off. Run npm install.`);
+      }
+      return PREFIX + id;
+    },
+    load(id) {
+      if (!id.startsWith(PREFIX)) return null;
+      if (/\.css$/.test(id)) return ""; // a missing stylesheet is simply empty
+      const name = JSON.stringify(id.slice(PREFIX.length));
+      return `throw new Error("Optional package " + ${name} + " is not installed. Run npm install.");\nexport default undefined;`;
+    },
+  };
+}
+
 export default defineConfig({
   // Client configuration only. Provider secrets stay in the API processes.
   envPrefix: ['VITE_AQI_FORECAST_URL','VITE_BACKEND_URL','VITE_CITY_INTEL_API',
     'VITE_GEE_PROXY_URL','VITE_GEMINI_BACKEND_URL','VITE_GOOGLE_CLIENT_ID',
     'VITE_GOOGLE_MAPS_3D_KEY','VITE_GOOGLE_MAPS_API_KEY','VITE_MAPLIBRE_DEVTOOLS',
     'VITE_MAPTILER_API_KEY','VITE_MAPTILER_KEY','VITE_TOMTOM_API_KEY'],
-  plugins: [react({ fastRefresh: true }), cesium()],
+  plugins: [optionalDeps(), react({ fastRefresh: true }), cesium()],
   server: {
     host: true, // 0.0.0.0 — reachable on LAN Wi‑Fi
     port: 5173,
