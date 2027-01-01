@@ -47,7 +47,8 @@ export default class PerformanceGovernor {
     const ms = performance.now() - this._start;
     const frames = this._frames;
     this._start = 0;
-    if (ms < MIN_MOVE_MS || document.hidden) return;
+    // Flights with tile preloading decode extra tiles on purpose; don't judge the GPU by them.
+    if (ms < MIN_MOVE_MS || document.hidden || this.map._urPreloading) return;
     const fps = (frames * 1000) / ms;
     this.fps = Math.round(fps);
     this._samples.push(fps);

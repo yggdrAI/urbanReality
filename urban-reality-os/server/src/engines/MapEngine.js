@@ -14,6 +14,7 @@ import RealisticSkyRenderer from '../renderers/RealisticSkyRenderer';
 import EventBus from '../core/EventBus';
 import { probeWebGL, formatMapInitError } from '../utils/webglSupport';
 import PerformanceGovernor, { initialPixelRatio } from './PerformanceGovernor';
+import { attachCameraPreloader, detachCameraPreloader } from './CameraPreloader';
 
 const log = createLogger('MapEngine');
 
@@ -250,6 +251,7 @@ class MapEngine {
     } catch (err) {
       log.warn('Performance governor unavailable', err);
     }
+    attachCameraPreloader(map);
 
     log.info('Map initialized', { softwareGl: preferSoftGl, renderer: probe.renderer });
     return map;
@@ -1134,6 +1136,8 @@ class MapEngine {
         }
     }
     if (this._map) {
+      try { this._governor?.destroy(); this._governor = null; } catch { /* ignore */ }
+      detachCameraPreloader(this._map);
       this._map.remove();
       this._map = null;
     }
