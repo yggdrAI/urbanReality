@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+from time import monotonic
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from typing import Any
@@ -57,11 +58,31 @@ def _forecast_frame() -> pd.DataFrame:
     return pd.read_csv(path)
 
 
-def _hourly() -> pd.DataFrame:
+def station_history(station: str) -> dict[str, Any]:
+    """Last 24 hours of processed station AQI, with gaps left intact."""
+    if station not in station_index():
+        raise HTTPException(status_code=404, detail="Unknown station")
+    path = resolve_path(cfg["paths"]["processed_dir"]) / "hourly_station.parquet"
+    if not path.exists():
+        raise HTTPException(status_code=503, detail="Station archive unavailable")
+    frame = pd.read_parquet(path, columns=["timestamp", "aqi"], filters=[("station_id", "=", station)])
+    frame["timestamp"] = pd.to_datetime(frame["timestamp"], errors="coerce")
+    if frame["timestamp"].dt.tz is None:
+        frame["timestamp"] = frame["timestamp"].dt.tz_localize(timezone_name())
+    frame = frame.dropna().sort_values("timestamp").drop_duplicates("timestamp", keep="last")
+    frame = frame[frame["aqi"].between(0, 500)]
+    last = frame["timestamp"].max()
+    samples = frame[frame["timestamp"] > last - pd.Timedelta(hours=24)].tail(24)
+    return {"station": station, "status": "historical", "source": "hourly_station.parquet",
+            "samples": [{"timestamp": r.timestamp.isoformat(), "aqi": float(r.aqi)}
+                        for r in samples.itertuples()]}
+
+
+def _hourly(station: str | None = None) -> pd.DataFrame:
     path = resolve_path(cfg["paths"]["processed_dir"]) / "hourly_station.parquet"
     if not path.exists():
         return pd.DataFrame()
-    return pd.read_parquet(path)
+    return pd.read_parquet(path, filters=[("station_id", "=", station)] if station else None)
 
 
 def _parse_observation_time(ts: datetime | pd.Timestamp | str | None) -> datetime | None:
@@ -333,6 +354,28 @@ def _secondary_live_aqi(station: str) -> CurrentAQI | None:
     )
 
 
+_city_lock = threading.Lock()
+_city_locks = {}
+_city_cache = {}
+
+
+def _city_snapshot(city_names):
+    """Share one provider response across workers for a configured city."""
+    key = tuple(city_names or [])
+    if key and not set(key).issubset(set(load_locations().get("live_city_filters", {}).values())):
+        return fetch_cpcb_realtime(city_names, return_meta=True)
+    with _city_lock:
+        lock = _city_locks.setdefault(key, threading.Lock())
+    with lock:
+        cached = _city_cache.get(key)
+        if not cached or cached[0] <= monotonic():
+            frame, metadata = fetch_cpcb_realtime(city_names, return_meta=True)
+            ttl = 60 if frame is None or frame.empty else 180
+            cached = (monotonic() + ttl, frame, metadata)
+            _city_cache[key] = cached
+        return cached[1].copy() if cached[1] is not None else None, dict(cached[2] or {})
+
+
 def current(
     location: str | None = None,
     station: str | None = None,
@@ -355,7 +398,7 @@ def current(
         city_names = None
     cpcb_items: list[CurrentAQI] = []
     try:
-        live, live_meta = fetch_cpcb_realtime(city_names, return_meta=True)
+        live, live_meta = _city_snapshot(city_names)
     except Exception as exc:  # noqa: BLE001
         LOGGER.warning("CPCB realtime fetch raised; falling back. %s", exc)
         live, live_meta = pd.DataFrame(), {"status": "unavailable", "note": str(exc)}
@@ -394,7 +437,7 @@ def current(
         return cpcb_items
 
     # Historical fallback — NEVER presented as live/fresh wall-clock current.
-    hourly = _hourly()
+    hourly = _hourly(station)
     if hourly.empty:
         raise HTTPException(
             status_code=503,
@@ -615,7 +658,7 @@ def predict(req: PredictRequest) -> ForecastResponse:
 
 _MAP_SURFACE_LOCK = threading.Lock()
 _MAP_SURFACE_STATE: dict[str, dict[str, Any]] = {}
-_MAP_HORIZONS = (1, 6, 12, 24, 48, 72)
+_MAP_HORIZONS = (1, 3, 6, 12, 24, 48, 72)
 
 
 def _aqi_cat(aqi: float | None) -> str | None:
@@ -755,6 +798,9 @@ def ncr_map_surface(
     cache_key = f"{loc_id}|surface"
     with _MAP_SURFACE_LOCK:
         state = _MAP_SURFACE_STATE.setdefault(cache_key, {"stations": {}, "updated_at": None})
+        if monotonic() - state.get("refreshed", -float("inf")) >= 300:
+            state["stations"] = {}
+            state["refreshed"] = monotonic()
         cached_stations: dict[str, dict[str, Any]] = state["stations"]
 
     need_current = [
@@ -765,7 +811,7 @@ def ncr_map_surface(
         need_current = list(station_ids)
 
     if need_current:
-        with ThreadPoolExecutor(max_workers=min(8, max(1, len(need_current)))) as pool:
+        with ThreadPoolExecutor(max_workers=min(3, max(1, len(need_current)))) as pool:
             futs = {pool.submit(_station_current_row, sid, idx.get(sid) or {}): sid for sid in need_current}
             for fut in as_completed(futs):
                 sid = futs[fut]
@@ -789,7 +835,15 @@ def ncr_map_surface(
             if not any((cached_stations.get(sid) or {}).get("forecasts", {}).values())
             and (cached_stations.get(sid) or {}).get("current_aqi") is not None
         ]
-        batch = pending[:warm_batch]
+        # Failed or ineligible stations must not starve later stations.
+        pending = [sid for sid in pending if
+                   cached_stations[sid].get("current_status") == "fresh"
+                   and _is_live_tip_source(cached_stations[sid].get("current_source") or "")]
+        with _MAP_SURFACE_LOCK:
+            attempts = state.setdefault("attempts", {})
+            batch = sorted(pending, key=lambda sid: attempts.get(sid, 0))[:warm_batch]
+            for sid in batch:
+                attempts[sid] = monotonic()
         if batch:
             with ThreadPoolExecutor(max_workers=2) as pool:
                 futs = {pool.submit(_station_forecast_patch, dict(cached_stations[sid])): sid for sid in batch}
@@ -1220,7 +1274,7 @@ def scenarios(payload: dict):
 
 def pollutants(location: str | None = None, station: str | None = None) -> dict[str, Any]:
     """Latest pollutant concentrations from processed hourly file (not fabricated)."""
-    hourly = _hourly()
+    hourly = _hourly(station)
     if hourly.empty:
         raise HTTPException(status_code=503, detail="No processed hourly pollution file.")
     if location:

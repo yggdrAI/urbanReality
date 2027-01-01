@@ -23,7 +23,7 @@ const BottomBar = memo(function BottomBar() {
   }
 
   return (
-    <div style={{
+    <div className="ur-timeline" style={{
       position: 'fixed',
       left: 'calc(20px + min(540px, calc(100vw - 40px)) + 18px)',
       right: 420,

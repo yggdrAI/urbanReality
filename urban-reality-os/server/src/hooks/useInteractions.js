@@ -33,6 +33,7 @@ import { computeScenarioProjections } from '../engines/UrbanScenarioEngine';
 import { buildActionRecommendations } from '../engines/IntelligenceRecommendations';
 import { cityBrain } from '../engines/CityBrain';
 import { resolveCityProfile, projectPopulation } from '../utils/cityProfile';
+import SimulationInteraction from '../simulation/SimulationInteractionController.js';
 
 const CITY_TOGGLE_SOURCE_ID = 'city-toggle-source';
 const CITY_TOGGLE_LAYER_ID = 'city-toggle-layer';
@@ -264,6 +265,9 @@ export default function useInteractions() {
     let lastClickTime = 0;
 
     const handleMapClick = async (e) => {
+      // Phase 4: placement owns map clicks — do not run location analysis underneath
+      if (SimulationInteraction.blocksMapLocationPick()) return;
+
       const cityLayerExists = Boolean(map.getLayer(CITY_TOGGLE_LAYER_ID));
       const selectedCityFeature = cityLayerExists
         ? (map.queryRenderedFeatures(e.point, { layers: [CITY_TOGGLE_LAYER_ID] })?.[0] || null)

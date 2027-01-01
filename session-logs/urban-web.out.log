@@ -1,0 +1,43 @@
+
+> urban-reality-os@0.1.0 dev
+> vite --host 127.0.0.1
+
+
+  VITE v5.4.21  ready in 2735 ms
+
+  ➜  Local:   http://127.0.0.1:5173/
+  ➜  press h + enter to show help
+4:37:29 pm [vite] hmr update /server/src/components/MapView.jsx, /server/src/components/DebugPanel.jsx, /server/src/ui/workspace/Workspace.jsx, /server/src/ui/layout/Sidebar.jsx, /server/src/ui/layout/BottomBar.jsx, /server/src/components/terrain/TerrainController.jsx, /server/src/components/TwinBuildingInspector.jsx, /server/src/ui/controls/DigitalTwinPanel.jsx, /server/src/ui/controls/LayerSwitcher.jsx, /server/src/components/Drawer.jsx, /server/src/components/terrain/ElevationLayer.jsx, /server/src/components/terrain/FloodSimulationLayer.jsx, /server/src/components/terrain/GreenCoverLayer.jsx, /server/src/components/terrain/SuitabilityLayer.jsx, /server/src/components/terrain/RoadPlannerLayer.jsx, /server/src/components/terrain/HeatLayer.jsx, /server/src/ui/layout/TopSearch.jsx, /server/src/components/CityIssuesPanel.jsx, /server/src/ui/simulation/SimulationShell.jsx, /server/src/components/CityOperatingSystem.jsx, /server/src/components/TimeSlider.jsx, /server/src/ui/components/LoginModal.jsx, /server/src/ui/simulation/LayerControl.jsx, /server/src/ui/build/PlacementPreview.jsx, /server/src/ui/simulation/intel/IntelMapOverlay.jsx, /server/src/components/AqiLayersPanel.jsx, /server/src/ui/components/AccountSection.jsx
+4:37:29 pm [vite] hmr update /server/src/components/MapView.jsx
+4:37:29 pm [vite] hmr update /server/src/ui/layout/TopSearch.jsx
+4:37:29 pm [vite] hmr update /server/src/ui/workspace/Workspace.jsx
+4:37:29 pm [vite] hmr update /server/src/components/CoordinateDisplay.jsx
+4:37:29 pm [vite] hmr update /server/src/components/TimeSlider.jsx
+4:37:30 pm [vite] hmr invalidate /server/src/ui/components/AccountSection.jsx Could not Fast Refresh ("useAuthSessionRestore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:37:30 pm [vite] hmr update /server/src/components/Drawer.jsx, /server/src/ui/workspace/Navigation.jsx
+4:38:23 pm [vite] hmr update /server/src/ui/simulation/SimulationTimeline.jsx
+4:38:50 pm [vite] hmr update /server/src/ui/simulation/KPIBar.jsx
+4:38:50 pm [vite] hmr update /server/src/ui/simulation/CommandBar.jsx
+4:38:50 pm [vite] hmr update /server/src/ui/simulation/BuildDock.jsx
+4:38:50 pm [vite] hmr update /server/src/ui/simulation/SimulationShell.jsx
+4:40:09 pm [vite] hmr update /server/src/styles/workspace.css
+4:44:25 pm [vite] hmr update /server/src/ui/simulation/SimulationShell.jsx
+4:44:25 pm [vite] hmr update /server/src/components/MapView.jsx
+4:44:25 pm [vite] hmr update /server/src/ui/simulation/BuildDock.jsx
+4:44:25 pm [vite] hmr update /server/src/ui/simulation/SimulationTimeline.jsx
+4:44:25 pm [vite] hmr update /server/src/ui/simulation/simulation-shell.css
+4:48:38 pm [vite] hmr update /server/src/components/MapView.jsx
+4:48:38 pm [vite] hmr update /server/src/components/MapView.jsx
+4:48:38 pm [vite] hmr update /server/src/components/MapView.jsx
+4:48:39 pm [vite] hmr update /server/src/components/MapView.jsx, /server/src/components/DebugPanel.jsx, /server/src/ui/workspace/Workspace.jsx, /server/src/ui/layout/Sidebar.jsx, /server/src/ui/layout/BottomBar.jsx, /server/src/components/terrain/TerrainController.jsx, /server/src/components/TwinBuildingInspector.jsx, /server/src/ui/controls/DigitalTwinPanel.jsx, /server/src/ui/controls/LayerSwitcher.jsx, /server/src/components/Drawer.jsx, /server/src/ui/workspace/Navigation.jsx, /server/src/components/terrain/ElevationLayer.jsx, /server/src/components/terrain/FloodSimulationLayer.jsx, /server/src/components/terrain/GreenCoverLayer.jsx, /server/src/components/terrain/SuitabilityLayer.jsx, /server/src/components/terrain/RoadPlannerLayer.jsx, /server/src/components/terrain/HeatLayer.jsx, /server/src/ui/layout/TopSearch.jsx, /server/src/components/CityIssuesPanel.jsx, /server/src/ui/simulation/SimulationShell.jsx, /server/src/components/CityOperatingSystem.jsx, /server/src/components/TimeSlider.jsx, /server/src/ui/components/LoginModal.jsx, /server/src/ui/simulation/LayerControl.jsx, /server/src/ui/build/PlacementPreview.jsx, /server/src/ui/simulation/intel/IntelMapOverlay.jsx, /server/src/components/AqiLayersPanel.jsx, /server/src/ui/components/AccountSection.jsx, /server/src/ui/workspace/Controls.jsx, /server/src/components/AqiMapWorkspace.jsx
+4:48:39 pm [vite] hmr update /server/src/ui/simulation/SimulationShell.jsx
+4:48:39 pm [vite] hmr update /server/src/ui/workspace/Workspace.jsx
+4:48:39 pm [vite] hmr update /server/src/ui/simulation/simulation-shell.css
+4:48:39 pm [vite] hmr update /server/src/components/AqiMapWorkspace.jsx
+4:48:39 pm [vite] hmr update /server/src/components/CoordinateDisplay.jsx
+4:48:39 pm [vite] hmr invalidate /server/src/ui/components/AccountSection.jsx Could not Fast Refresh ("useAuthSessionRestore" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:48:39 pm [vite] hmr update /server/src/components/Drawer.jsx, /server/src/ui/workspace/Navigation.jsx
+4:48:39 pm [vite] hmr invalidate /server/src/ui/workspace/Controls.jsx Could not Fast Refresh ("horizons" export is incompatible). Learn more at https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react#consistent-components-exports
+4:48:39 pm [vite] hmr update /server/src/ui/workspace/Workspace.jsx, /server/src/ui/workspace/Navigation.jsx, /server/src/ui/simulation/SimulationTimeline.jsx, /server/src/ui/simulation/BuildDock.jsx, /server/src/components/AqiMapWorkspace.jsx
+4:50:07 pm [vite] hmr update /server/src/styles/aqiDashboard.css
+4:50:07 pm [vite] hmr update /server/src/styles/workspace.css

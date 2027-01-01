@@ -1,8 +1,15 @@
+/**
+ * Presentation mirror for placement UI.
+ * Authoritative mode lives on WorldState.simulation.interaction.
+ * Keep `isPlacing` only as a derived mirror for leftover readers — do not
+ * set it independently of SimulationInteraction.enterPlacing / cancel.
+ */
 import { create } from 'zustand';
 
 const useBuildStore = create((set) => ({
   step: 'select',
   selectedBuilding: null,
+  /** @deprecated Prefer WorldState.interaction.mode === PLACING via useSimulationInteraction */
   isPlacing: false,
   placedBuildings: [],
   preview: {

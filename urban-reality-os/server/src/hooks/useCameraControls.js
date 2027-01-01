@@ -298,6 +298,10 @@ export default function useCameraControls() {
     emitCinematic(true);
     eventBus.emit(EVENTS.FLY_THROUGH_STARTED);
 
+    runtime.paused = false;
+    runtime.speed = 1;
+    const origin = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    runtime.origin = origin;
     let i = 0;
     const flyNext = () => {
       const currentMap = MapEngine.getMap();
@@ -312,7 +316,7 @@ export default function useCameraControls() {
       }
 
       const p = FLY_THROUGH_TOUR[i];
-      const duration = Number(p.duration) > 0 ? Number(p.duration) : 3800;
+      const duration = (Number(p.duration) > 0 ? Number(p.duration) : 3800) / runtime.speed;
       const pause = Number(p.pause) >= 0 ? Number(p.pause) : 350;
       let advanced = false;
 
@@ -331,6 +335,7 @@ export default function useCameraControls() {
         advance();
       };
 
+      currentMap.stop();
       runtime.moveEndHandler = handleMoveEnd;
       currentMap.on('moveend', handleMoveEnd);
 
@@ -351,6 +356,7 @@ export default function useCameraControls() {
       }, duration + 1000);
     };
 
+    runtime.next = flyNext;
     flyNext();
   }, [clearFlyThroughRuntime, setCameraState]);
 
@@ -475,5 +481,21 @@ export default function useCameraControls() {
     return () => eventBus.off('camera:mode', onCameraMode);
   }, [loading]);
 
-  return { flyToPoint, resetCamera, startCityFlyThrough, stopFlyThrough, playCinematic };
+  const controlTour = useCallback((action, speed) => {
+    const runtime = flyThroughRef.current;
+    const map = MapEngine.getMap();
+    if (!runtime.active || !map || !runtime.next) return;
+    clearFlyThroughRuntime(map);
+    map.stop();
+    if (action === 'reset') {
+      stopFlyThrough();
+      map.jumpTo(runtime.origin);
+      return;
+    }
+    if (action === 'speed') runtime.speed = speed;
+    else runtime.paused = action === 'pause';
+    if (!runtime.paused) runtime.next();
+  }, [clearFlyThroughRuntime, stopFlyThrough]);
+
+  return { flyToPoint, resetCamera, startCityFlyThrough, stopFlyThrough, playCinematic, controlTour };
 }

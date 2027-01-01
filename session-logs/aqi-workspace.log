@@ -1,0 +1,9 @@
+........................................................................ [ 43%]
+.........................................................s.............. [ 87%]
+....................                                                     [100%]
+============================== warnings summary ===============================
+tests/test_era5_archive.py::test_station_grid_map_when_archive_present
+  <frozen importlib._bootstrap>:488: RuntimeWarning: numpy.ndarray size changed, may indicate binary incompatibility. Expected 16 from C header, got 96 from PyObject
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+163 passed, 1 skipped, 1 warning in 153.76s (0:02:33)

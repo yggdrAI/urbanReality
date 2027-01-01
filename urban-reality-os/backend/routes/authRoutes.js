@@ -28,7 +28,7 @@ router.get("/test-email", async (req, res) => {
 // SIGN UP
 router.post("/signup", async (req, res) => {
   try {
-    console.log("Register request:", req.body);
+
     const { name, email, password } = req.body;
     if (!email || !password) return res.status(400).json({ msg: "Missing fields" });
 
@@ -42,9 +42,9 @@ router.post("/signup", async (req, res) => {
     const user = await User.create({ name, email, password: hashed, otp, otpExpiry });
 
     // Send OTP email
-    await sendOTPEmail(user.email, otp);
+    const delivered = await sendOTPEmail(user.email, otp).catch(() => false);
 
-    res.json({ msg: "User registered. OTP sent to email." });
+    res.json({ msg: delivered ? 'User registered. OTP sent to email.' : 'User registered.', verificationSent: delivered });
   } catch (err) {
     console.error('signup error', err);
     res.status(500).json({ msg: 'Server error' });
@@ -78,7 +78,7 @@ router.post("/verify-otp", async (req, res) => {
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    console.log("Login attempt:", email);
+
     if (!email || !password) return res.status(400).json({ msg: 'Missing fields' });
 
     const user = await User.findOne({ email });
@@ -103,9 +103,10 @@ router.post("/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ msg: 'Email required' });
+    if (!process.env.EMAIL || !process.env.EMAIL_PASS) return res.status(503).json({msg:'Email unavailable'});
 
     const user = await User.findOne({ email });
-    if (!user) return res.status(404).json({ msg: 'User not found' });
+    if (!user) return res.json({ msg: 'If the account exists, check your inbox.' });
 
     const token = crypto.randomBytes(32).toString("hex");
     user.resetToken = token;
@@ -118,11 +119,10 @@ router.post("/forgot-password", async (req, res) => {
     try {
       await sendOTPEmail(email, `Reset your password: ${link}`);
     } catch (emailErr) {
-      console.warn('Failed to send reset email:', emailErr.message);
+      return res.status(503).json({msg:'Email unavailable'});
     }
 
-    // Return token for local/dev convenience so user can continue if email is blocked.
-    res.json({ msg: 'Reset email sent', token, link });
+    res.json({ msg: 'If the account exists, check your inbox.' });
   } catch (err) {
     console.error('forgot password error', err);
     res.status(500).json({ msg: 'Server error' });
@@ -157,13 +157,15 @@ router.post("/google", async (req, res) => {
     const { token } = req.body;
     if (!token) return res.status(400).json({ msg: 'Missing token' });
 
+    if (!process.env.GOOGLE_CLIENT_ID) return res.status(503).json({msg:'Google sign-in unavailable'});
     const ticket = await googleClient.verifyIdToken({ idToken: token, audience: process.env.GOOGLE_CLIENT_ID });
     const payload = ticket.getPayload();
+    if (!payload?.email_verified) return res.status(403).json({msg:'Verified email required'});
     const { email, name } = payload;
 
     let user = await User.findOne({ email });
     if (!user) {
-      user = await User.create({ email, name, password: Math.random().toString(36).slice(2) });
+      user = await User.create({ email, name, password: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10), isVerified: true });
     }
 
     const jwtToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '30d' });

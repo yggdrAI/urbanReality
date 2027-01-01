@@ -6,6 +6,7 @@ import useBudgetStore from '../../state/useBudgetStore';
 import useMapStore from '../../store/useMapStore';
 import BuildingCard from './BuildingCard';
 import PlacementPreview from './PlacementPreview';
+import { useSimulationInteraction } from '../../simulation/useSimulationInteraction.js';
 import './build-panel.css';
 
 function previewSyncKey(preview) {
@@ -66,9 +67,15 @@ function playBeep(freq = 440, duration = 0.07) {
 export default function BuildPanel({ buildEngine }) {
   const setNotification = useMapStore((s) => s.setNotification);
   const {
+    isPlacing,
+    enterPlacing,
+    cancel: cancelInteraction,
+    undo: undoCommand,
+    redo: redoCommand,
+  } = useSimulationInteraction();
+  const {
     step,
     selectedBuilding,
-    isPlacing,
     placedBuildings,
     preview,
     showPlacements,
@@ -183,6 +190,7 @@ export default function BuildPanel({ buildEngine }) {
       }),
       EventBus.on('build:confirmed', (placement) => {
         addPlacedBuilding(placement);
+        // WorldState owns mode (INSPECTING after PlaceAsset); mirror catalog UI only.
         setIsPlacing(false);
         setSelectedBuilding(null);
         setPreview(null);
@@ -260,30 +268,26 @@ export default function BuildPanel({ buildEngine }) {
   const categoryEntries = useMemo(() => Object.entries(categories), [categories]);
   const activeList = categories[activeCategory] || categoryEntries[0]?.[1] || [];
 
-  const handleSelect = (type) => {
+  const handleSelect = async (type) => {
     const def = BUILDING_LIST.find((b) => b.id === type);
-    if (def?.isZoneBrush) {
-      setSelectedBuilding(type);
-      buildEngine?.setSelectedBuilding?.(type);
-      setIsPlacing(true);
-      setStep('place');
-      playBeep(430, 0.04);
-      setNotification('Zone brush active — click or drag on the map');
-      return;
-    }
-    const accepted = buildEngine?.setSelectedBuilding(type);
-    if (!accepted) {
+    const accepted = buildEngine?.setSelectedBuilding?.(type);
+    if (def && !def.isZoneBrush && !accepted) {
       setNotification('Feature selection failed. Try again.');
       return;
     }
     setSelectedBuilding(type);
-    setIsPlacing(true);
-    setStep('position');
+    setIsPlacing(true); // presentation mirror only — WorldState is authoritative
+    await enterPlacing(type);
+    setStep(def?.isZoneBrush ? 'place' : 'position');
     playBeep(430, 0.04);
+    if (def?.isZoneBrush) {
+      setNotification('Zone brush active — click or drag on the map');
+    }
   };
 
-  const handleCancel = () => {
-    buildEngine?.cancelPreview();
+  const handleCancel = async () => {
+    await cancelInteraction();
+    buildEngine?.cancelPreview?.();
     resetPlacement();
   };
 
@@ -292,12 +296,14 @@ export default function BuildPanel({ buildEngine }) {
     if (typeof nextRotation === 'number') setRotation(nextRotation);
   };
 
-  const handleUndo = () => {
-    buildEngine?.undo?.();
+  const handleUndo = async () => {
+    const result = await undoCommand();
+    if (!result?.success) setNotification(result?.errors?.[0]?.message || 'Nothing to undo');
   };
 
-  const handleRedo = () => {
-    buildEngine?.redo?.();
+  const handleRedo = async () => {
+    const result = await redoCommand();
+    if (!result?.success) setNotification(result?.errors?.[0]?.message || 'Nothing to redo');
   };
 
   const handleTogglePlacements = () => {

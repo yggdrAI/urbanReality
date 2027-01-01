@@ -1,0 +1,61 @@
+/**
+ * Simulation UI design tokens — Phase 5 command center.
+ * Semantic color only; map remains the primary surface.
+ */
+:root {
+  /* Surfaces — restrained, high-contrast control room */
+  --sim-bg: transparent;
+  --sim-surface: rgba(6, 12, 22, 0.88);
+  --sim-surface-elevated: rgba(10, 18, 32, 0.94);
+  --sim-surface-soft: rgba(8, 14, 26, 0.72);
+  --sim-border: rgba(148, 163, 184, 0.22);
+  --sim-border-strong: rgba(148, 163, 184, 0.38);
+
+  --sim-text: #e8eef7;
+  --sim-text-secondary: #94a3b8;
+  --sim-text-muted: #64748b;
+
+  --sim-accent: #38bdf8;
+  --sim-accent-soft: rgba(56, 189, 248, 0.14);
+  --sim-ai: #a5b4fc;
+  --sim-ai-soft: rgba(165, 180, 252, 0.12);
+
+  --sim-success: #34d399;
+  --sim-warning: #fbbf24;
+  --sim-danger: #f87171;
+  --sim-info: #38bdf8;
+
+  --sim-radius-sm: 6px;
+  --sim-radius: 10px;
+  --sim-radius-lg: 14px;
+
+  --sim-space-1: 4px;
+  --sim-space-2: 8px;
+  --sim-space-3: 12px;
+  --sim-space-4: 16px;
+  --sim-space-5: 24px;
+
+  --sim-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --sim-blur: blur(12px);
+
+  --sim-font: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --sim-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --sim-z-map: 0;
+  --sim-z-map-controls: 20;
+  --sim-z-tool-rail: 30;
+  --sim-z-command-bar: 40;
+  --sim-z-context: 50;
+  --sim-z-inspector: 55;
+  --sim-z-modal: 70;
+  --sim-z-toast: 80;
+  --sim-z-debug: 90;
+
+  --sim-transition: 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sim-transition: 0ms;
+  }
+}

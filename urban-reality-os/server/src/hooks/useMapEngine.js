@@ -355,13 +355,14 @@ export default function useMapEngine() {
 
     // Handle map load errors, but allow transient errors to recover if load still succeeds.
     map.once('error', (e) => {
-      if (!isMounted) return;
+      if (!isMounted || readyFinalized) return;
       const currentMap = MapEngine.getMap();
       if (currentMap?.loaded()) {
         console.warn('[useMapEngine] Ignoring non-fatal map error after load:', e);
         return;
       }
       mapErrorTimeoutId = setTimeout(() => {
+        if (readyFinalized || !isMounted) return;
         const lateMap = MapEngine.getMap();
         if (lateMap?.loaded()) {
           console.warn('[useMapEngine] Map recovered after transient error:', e);
@@ -371,7 +372,7 @@ export default function useMapEngine() {
           e?.error?.message ||
           e?.message ||
           (typeof e === 'string' ? e : 'Unknown map initialization error');
-        const errorBlob = `${errorMessage} ${JSON.stringify(e || {})}`;
+        const errorBlob = `${errorMessage} ${e?.error?.url || e?.source?.url || ''}`;
         const isMapTilerFetchFailure = /api\.maptiler\.com/i.test(errorBlob) || /Failed to fetch/i.test(errorMessage);
 
         if (isMapTilerFetchFailure) {

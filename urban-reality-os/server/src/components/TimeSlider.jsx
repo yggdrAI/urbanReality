@@ -11,6 +11,7 @@ const YEAR_TICKS = [BASE_YEAR, 2030, 2035, MAX_YEAR];
 const SKY_TICKS = ['00:00', '06:00', '12:00', '18:00', '24:00'];
 const AQI_HORIZON_TICKS = [
   { id: 'current', label: 'NOW' },
+  { id: 3, label: '+3h' },
   { id: 6, label: '+6h' },
   { id: 12, label: '+12h' },
   { id: 24, label: '+24h' },
@@ -48,7 +49,7 @@ const sliderBase = {
   outline: 'none', cursor: 'pointer', display: 'block',
 };
 
-export default function TimeSlider() {
+export default function TimeSlider({forceSky=false}) {
   const year = useMapStore((s) => s.year);
   const setYear = useMapStore((s) => s.setYear);
   const macroData = useMapStore((s) => s.macroData);
@@ -98,7 +99,7 @@ export default function TimeSlider() {
     color: '#94a3b8',
   };
 
-  if (aqiMode) {
+  if (aqiMode && !forceSky) {
     return (
       <>
         <style>{THUMB_CSS}</style>
@@ -115,7 +116,7 @@ export default function TimeSlider() {
             </div>
           </div>
           <input
-            className="ts-thumb ts-amber"
+            aria-label="AQI forecast horizon" className="ts-thumb ts-amber"
             type="range"
             min={0}
             max={AQI_HORIZON_TICKS.length - 1}
@@ -168,7 +169,7 @@ export default function TimeSlider() {
         border: '1px solid rgba(96, 165, 250, 0.12)',
         borderRadius: '14px',
         overflow: 'hidden',
-        width: '100%', minWidth: '300px', maxWidth: '360px',
+        width: '100%', minWidth: 0, maxWidth: '360px',
         backdropFilter: 'blur(28px)',
         WebkitBackdropFilter: 'blur(28px)',
         boxSizing: 'border-box',
@@ -184,7 +185,7 @@ export default function TimeSlider() {
         }}>
           <div style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#60a5fa', opacity: 0.9 }} />
           <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: '10px', fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#93c5fd' }}>
-            Timeline
+            Illustrative timeline
           </span>
         </div>
 
@@ -196,7 +197,7 @@ export default function TimeSlider() {
             </div>
             <input
               type="range"
-              className="ts-thumb ts-blue"
+              aria-label="Simulation year" className="ts-thumb ts-blue"
               min={BASE_YEAR} max={MAX_YEAR} step="1" value={year}
               onChange={(e) => setYear(Number(e.target.value))}
               style={{
@@ -226,7 +227,7 @@ export default function TimeSlider() {
             </div>
             <input
               type="range"
-              className="ts-thumb ts-indigo"
+              aria-label="Sky lighting hour" className="ts-thumb ts-indigo"
               min="0" max="24" step="0.5" value={skyTime}
               onChange={(e) => setSkyTime(Number(e.target.value))}
               style={{

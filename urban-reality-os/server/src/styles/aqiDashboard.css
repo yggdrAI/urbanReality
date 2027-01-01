@@ -60,52 +60,6 @@ html.aqi-mode-active[data-aqi-right-collapsed='true'] {
   --aqi-right-w: 220px;
 }
 
-/* ── TOP-RIGHT: zoom pinned to screen corner ── */
-html.aqi-mode-active .maplibregl-ctrl-top-right {
-  position: fixed !important;
-  top: 12px !important;
-  right: 12px !important;
-  left: auto !important;
-  bottom: auto !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  transform: none !important;
-  z-index: calc(var(--aqi-z-topnav) + 5) !important;
-}
-
-html.aqi-mode-active .maplibregl-ctrl-bottom-right,
-html.aqi-mode-active .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
-
-html.aqi-mode-active .maplibregl-ctrl-bottom-left {
-  bottom: calc(var(--aqi-edge) + var(--aqi-layers-size) + 10px) !important;
-  left: calc(var(--aqi-edge) + var(--aqi-layers-size) + 10px) !important;
-}
-
-/* ── BOTTOM-LEFT: Layers FAB above left dock, never covered ── */
-html.aqi-mode-active .layer-hover-control,
-html.aqi-mode-active .layer-hover-control.layer-hover-control {
-  display: block !important;
-  position: fixed !important;
-  left: var(--aqi-edge) !important;
-  bottom: var(--aqi-edge) !important;
-  top: auto !important;
-  right: auto !important;
-  z-index: calc(var(--aqi-z-chrome) + 20) !important;
-  transform: none !important;
-}
-
-/* Beat LayerSwitcher coarse-pointer override (bottom: 84px) */
-@media (hover: none), (pointer: coarse) {
-  html.aqi-mode-active .layer-hover-control {
-    left: var(--aqi-edge) !important;
-    bottom: var(--aqi-edge) !important;
-  }
-}
-
 /* ── Station marker card (no white popup chrome) ── */
 .aqi-map-popup.maplibregl-popup,
 .aqi-map-popup .maplibregl-popup-content {

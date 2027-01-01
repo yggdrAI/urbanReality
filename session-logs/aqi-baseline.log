@@ -1,0 +1,33 @@
+.F...F.................................................................. [ 44%]
+.........................................................s.............. [ 88%]
+..................                                                       [100%]
+================================== FAILURES ===================================
+_________________________ test_v1_health_is_canonical _________________________
+
+>   ???
+E   AssertionError: assert ('CPCB_NCR_HOURLY_PRIMARY' in {None, 'DEVELOPMENT_INTERIM'} or 'INTERIM' in 'CPCB_NCR_HOURLY_PRIMARY')
+E    +  where 'CPCB_NCR_HOURLY_PRIMARY' = <built-in method get of dict object at 0x000001B349E35300>('data_role')
+E    +    where <built-in method get of dict object at 0x000001B349E35300> = {'status': 'ok', 'timezone': 'Asia/Kolkata', 'production_model': 'lightgbm', 'api_namespace': '/api/v1', ...}.get
+E    +  and   'CPCB_NCR_HOURLY_PRIMARY' = str('CPCB_NCR_HOURLY_PRIMARY')
+E    +    where 'CPCB_NCR_HOURLY_PRIMARY' = <built-in method get of dict object at 0x000001B349E35300>('data_role')
+E    +      where <built-in method get of dict object at 0x000001B349E35300> = {'status': 'ok', 'timezone': 'Asia/Kolkata', 'production_model': 'lightgbm', 'api_namespace': '/api/v1', ...}.get
+
+F:\urbanReality\urban-reality-os\AQI_Forecasting\tests\test_api.py:26: AssertionError
+________________________ test_data_freshness_endpoint _________________________
+
+>   ???
+E   AssertionError: assert 'CPCB_NCR_HOURLY_PRIMARY' == 'DEVELOPMENT_INTERIM'
+E     
+E     - DEVELOPMENT_INTERIM
+E     + CPCB_NCR_HOURLY_PRIMARY
+
+F:\urbanReality\urban-reality-os\AQI_Forecasting\tests\test_api.py:56: AssertionError
+============================== warnings summary ===============================
+tests/test_era5_archive.py::test_station_grid_map_when_archive_present
+  <frozen importlib._bootstrap>:488: RuntimeWarning: numpy.ndarray size changed, may indicate binary incompatibility. Expected 16 from C header, got 96 from PyObject
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_api.py::test_v1_health_is_canonical - AssertionError: asser...
+FAILED tests/test_api.py::test_data_freshness_endpoint - AssertionError: asse...
+2 failed, 159 passed, 1 skipped, 1 warning in 81.86s (0:01:21)

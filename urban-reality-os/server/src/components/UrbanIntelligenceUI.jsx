@@ -14,6 +14,9 @@ import styles from './UrbanIntelligenceUI.module.css';
 import EventBus from '../core/EventBus';
 import useMapStore from '../store/useMapStore';
 import useRenderProfiler from '../hooks/useRenderProfiler';
+import { useSimulationKeyboard } from '../simulation/useSimulationKeyboard.js';
+import { useSimMapSelection } from '../simulation/useSimMapSelection.js';
+import SimulationInteraction from '../simulation/SimulationInteractionController.js';
 
 function mapTrafficSnapshot(snapshot) {
   const metrics = snapshot?.metrics || {};
@@ -53,6 +56,26 @@ export default function UrbanIntelligenceUI({
   const enginesReady = Boolean(engines && Object.keys(engines).length > 0);
   const { buildEngine, aiAssistant, predictionEngine, trafficEngine } = engines || {};
   const trafficLayerEnabled = useMapStore((s) => Boolean(s.layers?.traffic));
+  const mapReady = useMapStore((s) => s.mapReady);
+  const appMode = useMapStore((s) => s.appMode);
+
+  useEffect(() => {
+    if (buildEngine) {
+      SimulationInteraction.setDeps({
+        buildEngine,
+        cityEngine: engines?.citySimulationEngine,
+      });
+    }
+  }, [buildEngine, engines?.citySimulationEngine]);
+
+  useSimulationKeyboard({
+    buildEngine,
+    enabled: enginesReady && appMode === 'simulation',
+  });
+  useSimMapSelection({
+    enabled: enginesReady && appMode === 'simulation',
+    mapReady,
+  });
 
   // ═══════════════════════════════════════════════════════════
   // State Management

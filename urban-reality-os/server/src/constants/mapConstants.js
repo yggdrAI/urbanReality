@@ -85,7 +85,7 @@ export const TERRAIN_RGB_TILE_URL = HAS_MAPTILER_KEY
   : 'https://wasac.github.io/rw-terrain/tiles/{z}/{x}/{y}.png';
 
 export const TOMTOM_KEY = import.meta.env.VITE_TOMTOM_API_KEY;
-export const OPENWEATHER_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY || '';
+export const OPENWEATHER_KEY = 'backend'; // legacy enabled flag, never a provider credential
 
 export const MAJOR_INDIAN_CITIES = [
   { name: 'Delhi', lat: 28.6139, lng: 77.209 },

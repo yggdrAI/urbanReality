@@ -5,9 +5,11 @@ import {
   chatAqiCopilot,
   fetchAqiGeminiStatus,
 } from '../adapters/aqiGeminiClient';
+import { summarize } from '../ui/workspace/metrics';
 import DataEngine from '../engines/DataEngine';
 
 const SUGGESTIONS = [
+  'Which stations rank highest?',
   'Why is AQI high here?',
   'What will happen over the next 24 hours?',
   'What are the main pollution drivers?',
@@ -43,6 +45,7 @@ const AqiCopilotPanel = memo(function AqiCopilotPanel({ view, surface = null, ho
   const [messages, setMessages] = useState([]);
   const [error, setError] = useState(null);
   const listRef = useRef(null);
+  const generation = useRef(0);
 
   const facilities = useMemo(() => {
     try {
@@ -72,9 +75,11 @@ const AqiCopilotPanel = memo(function AqiCopilotPanel({ view, surface = null, ho
   }, []);
 
   useEffect(() => {
+    generation.current++;
+    setBusy(false);
     setMessages([]);
     setError(null);
-  }, [stationId]);
+  }, [stationId,horizon]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -90,7 +95,17 @@ const AqiCopilotPanel = memo(function AqiCopilotPanel({ view, surface = null, ho
     setMessages((m) => [...m, { role: 'user', text: q }]);
     setInput('');
     const history = messages.slice(-6);
-    const result = await chatAqiCopilot(context, q, history);
+    const ticket = generation.current;
+    if (/rank highest|most polluted|highest (aqi|pollution)/i.test(q)) {
+      const {rows}=summarize(surface,horizon);
+      const lines=rows.slice(0,5).map(r=>[r.station.name,r.value.toFixed(1)+' AQI',r.kind,r.source,r.date?.toISOString() || 'Unknown time'].join(' · '));
+      setMessages(m=>[...m,{role:'assistant',local:true,text:lines.length?
+        'Delhi NCR · '+(horizon==='current'?'latest available':'+'+horizon+' h')+' · descending station AQI. Times may differ.':'No station readings available at this horizon.',bullets:lines}]);
+      setBusy(false);
+      return;
+    }
+    const result = await chatAqiCopilot(context, q, history).catch(()=>null);
+    if (generation.current !== ticket) return;
     const data = result?.data;
     const answer = data?.answer
       || result?.message
@@ -101,7 +116,8 @@ const AqiCopilotPanel = memo(function AqiCopilotPanel({ view, surface = null, ho
         role: 'assistant',
         text: answer,
         bullets: data?.bullets || [],
-        caveats: data?.caveats || [],
+        caveats: Array.isArray(data?.caveats) ? data.caveats : [],
+        evidence: [view?.stationName || stationId,view?.currentSource || 'Source unavailable',view?.currentTimestamp || 'Time unavailable',horizon==='current'?'latest available':'+'+horizon+'h forecast'].join(' · '),
         fallback: Boolean(result?.meta?.fallback || data?.fallback),
         generated_at: data?.generated_at || null,
       },
@@ -110,7 +126,7 @@ const AqiCopilotPanel = memo(function AqiCopilotPanel({ view, surface = null, ho
       setError(result.message || 'AI insights are temporarily unavailable.');
     }
     setBusy(false);
-  }, [busy, context, messages]);
+  }, [busy, context, messages, horizon, surface, stationId, view]);
 
   const contextChips = [
     context.station?.name || stationId || 'Station',
@@ -212,12 +228,14 @@ const AqiCopilotPanel = memo(function AqiCopilotPanel({ view, surface = null, ho
                 }}
               >
                 <div style={{ fontSize: 9, color: '#64748b', marginBottom: 4, letterSpacing: '0.06em' }}>
-                  {m.role === 'user' ? 'YOU' : m.fallback ? 'AI · FALLBACK' : 'AI INSIGHT'}
+                  {m.role === 'user' ? 'YOU' : m.local ? 'STATION DATA' : m.fallback ? 'AI · FALLBACK' : 'AI INTERPRETATION'}
                 </div>
                 <div style={{ fontSize: 11, color: '#e2e8f0', lineHeight: 1.4, whiteSpace: 'pre-wrap' }}>{m.text}</div>
                 {(m.bullets || []).map((b) => (
                   <div key={b} style={{ fontSize: 10, color: '#cbd5e1', marginTop: 4 }}>• {b}</div>
                 ))}
+                {m.evidence && <small>{m.evidence}</small>}
+                {m.caveats?.map((c,i)=><p key={i}>{String(c)}</p>)}
                 {m.generated_at ? (
                   <div style={{ fontSize: 8, color: '#64748b', marginTop: 6 }}>Generated {m.generated_at}</div>
                 ) : null}

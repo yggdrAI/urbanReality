@@ -18,6 +18,11 @@ from api.schemas import (
 router = APIRouter(tags=["v1"])
 
 
+@router.get("/station-history")
+def station_history(station: str = Query(..., min_length=1, max_length=64)):
+    return handlers.station_history(station)
+
+
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return handlers.health()

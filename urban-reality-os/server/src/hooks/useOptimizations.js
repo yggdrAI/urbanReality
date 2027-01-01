@@ -21,7 +21,7 @@ export function useAQIData(OPENWEATHER_KEY) {
 
         try {
             const res = await fetch(
-                `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lng}&appid=${OPENWEATHER_KEY}`,
+                `${import.meta.env.VITE_BACKEND_URL || ''}/api/weather/air_pollution?lat=${lat}&lon=${lng}`,
                 { signal: controller.signal }
             );
 

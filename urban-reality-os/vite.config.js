@@ -3,6 +3,11 @@ import react from "@vitejs/plugin-react";
 import cesium from "vite-plugin-cesium";
 
 export default defineConfig({
+  // Client configuration only. Provider secrets stay in the API processes.
+  envPrefix: ['VITE_AQI_FORECAST_URL','VITE_BACKEND_URL','VITE_CITY_INTEL_API',
+    'VITE_GEE_PROXY_URL','VITE_GEMINI_BACKEND_URL','VITE_GOOGLE_CLIENT_ID',
+    'VITE_GOOGLE_MAPS_3D_KEY','VITE_GOOGLE_MAPS_API_KEY','VITE_MAPLIBRE_DEVTOOLS',
+    'VITE_MAPTILER_API_KEY','VITE_MAPTILER_KEY','VITE_TOMTOM_API_KEY'],
   plugins: [react({ fastRefresh: true }), cesium()],
   server: {
     host: true, // 0.0.0.0 — reachable on LAN Wi‑Fi

@@ -1,0 +1,105 @@
+INFO:     127.0.0.1:62076 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62078 - "GET /api/v1/forecast HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64627 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49975 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49976 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49974 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62591 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2027-01-01 16:07:24,829 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:62593 - "GET /api/v1/health HTTP/1.1" 200 OK
+2027-01-01 16:07:51,965 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:07:51,988 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:62592 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63838 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50679 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63478 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50680 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+2027-01-01 16:09:56,379 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+2027-01-01 16:10:04,261 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:61402 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54329 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62792 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62791 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55730 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49326 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53511 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49325 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57211 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53792 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53791 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+2027-01-01 16:10:49,148 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+2027-01-01 16:10:51,768 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:61035 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59089 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+2027-01-01 16:10:52,309 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:50678 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2027-01-01 16:11:00,531 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:11:00,531 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:11:08,433 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:11:08,435 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:53773 - "GET /api/v1/health HTTP/1.1" 200 OK
+2027-01-01 16:11:08,453 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:53778 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2027-01-01 16:11:09,104 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:11:09,105 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:53782 - "GET /api/v1/health HTTP/1.1" 200 OK
+2027-01-01 16:11:09,132 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:55704 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2027-01-01 16:11:18,664 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:18,665 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:26,561 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:26,561 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:26,562 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:26,563 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:62132 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2027-01-01 16:11:34,740 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:35,060 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:35,060 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:35,060 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:35,061 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:35,062 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:35,131 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:35,131 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:35,250 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:35,250 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:11:35,255 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:35,259 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:11:36,345 | WARNING | api.handlers | map-surface forecast failed for DEL_JLN: [WinError 5] Access is denied: 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.03dc79c1aee7427baf84d56418f93375.tmp.parquet' -> 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:53774 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53784 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50688 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63628 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58889 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+2027-01-01 16:11:47,291 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:59950 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+2027-01-01 16:11:50,902 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:61061 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58641 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53733 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53732 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52046 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53772 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61755 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53779 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2027-01-01 16:13:14,282 | WARNING | api.handlers | map-surface forecast failed for DEL_NAR: [WinError 5] Access is denied: 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.33a073e2ecb14dd8a97012c10355549f.tmp.parquet' -> 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:50906 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64883 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63202 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63188 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63201 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62045 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61516 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61515 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+2027-01-01 16:13:34,139 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+2027-01-01 16:13:36,426 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:55519 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59806 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63200 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2027-01-01 16:14:49,872 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:14:51,795 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:15:15,886 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:15:15,887 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:15:18,587 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:15:18,588 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:54947 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63134 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK

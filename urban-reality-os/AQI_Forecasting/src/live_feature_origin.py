@@ -7,6 +7,8 @@ Uses historical model_table schema + live tip + available history for lags.
 from __future__ import annotations
 
 from datetime import timedelta
+from threading import Lock
+from uuid import uuid4
 from pathlib import Path
 from typing import Any
 
@@ -38,7 +40,16 @@ def _parse_ts(value: Any) -> pd.Timestamp | None:
     return ts.tz_convert(timezone_name())
 
 
+_observation_lock = Lock()
+
+
 def append_live_observations(records: list[dict[str, Any]]) -> int:
+    # FastAPI warms multiple stations on worker threads in the same process.
+    with _observation_lock:
+        return _merge_observations(records)
+
+
+def _merge_observations(records: list[dict[str, Any]]) -> int:
     """Append CPCB-derived station observations; dedupe by station_id + timestamp."""
     if not records:
         return 0
@@ -60,9 +71,12 @@ def append_live_observations(records: list[dict[str, Any]]) -> int:
     # Keep a bounded window (30 days) to avoid unbounded growth.
     cutoff = now_ist() - timedelta(days=30)
     frame = frame[frame["timestamp"] >= cutoff]
-    tmp = path.with_suffix(".parquet.tmp")
-    write_parquet(frame, tmp)
-    tmp.replace(path)
+    tmp = path.with_suffix(f".{uuid4().hex}.tmp.parquet")
+    try:
+        write_parquet(frame, tmp)
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
     return int(len(frame))
 
 

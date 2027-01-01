@@ -13,6 +13,8 @@ import { useShallow } from 'zustand/react/shallow';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../styles/aqiDashboard.css';
 import '../styles/digitalTwin.css';
+import '../styles/workspace.css';
+import { TourBar, Workspace } from '../ui/workspace/Workspace';
 
 /** Prevent AQI panel render crashes from blanking the entire map OS. */
 class AqiPanelErrorBoundary extends Component {
@@ -135,20 +137,20 @@ import EngineCore from '../core/EngineCore';
 import CoordinateDisplay from './CoordinateDisplay';
 import CitySuggestions from './CitySuggestions';
 import FacilityListPanel from './FacilityListPanel';
-import AqiForecastPanel from './AqiForecastPanel';
-import AqiMapWorkspace from './AqiMapWorkspace';
+const AqiForecastPanel = lazy(() => import('./AqiForecastPanel'));
+const AqiMapWorkspace = lazy(() => import('./AqiMapWorkspace'));
 import TimeSlider from './TimeSlider';
 import TerrainController from './terrain/TerrainController';
 import ElevationControl from './ElevationControl';
-import BottomBar from '../ui/layout/BottomBar';
-import LayerSwitcher from '../ui/controls/LayerSwitcher';
+
+
 import DigitalTwinPanel from '../ui/controls/DigitalTwinPanel';
 import TwinBuildingInspector from './TwinBuildingInspector';
 const CesiumScene = lazy(() => import('./map/cesium/CesiumScene'));
 import { panelSlideLeft } from '../ui/animations/transitions';
-import Sidebar from '../ui/layout/Sidebar';
+import Navigation from '../ui/workspace/Navigation';
 import { LoginModal } from '../ui/components/LoginModal';
-import TopSearch from '../ui/layout/TopSearch';
+
 import ContextCard from '../ui/layout/ContextCard';
 
 import { addSavedPlace } from '../utils/savedPlaces';
@@ -158,10 +160,9 @@ import NasaFilterBar from './NasaFilterBar';
 import NasaEventPanel from './NasaEventPanel';
 import CityOperatingSystem from './CityOperatingSystem';
 import CityIssuesPanel from './CityIssuesPanel';
-import CityGameHUD from './CityGameHUD';
+import SimulationShell from '../ui/simulation/SimulationShell.jsx';
 import { bootstrapCityBuilder } from '../engines/city/CityBuilderBootstrap';
 
-const UrbanIntelligenceUI = lazy(() => import('./UrbanIntelligenceUI'));
 const DebugPanel = lazy(() => import('./DebugPanel'));
 const TerrainPanelUI = lazy(() => import('../ui/panels/TerrainPanel'));
 const FacilityPanelUI = lazy(() => import('../ui/panels/FacilityPanel'));
@@ -182,7 +183,7 @@ export default function MapView() {
   // ── Hooks ──
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   const { mapContainerRef } = useMapEngine();
-  const { startCityFlyThrough, stopFlyThrough } = useCameraControls();
+  const { startCityFlyThrough, stopFlyThrough, controlTour } = useCameraControls();
   useKeyboardShortcuts();
   useAdaptiveLoadManager(true);
   const [flyThroughActive, setFlyThroughActive] = useState(false);
@@ -426,6 +427,7 @@ export default function MapView() {
 
   const handleFlyThroughAction = useCallback(() => {
     if (loading || !mapReady) return;
+    useMapStore.getState().setWorkspace(null);
     if (flyThroughActive) {
       stopFlyThrough();
     } else {
@@ -453,31 +455,16 @@ export default function MapView() {
 
     setBuildMode(true);
 
-    setMapStyle('terrain');
-    setLayers((prev) => ({
-      ...prev,
-      traffic: true,
-      drainage: true,
-      airQuality: false,
-      aqi: false,
-      floodDepth: false,
-    }));
-    useMapStore.getState().setTerrainSubLayers((prev) => ({
-      ...prev,
-      road: true,
-      hillshade: true,
-      green: true,
-    }));
-
+    // Preserve the user's basemap and enabled overlays across simulation sessions.
     const map = MapEngine.getMap();
     if (map) {
       MapEngine.smoothEaseTo({
-        pitch: 68,
+        pitch: 50,
         bearing: map.getBearing() || -24,
         zoom: Math.max(map.getZoom(), 15.2),
         duration: 900,
       });
-      MapEngine.setTime?.(14);
+
     }
 
     const intel = window.__URBAN_INTELLIGENCE__;
@@ -511,7 +498,7 @@ export default function MapView() {
       }} />
 
       <Suspense fallback={null}>
-        <CesiumScene active={Boolean(cesiumActive)} />
+        {cesiumActive && <CesiumScene active />}
       </Suspense>
 
       {twinStatusMessage && cesiumActive ? (
@@ -589,7 +576,7 @@ export default function MapView() {
       )}
 
       {/* ── MODERN LAYOUT ROOT (strict non-overlapping zones) ── */}
-      <ModernLayoutRoot
+      {!(urbanInitialized && appMode === 'simulation') && <ModernLayoutRoot
         loading={loading}
         error={error}
         setError={setError}
@@ -630,13 +617,16 @@ export default function MapView() {
         nasaStale={nasaStale}
         nasaLastUpdated={nasaLastUpdated}
         onNasaFilterChange={handleNasaFilterChange}
-      />
+      />}
 
       {/* ── OVERLAY ROOT (top layer — tooltips, popups) ── */}
+      {flyThroughActive && <TourBar control={controlTour} exit={stopFlyThrough} />}
       <OverlayRoot mapStyle={mapStyle} mapRef={mapRef} />
       <AqiUiErrorBoundary>
-        <AqiMapWorkspace />
-        <AqiForecastPanel />
+        {aqiMode && <Suspense fallback={<div role="status" className="ur-loading">Loading station network…</div>}>
+          <AqiMapWorkspace />
+          <AqiForecastPanel />
+        </Suspense>}
       </AqiUiErrorBoundary>
 
       {/* ── Save Location Tooltip (minimal, non-invasive) ── */}
@@ -757,17 +747,12 @@ export default function MapView() {
       {/* ── URBAN INTELLIGENCE UI ── */}
       {urbanInitialized && appMode === 'simulation' && (
         <div style={{ position: 'relative', zIndex: 900 }}>
-          <CityGameHUD
+          <SimulationShell
             cityEngine={urbanEngines?.citySimulationEngine}
+            engines={(urbanEngines && Object.keys(urbanEngines).length > 0) ? urbanEngines : null}
+            initError={initError}
             appMode={appMode}
           />
-          <Suspense fallback={null}>
-            <UrbanIntelligenceUI
-              engines={(urbanEngines && Object.keys(urbanEngines).length > 0) ? urbanEngines : null}
-              initError={initError}
-              onPanelChange={() => {}}
-            />
-          </Suspense>
         </div>
       )}
       {!urbanReady && urbanInitialized && appMode === 'simulation' && !initError && (
@@ -906,6 +891,8 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
 }) {
   useRenderProfiler('ModernLayoutRoot');
   _ensureDockPolishStyle();
+  const workspace=useMapStore(s=>s.workspace);
+  const setWorkspace=useMapStore(s=>s.setWorkspace);
   const aqiMode = useMapStore((s) => s.aqiMode);
   const toggleAqiMode = useMapStore((s) => s.toggleAqiMode);
   const navDrawerOpen = useMapStore((s) => s.navDrawerOpen);
@@ -923,18 +910,6 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
     else root.removeAttribute('data-aqi-nav-open');
     return () => root.removeAttribute('data-aqi-nav-open');
   }, [navDrawerOpen]);
-
-  const topBtn = {
-    ...floatingBtnStyle,
-    height: 42,
-    padding: '0 14px',
-    borderRadius: 12,
-    display: 'inline-flex',
-    alignItems: 'center',
-    fontSize: 12,
-    fontWeight: 700,
-    whiteSpace: 'nowrap',
-  };
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 10, pointerEvents: 'none' }}>
@@ -960,165 +935,10 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
         </div>
       )}
 
-      <Sidebar
-        onAction={(key) => {
-          const store = useMapStore.getState();
-        if (key === 'aqi-forecast' || key === 'aqi-overview') {
-          store.setAqiMode?.(true);
-          store.setAqiFocusHotspots?.(false);
-          store.setAqiMapHorizon?.(key === 'aqi-forecast' ? 24 : 'current');
-          store.setAqiIntelligenceOpen?.(key === 'aqi-forecast');
-          store.setNotification?.(key === 'aqi-forecast'
-            ? 'AQI Forecast mode — scrub the timeline for +6h to +72h.'
-            : 'NCR Air Overview — station network and heatmap active.');
-          return;
-        }
-        if (key === 'aqi-hotspots') {
-          store.setAqiMode?.(true);
-          store.setAqiFocusHotspots?.(true);
-          store.setAqiMapHorizon?.(24);
-          store.setAqiIntelligenceOpen?.(false);
-          store.setNotification?.('Hotspots — top predicted stations at +24h.');
-          return;
-        }
-        if (key === 'fire-activity') {
-          store.setNotification?.('Fire activity layer is planned for Phase 2 (FIRMS/VIIRS).');
-          return;
-        }
-        if (key === 'data-sources') {
-          store.setAqiMode?.(true);
-          store.setNotification?.('Data pipeline status is in the AQI system chip (top-right).');
-          return;
-        }
-        if (key === 'saved-places' || key === 'bookmarks' || key === 'recent-searches') {
-          store.setShowSuggestions(true);
-          return;
-        }
-        if (key === 'digital-twin') {
-          store.setDigitalTwinPanelOpen?.(true);
-          store.setNotification?.('Digital Twin controls — 2D/3D, fidelity, and layers.');
-          return;
-        }
-        if (key === 'city-issues') {
-          useMapStore.setState({ activePanel: 'city-issues' });
-          return;
-        }
-        if (key === 'layer-explorer') {
-          store.setShowLayersMenu(true);
-          store.setNotification('Use the layer dock to configure city data overlays.');
-          return;
-        }
-        if (key === 'simulation') {
-          store.setAqiMode?.(false);
-          setAppMode('simulation');
-          return;
-        }
-        if (key === 'projects') {
-          const current = {
-            id: `proj-${Date.now()}`,
-            name: `Scenario ${new Date().toLocaleString()}`,
-            mapStyle: store.mapStyle,
-            layers: store.layers,
-            terrainSubLayers: store.terrainSubLayers,
-            year: store.year,
-          };
-          const prev = JSON.parse(localStorage.getItem('projects') || '[]');
-          localStorage.setItem('projects', JSON.stringify([current, ...prev].slice(0, 20)));
-          store.setNotification('Project snapshot saved.');
-          return;
-        }
-        if (key === 'settings') {
-          const units = localStorage.getItem('units') === 'miles' ? 'km' : 'miles';
-          localStorage.setItem('units', units);
-          store.setNotification(`Units switched to ${units}.`);
-          return;
-        }
-        if (key === 'performance-mode') {
-          const heavyOff = !store.safeMode;
-          if (heavyOff) {
-            store.setLayers((prev) => ({ ...prev, traffic: false, flood: false, floodDepth: false }));
-            store.setTerrainSubLayers((prev) => ({ ...prev, heat: false, flood: false }));
-          }
-          store.setNotification(store.safeMode ? 'Performance mode enabled.' : 'Performance mode disabled.');
-          return;
-        }
-        if (key === 'plugins') {
-          store.setNotification('Plugin marketplace hook is ready.');
-          return;
-        }
-        if (key === 'signin') {
-          onRequestLogin?.();
-          return;
-        }
-      }}
-      onRequestLogin={onRequestLogin}
-      />
-      <div
-        className={aqiMode ? 'aqi-topnav' : undefined}
-        style={aqiMode ? undefined : {
-          position: 'fixed', top: 14, left: 80, zIndex: 20,
-          display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none',
-        }}
-      >
-        <div className={aqiMode ? 'aqi-topnav__search' : undefined} style={{ pointerEvents: 'auto', minWidth: 0, flex: aqiMode ? undefined : undefined }}>
-          <TopSearch onLocationSelect={onLocationSelect} />
-        </div>
-        <div className={aqiMode ? 'aqi-topnav__actions' : undefined} style={aqiMode ? undefined : { display: 'contents' }}>
-          <button
-            className="interactive ui-dock-btn"
-            onClick={onFlyThrough}
-            disabled={!mapReady || loading}
-            aria-pressed={flyThroughActive}
-            title={flyThroughActive ? 'Stop fly through tour' : 'Start fly through tour'}
-            style={{
-              ...(aqiMode ? topBtn : floatingBtnStyle),
-              opacity: !mapReady || loading ? 0.6 : 1,
-              cursor: !mapReady || loading ? 'not-allowed' : 'pointer',
-              background: flyThroughActive ? 'rgba(30,64,175,0.88)' : (aqiMode ? topBtn.background : floatingBtnStyle.background),
-              pointerEvents: 'auto',
-              touchAction: 'manipulation',
-            }}
-          >
-            {flyThroughActive ? 'Stop Fly Through' : 'Fly Through'}
-          </button>
-          <button
-            className="interactive ui-dock-btn"
-            onClick={() => setAppMode(appMode === 'simulation' ? 'explore' : 'simulation')}
-            aria-pressed={appMode === 'simulation'}
-            title={appMode === 'simulation' ? 'Exit simulation mode' : 'Enter simulation mode'}
-            style={{
-              ...(aqiMode ? topBtn : floatingBtnStyle),
-              pointerEvents: 'auto',
-              touchAction: 'manipulation',
-              background: appMode === 'simulation'
-                ? 'linear-gradient(135deg, rgba(14,165,233,0.92), rgba(34,197,94,0.82))'
-                : (aqiMode ? topBtn.background : floatingBtnStyle.background),
-              color: appMode === 'simulation' ? '#04111f' : (aqiMode ? topBtn.color : floatingBtnStyle.color),
-              fontWeight: 800,
-            }}
-          >
-            {appMode === 'simulation' ? 'Exit Simulation' : 'Simulation'}
-          </button>
-          <button
-            className="interactive ui-dock-btn"
-            onClick={() => toggleAqiMode()}
-            aria-pressed={aqiMode}
-            title={aqiMode ? 'Exit AQI Forecast mode' : 'Enter AQI Forecast mode'}
-            style={{
-              ...(aqiMode ? topBtn : floatingBtnStyle),
-              pointerEvents: 'auto',
-              touchAction: 'manipulation',
-              background: aqiMode
-                ? 'linear-gradient(135deg, rgba(56,189,248,0.95), rgba(249,115,22,0.85))'
-                : floatingBtnStyle.background,
-              color: aqiMode ? '#04111f' : floatingBtnStyle.color,
-              fontWeight: 800,
-            }}
-          >
-            {aqiMode ? 'Exit AQI' : 'AQI Forecast'}
-          </button>
-        </div>
-      </div>
+      {!flyThroughActive && <>
+        <Workspace page={workspace} setPage={setWorkspace}/>
+        {createPortal(<Navigation onLocationSelect={onLocationSelect} onFlyThrough={onFlyThrough} ready={mapReady && !loading} onRequestLogin={onRequestLogin}/>,document.body)}
+      </>}
 
       <AnimatePresence mode="wait">
         {activePanel && (
@@ -1164,27 +984,28 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
         )}
       </AnimatePresence>
 
-      <LayerSwitcher mapStyle={mapStyle} layers={layers} setLayers={setLayers} setMapStyle={setMapStyle} />
       <DigitalTwinPanel />
       <TwinBuildingInspector />
-      <CityOperatingSystem
-        appMode={appMode}
-        layers={layers}
-        setLayers={setLayers}
-        mapStyle={mapStyle}
-        setMapStyle={setMapStyle}
-        terrainSubLayers={terrainSubLayers}
-        year={year}
-        impactData={impactData}
-        demographics={demographics}
-        urbanAnalysis={urbanAnalysis}
-        simulationState={simulationState}
-        mapReady={mapReady}
-        onFlyThrough={onFlyThrough}
-        flyThroughActive={flyThroughActive}
-      />
+      {appMode !== 'simulation' && (
+        <CityOperatingSystem
+          appMode={appMode}
+          layers={layers}
+          setLayers={setLayers}
+          mapStyle={mapStyle}
+          setMapStyle={setMapStyle}
+          terrainSubLayers={terrainSubLayers}
+          year={year}
+          impactData={impactData}
+          demographics={demographics}
+          urbanAnalysis={urbanAnalysis}
+          simulationState={simulationState}
+          mapReady={mapReady}
+          onFlyThrough={onFlyThrough}
+          flyThroughActive={flyThroughActive}
+        />
+      )}
       <ContextCard
-        activeLocation={aqiMode ? null : activeLocation}
+        activeLocation={aqiMode || workspace || flyThroughActive ? null : activeLocation}
         locationData={locationData}
         impactData={impactData}
         demographics={demographics}
@@ -1196,9 +1017,9 @@ const ModernLayoutRoot = memo(function ModernLayoutRoot({
         simulationState={simulationState}
         onClose={() => useMapStore.getState().setActiveLocation(null)}
       />
-      <BottomBar />
+
       <CitySuggestions map={mapRef.current} visible={showSuggestions} />
-      {!aqiMode && <CoordinateDisplay mapRef={mapRef} />}
+      {!flyThroughActive && <CoordinateDisplay mapRef={mapRef} />}
       <FacilityListPanel facilityData={facilityData} layers={layers} mapRef={mapRef} />
       {layers.nasaEvents && (
         <div style={{ pointerEvents: 'auto' }}>
@@ -1573,7 +1394,7 @@ const PanelRoot = memo(function PanelRoot({
       <EconomicPanel data={impactData} demographics={demographics} analysis={urbanAnalysis} analysisLoading={analysisLoading} />
       <CitySuggestions map={mapRef.current} visible={showSuggestions} />
       <FacilityStatsPanel facilityData={facilityData} layers={layers} facilityViewMode={facilityViewMode} />
-      {!aqiMode && <CoordinateDisplay mapRef={mapRef} />}
+      {!flyThroughActive && <CoordinateDisplay mapRef={mapRef} />}
       <FacilityListPanel facilityData={facilityData} layers={layers} mapRef={mapRef} />
     </>
   );

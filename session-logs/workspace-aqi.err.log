@@ -1,0 +1,5 @@
+INFO:     Started server process [13824]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+Live LightGBM forecast failed for DEL_AV: [WinError 5] Access is denied: 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.723029dc1df145a49e044a2d480d3905.tmp.parquet' -> 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'

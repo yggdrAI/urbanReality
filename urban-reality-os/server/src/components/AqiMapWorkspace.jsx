@@ -1,3 +1,4 @@
+import {AirTabs,AirTime,Panel} from '../ui/workspace/Controls';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import {
@@ -37,6 +38,9 @@ import {
 import '../styles/aqiDashboard.css';
 
 const SOURCE_ID = 'ncr-aqi-surface';
+const POINTS = 'ncr-station-points';
+const GROUP = 'ncr-station-groups';
+const COUNT = 'ncr-station-count';
 const HEAT_LAYER = 'ncr-aqi-surface-heat';
 const CIRCLE_LAYER = 'ncr-aqi-surface-circles';
 const LABEL_LAYER = 'ncr-aqi-surface-labels';
@@ -101,10 +105,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   const aqiAlerts = useMapStore((s) => s.aqiAlerts) || [];
   const alertsOpen = useMapStore((s) => s.aqiAlertsOpen);
   const setAlertsOpen = useMapStore((s) => s.setAqiAlertsOpen);
-  const navDrawerOpen = useMapStore((s) => s.navDrawerOpen);
   const focusHotspots = useMapStore((s) => s.aqiFocusHotspots);
-  const leftDockOpen = useMapStore((s) => s.aqiLeftDockOpen !== false);
-  const setLeftDockOpen = useMapStore((s) => s.setAqiLeftDockOpen);
 
   const [surface, setSurface] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -158,7 +159,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   const peakAcross = useMemo(() => {
     if (!surface?.stations?.length) return null;
     let best = null;
-    for (const h of [6, 12, 24, 48, 72]) {
+    for (const h of [3, 6, 12, 24, 48, 72]) {
       const o = buildCityOverview(surface, h);
       if (o.maxAqi == null) continue;
       if (!best || o.maxAqi > best.aqi) {
@@ -170,14 +171,14 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
 
   const sourceBadge =
     surface?.cpcb_status === 'connected'
-      ? { text: 'CPCB live', tone: '#86efac' }
+      ? { text: 'CPCB · see station times', tone: '#86efac' }
       : surface?.secondary_status === 'connected'
-        ? { text: 'CAMS fallback', tone: '#fbbf24' }
-        : { text: 'Loading sources…', tone: '#94a3b8' };
+        ? { text: 'CAMS estimate', tone: '#fbbf24' }
+        : { text: loading ? 'Loading sources…' : 'No live feed', tone: '#94a3b8' };
 
   const horizonTitle =
     mapHorizon === 'current'
-      ? 'NCR — LIVE AIR QUALITY'
+      ? 'NCR · LATEST AVAILABLE'
       : `NCR — ${mapHorizon} HOUR AQI FORECAST`;
 
   const selectStation = useCallback((id, { fly = true, open = true } = {}) => {
@@ -260,11 +261,23 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
         },
       });
     }
+    if (!map.getSource(POINTS)) {
+      map.addSource(POINTS, { type:'geojson', cluster:true, clusterRadius:38, clusterMaxZoom:10,
+        data:{type:'FeatureCollection',features:[]} });
+    }
+    if (!map.getLayer(GROUP)) {
+      map.addLayer({id:GROUP,type:'circle',source:POINTS,filter:['has','point_count'],
+        paint:{'circle-color':'#0c3047','circle-stroke-color':'#60e4ec','circle-stroke-width':1.5,'circle-radius':15}});
+      map.addLayer({id:COUNT,type:'symbol',source:POINTS,filter:['has','point_count'],
+        layout:{'text-field':['get','point_count_abbreviated'],'text-size':12,'text-allow-overlap':true},
+        paint:{'text-color':'#ffffff'}});
+    }
     if (!map.getLayer(CIRCLE_LAYER)) {
       map.addLayer({
         id: CIRCLE_LAYER,
         type: 'circle',
-        source: SOURCE_ID,
+        source: POINTS,
+        filter: ['!', ['has','point_count']],
         paint: {
           'circle-radius': [
             'interpolate', ['linear'], ['zoom'],
@@ -345,15 +358,20 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
     const fc = surfaceToGeoJSON(surface, mapHorizon, stationId);
     try {
       map.getSource(SOURCE_ID).setData(fc);
+      map.getSource(POINTS)?.setData(fc);
       const heatVis = showHeatmap ? 'visible' : 'none';
       const stationVis = showStations ? 'visible' : 'none';
       if (map.getLayer(HEAT_LAYER)) map.setLayoutProperty(HEAT_LAYER, 'visibility', heatVis);
       if (map.getLayer(CIRCLE_LAYER)) map.setLayoutProperty(CIRCLE_LAYER, 'visibility', stationVis);
+      for (const layer of [GROUP,COUNT]) if(map.getLayer(layer)) map.setLayoutProperty(layer,'visibility',stationVis);
       if (map.getLayer(LABEL_LAYER)) map.setLayoutProperty(LABEL_LAYER, 'visibility', stationVis);
     } catch {
       /* style reload */
     }
   }, [surface, mapHorizon, stationId, showHeatmap, showStations]);
+
+  const paintRef = useRef(paintSurface);
+  useEffect(() => { paintRef.current = paintSurface; }, [paintSurface]);
 
   const paintFireLayers = useCallback(() => {
     const map = MapEngine.getMap?.();
@@ -579,10 +597,12 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
   }, [aqiMode, loadSurface]);
 
   useEffect(() => {
-    if (!aqiMode || !surface || surface.forecast_complete) return undefined;
-    const id = setInterval(() => loadSurface({ warmBatch: 4 }), 8000);
-    return () => clearInterval(id);
-  }, [aqiMode, surface?.forecast_complete, loadSurface]);
+    if (!aqiMode || loading || warming || (!surface && !error)) return undefined;
+    // Schedule after completion. A slow inference must not abort itself every 8s.
+    const delay = error ? 60000 : surface.forecast_complete ? 300000 : surface.warmed_this_call ? 8000 : 45000;
+    const id = setTimeout(() => loadSurface({warmBatch:4}),delay);
+    return () => clearTimeout(id);
+  }, [aqiMode, surface, loading, warming, error, loadSurface]);
 
   // Publish timeline averages for BottomBar TimeSlider
   useEffect(() => {
@@ -596,7 +616,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
       byHorizon[String(h.id)] = o.avgAqi;
     }
     let peak = null;
-    for (const h of [6, 12, 24, 48, 72]) {
+    for (const h of [3, 6, 12, 24, 48, 72]) {
       const o = buildCityOverview(surface, h);
       if (o.maxAqi == null) continue;
       if (!peak || o.maxAqi > peak.aqi) peak = { aqi: o.maxAqi, horizon: h };
@@ -631,31 +651,48 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
 
     const boot = () => {
       ensureLayers(map);
-      paintSurface();
+      paintRef.current();
     };
     if (map.isStyleLoaded?.()) boot();
     else map.once('load', boot);
     map.on('style.load', boot);
+    const onGroup = async e => {
+      const feature = e.features?.[0];
+      const source = map.getSource(POINTS);
+      if (!feature || !source) return;
+      try {
+        const zoom = await source.getClusterExpansionZoom(feature.properties.cluster_id);
+        if (map.getSource(POINTS) === source) map.easeTo({center:feature.geometry.coordinates,zoom});
+      } catch { /* source changed during zoom */ }
+    };
+    map.on('click', GROUP, onGroup);
     map.on('click', CIRCLE_LAYER, onClick);
     map.on('mouseenter', CIRCLE_LAYER, onEnter);
     map.on('mouseleave', CIRCLE_LAYER, onLeave);
 
     return () => {
       map.off('style.load', boot);
+      map.off('load', boot);
+      map.off('click', GROUP, onGroup);
       map.off('click', CIRCLE_LAYER, onClick);
       map.off('mouseenter', CIRCLE_LAYER, onEnter);
       map.off('mouseleave', CIRCLE_LAYER, onLeave);
       try {
+        for (const layer of ['nasa-firms-clusters','nasa-firms-cluster-count','nasa-firms-points','nasa-aerosol-circles','nasa-fire-transport-lines','nasa-fire-influence-circles']) {
+          if (map.getLayer(layer)) map.setLayoutProperty(layer,'visibility','none');
+        }
         if (map.getLayer(LABEL_LAYER)) map.removeLayer(LABEL_LAYER);
         if (map.getLayer(CIRCLE_LAYER)) map.removeLayer(CIRCLE_LAYER);
         if (map.getLayer(HEAT_LAYER)) map.removeLayer(HEAT_LAYER);
+        for (const layer of [GROUP,COUNT]) if(map.getLayer(layer)) map.removeLayer(layer);
+        if(map.getSource(POINTS)) map.removeSource(POINTS);
         if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
       } catch {
         /* torn down */
       }
       layersReady.current = false;
     };
-  }, [aqiMode, ensureLayers, paintSurface, selectStation]);
+  }, [aqiMode, ensureLayers, selectStation]);
 
   useEffect(() => {
     if (aqiMode) paintSurface();
@@ -687,6 +724,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
     map.on('style.load', boot);
 
     return () => {
+      map.off('load', boot);
       map.off('style.load', boot);
       AqiH3DeckOverlay.setProps({
         cells: [],
@@ -883,54 +921,15 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
     };
   }, [aqiMode, hoverRow, selectedRow, stationId, mapHorizon]);
 
-  const showLeftRail = !navDrawerOpen && leftDockOpen;
-
-  useEffect(() => {
-    if (focusHotspots) setHotspotsOpen(true);
-  }, [focusHotspots]);
-
-  useEffect(() => {
-    if (!aqiMode) {
-      document.documentElement.removeAttribute('data-aqi-left-collapsed');
-      return undefined;
-    }
-    document.documentElement.setAttribute(
-      'data-aqi-left-collapsed',
-      leftDockOpen ? 'false' : 'true',
-    );
-    return () => document.documentElement.removeAttribute('data-aqi-left-collapsed');
-  }, [aqiMode, leftDockOpen]);
-
-  if (!aqiMode) return null;
-
-  return (
-    <>
-      {!navDrawerOpen && !leftDockOpen && (
-        <button
-          type="button"
-          className="aqi-left-reopen"
-          onClick={() => setLeftDockOpen(true)}
-          aria-label="Open Delhi NCR Air Quality panel"
-        >
-          NCR AQI
-        </button>
-      )}
-
-      {showLeftRail && (
-        <aside className="aqi-left-dock aqi-glass" aria-label="NCR air quality overview">
-          <div className="aqi-left-dock__head">
-            <div style={{ fontSize: 10, color: '#94a3b8', letterSpacing: '0.08em', fontWeight: 700 }}>
-              DELHI NCR AIR QUALITY
-            </div>
-            <button
-              type="button"
-              className="aqi-left-dock__collapse"
-              onClick={() => setLeftDockOpen(false)}
-              aria-label="Collapse Delhi NCR panel"
-            >
-              Collapse
-            </button>
-          </div>
+  const page=useMapStore(s=>s.workspace);
+  const setPage=useMapStore(s=>s.setWorkspace);
+  useEffect(()=>{if(focusHotspots)setHotspotsOpen(true)},[focusHotspots]);
+  useEffect(()=>{if(page==='status')setStatusOpen(true)},[page]);
+  if(!aqiMode || !['overview','status'].includes(page))return null;
+  return <Panel title="Air intelligence" icon="air" close={()=>setPage(null)}>
+    <AirTabs/>
+    <AirTime/>
+    <div className="os-network">
           <div className="aqi-left-dock__summary">
             <div style={{ fontSize: 34, fontWeight: 800, color: categoryColorFromAqi(regionalAqi), lineHeight: 1.05 }}>
               {loading && regionalAqi == null ? '…' : formatAqi(regionalAqi)}
@@ -961,7 +960,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
             <button
               type="button"
               onClick={() => {
-                if (stationId) setIntelligenceOpen(true);
+                setPage('station');
               }}
               style={{
                 marginTop: 10,
@@ -977,7 +976,7 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
                 letterSpacing: '0.04em',
               }}
             >
-              OPEN INTELLIGENCE
+              Inspect station
             </button>
             {loading && (
               <div style={{ fontSize: 10, color: '#93c5fd', marginTop: 6 }}>Loading NCR monitoring network…</div>
@@ -1123,32 +1122,11 @@ const AqiMapWorkspace = memo(function AqiMapWorkspace() {
               </div>
             )}
           </div>
-        </aside>
-      )}
-
-      <div className="aqi-br-dock" aria-label="AQI map legend">
-        <div className="aqi-map-chrome-card aqi-legend-card" aria-label="India AQI legend">
-          <div style={{ fontSize: 9, color: '#94a3b8', letterSpacing: '0.08em', marginBottom: 5 }}>INDIA AQI</div>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            {[
-              [25, 'Good'],
-              [150, 'Mod'],
-              [250, 'Poor'],
-              [450, 'Severe'],
-            ].map(([aqi, label]) => (
-              <div key={label} style={{ textAlign: 'center', flex: 1 }}>
-                <div style={{ width: 9, height: 9, borderRadius: 99, background: categoryColorFromAqi(aqi), margin: '0 auto 2px' }} />
-                <div style={{ fontSize: 8, color: '#94a3b8' }}>{label}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{ fontSize: 9, color: '#64748b', marginTop: 5, lineHeight: 1.3 }}>
-            Predicted surface · layers → bottom-left
-          </div>
-        </div>
-      </div>
-    </>
-  );
+    </div>
+    <details className="os-key"><summary>India AQI scale</summary>
+    {[[50,'Good'],[100,'Satisfactory'],[200,'Moderately polluted'],[300,'Poor'],[400,'Very poor'],[500,'Severe']].map(([n,label],i)=><div key={n}><i style={{background:categoryColorFromAqi(n)}}/>{label}<b>{[0,51,101,201,301,401][i]}–{n}</b></div>)}</details>
+    <button className="ur-result" onClick={()=>setPage('environment')}>Layers & visibility →</button>
+    <button className="ur-result" onClick={()=>setPage('analytics')}>Compare stations →</button>
+  </Panel>;
 });
-
 export default AqiMapWorkspace;

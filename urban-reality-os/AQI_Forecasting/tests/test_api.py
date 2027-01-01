@@ -3,6 +3,7 @@
 from fastapi.testclient import TestClient
 
 from api.app import app
+from src.config import load_config
 
 client = TestClient(app)
 
@@ -23,7 +24,7 @@ def test_v1_health_is_canonical():
     assert body["status"] == "ok"
     assert body["api_namespace"] == "/api/v1"
     assert body["cache_backend"] == "sqlite"
-    assert body.get("data_role") in {None, "DEVELOPMENT_INTERIM"} or "INTERIM" in str(body.get("data_role"))
+    assert body["data_role"] == load_config()["data"]["role"]
     assert "Deprecation" not in res.headers
 
 
@@ -53,7 +54,7 @@ def test_data_freshness_endpoint():
     body = res.json()
     assert "sources" in body
     assert "pollution_historical" in body["sources"]
-    assert body["sources"]["pollution_historical"]["role"] == "DEVELOPMENT_INTERIM"
+    assert body["sources"]["pollution_historical"]["role"] == load_config()["data"]["role"]
 
 
 def test_legacy_alias_still_works_for_dashboard():

@@ -8,6 +8,7 @@ import ServiceCoverageEngine from './ServiceCoverageEngine';
 import ConstructionEngine from './ConstructionEngine';
 import EconomyEngine from './EconomyEngine';
 import { bootstrapCityBuilder, applyEconomyNetToBudget } from './CityBuilderBootstrap';
+import { CommandBus, placeAssetCommand } from '../../simulation/index.js';
 
 const log = createLogger('CitySimulationEngine');
 
@@ -70,11 +71,24 @@ class CitySimulationEngine {
     const onConstructionComplete = (data) => {
       const be = this._state.buildEngine;
       if (!be || !data?.location) return;
-      const placed = be.placeBuildingAt?.(data.buildingType, data.location, this._state.map);
-      if (placed) {
-        this.zoning.completeDevelopment(data.site?.zoneKey);
-        this._syncFromBuild();
-      }
+      // Route auto-develop through CommandBus (PlaceAsset + autoDevelop flag)
+      CommandBus.dispatch(
+        placeAssetCommand({
+          type: data.buildingType,
+          location: data.location,
+          map: this._state.map,
+          autoDevelop: true,
+          source: 'autoDevelop',
+        }),
+        { buildEngine: be, map: this._state.map, cityEngine: this },
+      ).then((result) => {
+        if (result?.success) {
+          this.zoning.completeDevelopment(data.site?.zoneKey);
+          this._syncFromBuild();
+        }
+      }).catch((err) => {
+        log.warn('Auto-develop PlaceAsset failed', err?.message || err);
+      });
     };
     EventBus.on('construction:completed', onConstructionComplete);
     this._offHandlers.push(() => EventBus.off('construction:completed', onConstructionComplete));

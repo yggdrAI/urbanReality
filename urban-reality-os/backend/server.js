@@ -1,4 +1,5 @@
 import express from "express";
+import weather from "./routes/weather.js";
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -119,6 +120,7 @@ const start = async () => {
     }
   });
 
+  app.use("/api/weather", weather);
   app.use("/api/auth", authRoutes);
   app.use("/api/user", userRoutes);
   app.use("/api/city", cityRoutes);

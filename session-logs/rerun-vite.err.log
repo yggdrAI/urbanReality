@@ -1,0 +1,130 @@
+4:03:38 pm [vite] Internal server error: Failed to resolve import "../styles/workspace.css" from "server/src/components/MapView.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/components/MapView.jsx:16:7
+  8  |  import "../styles/aqiDashboard.css";
+  9  |  import "../styles/digitalTwin.css";
+  10 |  import "../styles/workspace.css";
+     |          ^
+  11 |  import { TourBar, Workspace } from "../ui/workspace/Workspace";
+  12 |  class AqiPanelErrorBoundary extends Component {
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+4:03:38 pm [vite] Internal server error: Failed to resolve import "../styles/workspace.css" from "server/src/components/MapView.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/components/MapView.jsx:16:7
+  8  |  import "../styles/aqiDashboard.css";
+  9  |  import "../styles/digitalTwin.css";
+  10 |  import "../styles/workspace.css";
+     |          ^
+  11 |  import { TourBar, Workspace } from "../ui/workspace/Workspace";
+  12 |  class AqiPanelErrorBoundary extends Component {
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+4:05:13 pm [vite] Internal server error: Failed to resolve import "../styles/workspace.css" from "server/src/components/MapView.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/components/MapView.jsx:16:7
+  8  |  import "../styles/aqiDashboard.css";
+  9  |  import "../styles/digitalTwin.css";
+  10 |  import "../styles/workspace.css";
+     |          ^
+  11 |  import { TourBar, Workspace } from "../ui/workspace/Workspace";
+  12 |  class AqiPanelErrorBoundary extends Component {
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+      at async viteTransformMiddleware (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:62106:24)
+4:05:13 pm [vite] Internal server error: Failed to resolve import "../styles/workspace.css" from "server/src/components/MapView.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/components/MapView.jsx:16:7
+  8  |  import "../styles/aqiDashboard.css";
+  9  |  import "../styles/digitalTwin.css";
+  10 |  import "../styles/workspace.css";
+     |          ^
+  11 |  import { TourBar, Workspace } from "../ui/workspace/Workspace";
+  12 |  class AqiPanelErrorBoundary extends Component {
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 8)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+      at async viteTransformMiddleware (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:62106:24)
+4:14:55 pm [vite] Internal server error: Failed to resolve import "./ui/components/PasswordReset" from "server/src/main.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/main.jsx:10:40
+  10 |  const MapCompareDemo = lazy(_c = () => import("./pages/MapCompareDemo"));
+  11 |  _c2 = MapCompareDemo;
+  12 |  const PasswordReset = lazy(_c3 = () => import("./ui/components/PasswordReset"));
+     |                                                ^
+  13 |  _c4 = PasswordReset;
+  14 |  addResourceHints();
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 9)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+4:14:55 pm [vite] Internal server error: Failed to resolve import "./ui/components/PasswordReset" from "server/src/main.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/main.jsx:10:40
+  10 |  const MapCompareDemo = lazy(_c = () => import("./pages/MapCompareDemo"));
+  11 |  _c2 = MapCompareDemo;
+  12 |  const PasswordReset = lazy(_c3 = () => import("./ui/components/PasswordReset"));
+     |                                                ^
+  13 |  _c4 = PasswordReset;
+  14 |  addResourceHints();
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 9)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+4:15:17 pm [vite] Pre-transform error: Failed to resolve import "./ui/components/PasswordReset" from "server/src/main.jsx". Does the file exist?
+4:15:17 pm [vite] Internal server error: Failed to resolve import "./ui/components/PasswordReset" from "server/src/main.jsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: C:/urbanReality/urban-reality-os/server/src/main.jsx:10:40
+  10 |  const MapCompareDemo = lazy(_c = () => import("./pages/MapCompareDemo"));
+  11 |  _c2 = MapCompareDemo;
+  12 |  const PasswordReset = lazy(_c3 = () => import("./ui/components/PasswordReset"));
+     |                                                ^
+  13 |  _c4 = PasswordReset;
+  14 |  addResourceHints();
+      at TransformPluginContext._formatError (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49258:41)
+      at TransformPluginContext.error (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49253:16)
+      at normalizeUrl (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64307:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+      at async file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64439:39
+      at async Promise.all (index 9)
+      at async TransformPluginContext.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:64366:7)
+      at async PluginContainer.transform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:49099:18)
+      at async loadAndTransform (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:51978:27)
+      at async viteTransformMiddleware (file:///C:/urbanReality/urban-reality-os/node_modules/vite/dist/node/chunks/dep-BK3b2jBa.js:62106:24)

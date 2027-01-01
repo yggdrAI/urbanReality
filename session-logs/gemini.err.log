@@ -1,0 +1,7 @@
+[aqi-gemini] error {
+  mode: 'location_explanation',
+  reason: 'provider_error',
+  ms: 3061,
+  detail: '[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent: [503 Service Unavai'
+}
+^C

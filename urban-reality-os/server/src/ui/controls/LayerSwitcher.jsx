@@ -1170,9 +1170,8 @@ const LayerSwitcher = memo(function LayerSwitcher({ mapStyle, layers, setLayers,
 
   useEffect(() => {
     if (aqiMode) {
-      // Open Layers once in AQI mode so NASA Stubble Burning is discoverable for demos.
-      setIsPinnedOpen(true);
-      setIsOpen(true);
+      setIsPinnedOpen(false);
+      setIsOpen(false);
     } else {
       setIsPinnedOpen(false);
       setIsOpen(false);

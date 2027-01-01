@@ -8,13 +8,13 @@ export async function fetchRealtimeAQI(lat, lng, API_KEY, signal) {
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
-  if (signal) {
-    signal.addEventListener('abort', () => controller.abort(), { once: true });
-  }
+  const cancel = () => controller.abort();
+  if (signal?.aborted) cancel();
+  else signal?.addEventListener('abort', cancel, {once:true});
 
   try {
     const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/air_pollution?lat=${lat}&lon=${lng}&appid=${API_KEY}`,
+      `${import.meta.env.VITE_BACKEND_URL || ''}/api/weather/air_pollution?lat=${lat}&lon=${lng}`,
       { signal: controller.signal }
     );
 
@@ -24,7 +24,8 @@ export async function fetchRealtimeAQI(lat, lng, API_KEY, signal) {
     if (!data?.list?.length) throw new Error("No AQI data");
 
     const d = data.list[0];
-    const pm25 = Number(d.components?.pm2_5 ?? 0);
+    const pm25 = Number(d.components?.pm2_5 ?? NaN);
+    if (!Number.isFinite(pm25) || pm25 < 0) return null;
 
     // ---------- PM2.5 → US AQI (EPA) ----------
     let aqi;
@@ -48,12 +49,13 @@ export async function fetchRealtimeAQI(lat, lng, API_KEY, signal) {
 
     return {
       aqi,
+      observedAt: Number.isFinite(d.dt) ? d.dt * 1000 : null,
       category,
       pm25: Number(pm25.toFixed(1)),
-      pm10: Number((d.components?.pm10 ?? 0).toFixed(1)),
-      no2: Number((d.components?.no2 ?? 0).toFixed(1)),
-      o3: Number((d.components?.o3 ?? 0).toFixed(1)),
-      co: Number((d.components?.co ?? 0).toFixed(1)),
+      pm10: Number.isFinite(d.components?.pm10) ? Number(d.components.pm10.toFixed(1)) : null,
+      no2: Number.isFinite(d.components?.no2) ? Number(d.components.no2.toFixed(1)) : null,
+      o3: Number.isFinite(d.components?.o3) ? Number(d.components.o3.toFixed(1)) : null,
+      co: Number.isFinite(d.components?.co) ? Number(d.components.co.toFixed(1)) : null,
       timestamp: new Date(d.dt * 1000).toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit"
@@ -64,5 +66,6 @@ export async function fetchRealtimeAQI(lat, lng, API_KEY, signal) {
     return null;
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener('abort',cancel);
   }
 }

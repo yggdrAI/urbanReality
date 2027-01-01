@@ -2,6 +2,11 @@ import { memo, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import EventBus from '../core/EventBus';
 import useMapStore from '../store/useMapStore';
+import {
+  CommandBus,
+  startSimulationCommand,
+  pauseSimulationCommand,
+} from '../simulation/index.js';
 import './CityGameHUD.css';
 
 const SPEEDS = [
@@ -40,6 +45,20 @@ const CityGameHUD = memo(function CityGameHUD({ cityEngine, appMode }) {
   const setSimulationSpeed = useMapStore((s) => s.setSimulationSpeed);
 
   useEffect(() => {
+    // Re-bind debug handles + interaction deps after HMR / late mount
+    import('../simulation/index.js').then((mod) => {
+      mod.bootstrapSimulationCore({
+        buildEngine: cityEngine?._state?.buildEngine,
+        cityEngine,
+      });
+      mod.SimulationInteraction?.setDeps?.({
+        cityEngine,
+        buildEngine: cityEngine?._state?.buildEngine,
+      });
+    }).catch(() => {});
+  }, [cityEngine]);
+
+  useEffect(() => {
     if (!cityEngine) return undefined;
 
     const onTick = (data) => setSnap(data);
@@ -64,13 +83,12 @@ const CityGameHUD = memo(function CityGameHUD({ cityEngine, appMode }) {
   const speed = snap.speed || cityGame.speed || 'normal';
 
   const setSpeed = (id) => {
-    cityEngine.setSpeed(id);
     setSimulationSpeed(id);
-    if (id === 'paused') cityEngine.stop();
-    else {
-      cityEngine.start();
-      cityEngine.setSpeed(id);
+    if (id === 'paused') {
+      CommandBus.dispatch(pauseSimulationCommand(), { cityEngine });
+      return;
     }
+    CommandBus.dispatch(startSimulationCommand({ speed: id }), { cityEngine });
   };
 
   const toggleOverlay = (key) => {

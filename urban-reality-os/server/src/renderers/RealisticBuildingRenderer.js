@@ -622,7 +622,7 @@ export default class RealisticBuildingRenderer {
     gl.uniform1f(u.uSpecularPower, 24.0);
     gl.uniform1f(u.uSpecularStr,   0.6);
     gl.uniform1f(u.uAOStrength,    0.45);
-    gl.uniform1f(u.uRoughnessBias, this._isNightHour(hour) ? 0.72 : 1.0);
+    gl.uniform1f(u.uRoughnessBias, (hour < 6 || hour > 19.5) ? 0.72 : 1.0);
     // Camera
     gl.uniform3f(u.uCameraPos, camMC.x, camMC.y, 0.0);
     // Time

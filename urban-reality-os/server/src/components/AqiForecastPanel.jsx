@@ -1,3 +1,4 @@
+import {Panel,AirTabs,AirTime} from '../ui/workspace/Controls';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AQI_FORECAST_DISPLAY_HORIZONS,
@@ -14,6 +15,7 @@ import {
   buildEnrichedHotspots,
   fetchAqiDataFreshness,
 } from '../adapters/aqiIntelligence';
+import StationHistory from './aqi/StationHistory';
 import AqiIntelligenceHub from './AqiIntelligenceHub';
 import AqiCopilotPanel from './AqiCopilotPanel';
 import useMapStore from '../store/useMapStore';
@@ -273,21 +275,13 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [apiOk, setApiOk] = useState(null);
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    if (!aqiMode) {
-      document.documentElement.removeAttribute('data-aqi-right-collapsed');
-      return undefined;
-    }
-    document.documentElement.setAttribute('data-aqi-right-collapsed', collapsed ? 'true' : 'false');
-    return () => document.documentElement.removeAttribute('data-aqi-right-collapsed');
-  }, [aqiMode, collapsed]);
-
+  const page=useMapStore(s=>s.workspace);
+  const setPage=useMapStore(s=>s.setWorkspace);
   /** @type {React.MutableRefObject<Record<string, { current?: number|null, h6?: number|null, h12?: number|null, h24?: number|null }>>} */
   const aqiCacheRef = useRef({});
   const abortRef = useRef(null);
   const markersReady = useRef(false);
+  const showFallback = useMapStore(s => s.aqiMapShowStations && !s.aqiMapSurface?.stations?.length);
   const requestStationRef = useRef(null);
 
   const selectedStation = useMemo(
@@ -330,7 +324,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
 
   const loadStations = useCallback(async () => {
     try {
-      const list = await fetchAqiStations({ timeoutMs: 20000 });
+      const cached = useMapStore.getState().aqiForecastStations;
+      const list = cached?.length ? cached : await fetchAqiStations({ timeoutMs: 20000 });
       setStations(list);
       useMapStore.getState().setAqiForecastStations?.(list);
       const currentId = useMapStore.getState().aqiForecastStationId || DEFAULT_AQI_STATION_ID;
@@ -484,7 +479,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   }, []);
 
   useEffect(() => {
-    if (!aqiMode || !stations.length) return undefined;
+    if (!aqiMode || !stations.length || !showFallback) return undefined;
     const map = MapEngine.getMap?.() || null;
     if (!map || !map.getStyle) return undefined;
 
@@ -566,6 +561,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     map.on('mouseleave', LAYER_ID, onLeave);
 
     return () => {
+      map.off('load', onLoad);
       map.off('style.load', ensureLayer);
       map.off('click', LAYER_ID, onClick);
       map.off('mouseenter', LAYER_ID, onEnter);
@@ -578,7 +574,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
       }
       markersReady.current = false;
     };
-  }, [stations, setStationId, stationId, paintMapAqi]);
+  }, [aqiMode, showFallback, stations, setStationId, stationId, paintMapAqi]);
 
   useEffect(() => {
     paintMapAqi();
@@ -621,7 +617,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
     const lng = Number(selectedStation.longitude);
     const lat = Number(selectedStation.latitude);
     if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
-    map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom?.() || 10, 11), essential: true });
+    map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom?.() || 10, 11), essential: false });
   }, [selectedStation?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Never render another station's numbers under the selected station title.
@@ -634,7 +630,6 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const category = displayView?.aqiCategory || categoryNameFromAqi(displayView?.currentAqi) || '—';
   const aqiColor = categoryColorFromAqi(displayView?.currentAqi);
   const delayed = Boolean(displayView?.dataDelayed);
-  const stationTitle = (selectedStation?.name || displayView?.stationName || stationId || '').toUpperCase();
   const statusChip = displayView
     ? displayView.statusLabel
     : apiOk === false
@@ -657,132 +652,17 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
   const provenance = displayView?.provenance;
   const insight = decision?.insight;
 
-  const stopWheelToMap = useCallback((e) => {
-    e.stopPropagation();
-  }, []);
-
-  // Menu owns AQI story until Forecast mode is activated.
-  if (!aqiMode) return null;
-
-  return (
-    <div
-      className={`aqi-right-panel aqi-glass aqi-forecast-panel-shell${collapsed ? ' is-collapsed' : ''}`}
-      onWheel={stopWheelToMap}
-    >
-      <style>{`
-        .aqi-forecast-panel-scroll {
-          scrollbar-width: thin;
-          scrollbar-color: rgba(148,163,184,0.35) transparent;
-        }
-        .aqi-forecast-panel-scroll::-webkit-scrollbar { width: 5px; }
-        .aqi-forecast-panel-scroll::-webkit-scrollbar-track { background: transparent; }
-        .aqi-forecast-panel-scroll::-webkit-scrollbar-thumb {
-          background: rgba(148,163,184,0.35);
-          border-radius: 999px;
-        }
-        .aqi-forecast-panel-scroll::-webkit-scrollbar-thumb:hover {
-          background: rgba(148,163,184,0.55);
-        }
-      `}</style>
-
-      <div
-        style={{
-          flex: '0 0 auto',
-          padding: '12px 14px 8px',
-          borderBottom: collapsed ? 'none' : '1px solid rgba(148,163,184,0.12)',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: collapsed ? 0 : 8 }}>
-          <div style={{ minWidth: 0, paddingRight: 8 }}>
-            <div style={{ fontSize: 14, fontWeight: 700 }}>Delhi NCR Air Quality</div>
-            <div style={{ fontSize: 10, color: apiOk === false ? '#f87171' : '#94a3b8', overflowWrap: 'anywhere' }}>
-              {stations.length ? `${stations.length} stations` : 'Stations'} · {statusChip}
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCollapsed((v) => !v)}
-            style={{ border: 'none', background: 'transparent', color: '#94a3b8', cursor: 'pointer', fontSize: 12, flexShrink: 0 }}
-          >
-            {collapsed ? 'Expand' : 'Collapse'}
-          </button>
-        </div>
-
-        {!collapsed && (
-          <>
-            <label style={{ display: 'block', fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>
-              Monitoring station
-            </label>
-            <select
-              value={stationId}
-              onChange={(e) => setStationId(e.target.value)}
-              style={{
-                width: '100%',
-                maxWidth: '100%',
-                boxSizing: 'border-box',
-                marginBottom: 8,
-                borderRadius: 8,
-                border: '1px solid rgba(148,163,184,0.35)',
-                background: 'rgba(15,23,42,0.9)',
-                color: '#e2e8f0',
-                padding: '8px 10px',
-                fontSize: 12,
-              }}
-            >
-              {stations.length === 0 && <option value={stationId}>{stationId}</option>}
-              {stations.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.id})
-                </option>
-              ))}
-            </select>
-
-            <div style={{ fontSize: 10, color: '#94a3b8', marginBottom: 4 }}>MAP LAYERS</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {MAP_MODES.map((mode) => {
-                const active = mapHorizon === mode.id;
-                return (
-                  <button
-                    key={String(mode.id)}
-                    type="button"
-                    onClick={() => setMapHorizon(mode.id)}
-                    style={{
-                      border: active ? '1px solid rgba(56,189,248,0.7)' : '1px solid rgba(148,163,184,0.25)',
-                      background: active ? 'rgba(14,165,233,0.2)' : 'rgba(15,23,42,0.65)',
-                      color: active ? '#e0f2fe' : '#94a3b8',
-                      borderRadius: 6,
-                      padding: '4px 8px',
-                      fontSize: 10,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {mode.label}
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ fontSize: 9, color: '#64748b', marginTop: 4 }}>
-              Marker colors update for stations you open. Toggle to preview +6/+12/+24h where cached.
-            </div>
-          </>
-        )}
-      </div>
-
-      {!collapsed && (
-        <div
-          className={PANEL_SCROLL_CLASS}
-          onWheel={stopWheelToMap}
-          style={{
-            flex: '1 1 auto',
-            minHeight: 0,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            overscrollBehavior: 'contain',
-            WebkitOverflowScrolling: 'touch',
-            padding: '10px 14px 14px',
-            boxSizing: 'border-box',
-          }}
-        >
+  if(!aqiMode||!['station','forecast','insight','history','sources'].includes(page))return null;
+  return <Panel title="Air intelligence" icon="air" close={()=>setPage(null)}>
+    <AirTabs/>
+    <div className="os-station" key={page}>
+      <select aria-label="Monitoring station" value={stationId} onChange={e=>setStationId(e.target.value)}>
+        {!stations.length&&<option value={stationId}>{stationId}</option>}
+        {stations.map(s=><option key={s.id} value={s.id}>{s.name} · {s.id}</option>)}
+      </select>
+      <small role="status">{statusChip}</small>
+      {page==='forecast'&&<AirTime/>}
+      {page==='history'&&<StationHistory key={stationId} station={stationId} expanded/>}
           {(loading || stationSwitchPending) && !displayView && (
             <div style={{ fontSize: 12, color: '#93c5fd', marginBottom: 8 }}>
               Loading forecast for {stationId}…
@@ -806,55 +686,20 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
             </div>
           )}
 
-          {displayView && !error && (
-            <>
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.4, color: '#cbd5e1', overflowWrap: 'anywhere' }}>
-                {stationTitle}
-              </div>
-              {import.meta.env.DEV ? (
-                <div style={{ fontSize: 9, color: '#64748b', marginBottom: 4 }} data-testid="aqi-station-diag">
-                  selected={stationId} · view={displayView.stationId || displayView.station}
-                </div>
-              ) : null}
-
-              {/* CURRENT CONDITIONS */}
-              <div style={sectionTitle()}>CURRENT CONDITIONS</div>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
-                <div>
-                  <div data-testid="aqi-current-value" style={{ fontSize: 36, fontWeight: 800, lineHeight: 1, color: aqiColor }}>
-                    {displayView.currentAqi == null ? '—' : currentAqi}
-                  </div>
-                  <div data-testid="aqi-category" style={{ fontSize: 12, fontWeight: 700, color: aqiColor, textTransform: 'uppercase', marginTop: 4 }}>
-                    {displayView.currentAqi == null ? '—' : category}
-                  </div>
-                </div>
-                <div style={{ fontSize: 10, color: '#94a3b8', paddingBottom: 4, minWidth: 0 }}>
-                  <div>{delayed ? 'LATEST AVAILABLE' : 'CURRENT AQI'}</div>
-                  {formatTs(displayView.currentTimestamp) ? <div data-testid="aqi-current-ts">Obs {formatTs(displayView.currentTimestamp)}</div> : null}
-                  {provenance?.currentBadge ? (
-                    <div style={{ color: provenance.currentBadge.tone === 'ok' ? '#86efac' : '#fbbf24', marginTop: 2 }}>
-                      {provenance.currentBadge.label}
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-              {delayed && (
-                <div style={{ fontSize: 10, color: '#fbbf24', marginTop: 4 }} data-testid="aqi-delayed-banner">
-                  Data delayed — not real-time
-                </div>
-              )}
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 8, fontSize: 11 }}>
-                <div>PM2.5 <strong style={{ float: 'right' }}>{formatPollutant(pollutants.pm25)} µg/m³</strong></div>
-                <div>PM10 <strong style={{ float: 'right' }}>{formatPollutant(pollutants.pm10)} µg/m³</strong></div>
-                <div>NO₂ <strong style={{ float: 'right' }}>{formatPollutant(pollutants.no2)} µg/m³</strong></div>
-                <div>O₃ <strong style={{ float: 'right' }}>{formatPollutant(pollutants.o3)} µg/m³</strong></div>
-                <div>Temp <strong style={{ float: 'right' }}>{formatPollutant(weather.temperature)}°C</strong></div>
-                <div>Humidity <strong style={{ float: 'right' }}>{formatPollutant(weather.humidity, 0)}%</strong></div>
-                <div>Wind <strong style={{ float: 'right' }}>{formatPollutant(weather.wind_speed)} m/s</strong></div>
-                <div>Pressure <strong style={{ float: 'right' }}>{formatPollutant(weather.pressure, 0)}</strong></div>
-              </div>
-
+          {displayView && !error && <>
+          {page==='station' && <>
+            <div className="os-reading"><strong data-testid="aqi-current-value" style={{color:aqiColor}}>{currentAqi}</strong>
+            <div><b data-testid="aqi-category">{category}</b><small>India AQI · {delayed?'Delayed':'Latest available'}</small></div></div>
+            <small>{displayView.currentSource || 'Unknown source'} · {formatTs(displayView.currentTimestamp)||'Timestamp unavailable'}</small>
+            <h3>Pollutants</h3>
+            <div className="os-measures">{Object.entries({pm25:'PM₂.₅',pm10:'PM₁₀',no2:'NO₂',o3:'O₃',so2:'SO₂',co:'CO'}).map(([key,name])=>
+              <div key={key}>{name}<b>{formatPollutant(pollutants[key])} <small>{key==='co'?'mg/m³':'µg/m³'}</small></b></div>)}</div>
+            <details><summary>Weather</summary><div className="os-measures">
+            {Object.entries({temperature:['Temp','°C'],humidity:['Humidity','%'],wind_speed:['Wind','m/s'],pressure:['Pressure','hPa']}).map(([key,[name,unit]])=><div key={key}>{name}<b>{formatPollutant(weather[key])} {unit}</b></div>)}</div></details>
+            <StationHistory station={stationId} key={stationId}/>
+            <button className="ur-result" onClick={()=>setPage('sources')}>Sources & model quality →</button>
+          </>}
+          {page==='forecast' && <>
               {/* FORECAST hero with uncertainty */}
               <div style={sectionTitle()}>72-HOUR FORECAST</div>
               {peak ? (
@@ -1004,6 +849,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 })}
               </div>
 
+          </>}
+          {page==='insight' && <>
               {/* INTELLIGENCE / AI insight */}
               {insight ? (
                 <>
@@ -1142,6 +989,8 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 hotspot={(displayView.relatedHotspots || []).find((h) => String(h.id) === String(stationId)) || null}
               />
 
+          </>}
+          {page==='sources' && <>
               {/* Model benchmark */}
               {metrics?.comparisonH1?.length ? (
                 <>
@@ -1213,7 +1062,7 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 </div>
                 <div>
                   <strong style={{ color: '#cbd5e1' }}>Forecast</strong>
-                  {`: ${displayView.productionModel || 'LightGBM'}`}
+                  {`: ${displayView.productionModel || 'Model unavailable'}`}
                   {displayView.forecastStatus ? ` · ${displayView.forecastStatus}` : ''}
                 </div>
                 {formatTs(displayView.forecastGeneratedAt) ? (
@@ -1224,16 +1073,10 @@ const AqiForecastPanel = memo(function AqiForecastPanel() {
                 ) : null}
                 <div style={{ color: '#fbbf24', marginTop: 4 }}>⚠ Forecast is model-generated</div>
               </div>
-            </>
-          )}
-
-          <div style={{ fontSize: 10, color: '#64748b', marginTop: 10, paddingBottom: 4 }}>
-            Click colored markers on the map or pick a station above.
-          </div>
+            </>}
+          </>}
+          {page==='sources'&&<button className="ur-result" onClick={()=>setPage('status')}>Network status →</button>}
         </div>
-      )}
-    </div>
-  );
+    </Panel>;
 });
-
 export default AqiForecastPanel;

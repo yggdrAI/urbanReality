@@ -1404,7 +1404,7 @@ class DataEngine {
 
   async _fetchOpenWeather(lat, lng, signal) {
     if (!OPENWEATHER_KEY) return null;
-    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&appid=${OPENWEATHER_KEY}&units=metric`;
+    const url = `${import.meta.env.VITE_BACKEND_URL || ''}/api/weather/weather?lat=${lat}&lon=${lng}`;
     const res = await fetch(url, { signal });
     if (!res.ok) throw new Error(`OpenWeather HTTP ${res.status}`);
     return await res.json();

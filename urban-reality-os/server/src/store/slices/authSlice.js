@@ -1,100 +1,4 @@
 /**
- * Mock API service with async delays
- * In production, replace with real API calls
- */
-const mockAuthAPI = {
-  login: async (email, password) => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    
-    if (!email || !password) {
-      throw new Error('Email and password required');
-    }
-    
-    if (!email.includes('@')) {
-      throw new Error('Invalid email format');
-    }
-    
-    // Mock successful login
-    return {
-      user: {
-        id: Math.random().toString(36).substr(2, 9),
-        email,
-        name: email.split('@')[0],
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
-        createdAt: new Date().toISOString(),
-      },
-      token: 'mock-jwt-token-' + Math.random().toString(36).substr(2),
-    };
-  },
-
-  signup: async (email, password, name) => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    if (!email || !password || !name) {
-      throw new Error('All fields required');
-    }
-    
-    if (!email.includes('@')) {
-      throw new Error('Invalid email format');
-    }
-    
-    if (password.length < 6) {
-      throw new Error('Password must be at least 6 characters');
-    }
-    
-    // Mock successful signup
-    return {
-      user: {
-        id: Math.random().toString(36).substr(2, 9),
-        email,
-        name,
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
-        createdAt: new Date().toISOString(),
-      },
-      token: 'mock-jwt-token-' + Math.random().toString(36).substr(2),
-    };
-  },
-
-  googleLogin: async (googleToken) => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    if (!googleToken) {
-      throw new Error('Google token required');
-    }
-    
-    // Mock successful Google login
-    const email = `user-${Math.random().toString(36).substr(2, 5)}@gmail.com`;
-    return {
-      user: {
-        id: Math.random().toString(36).substr(2, 9),
-        email,
-        name: 'Google User',
-        avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${email}`,
-        createdAt: new Date().toISOString(),
-      },
-      token: 'mock-jwt-token-' + Math.random().toString(36).substr(2),
-    };
-  },
-
-  refreshToken: async (token) => {
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    if (!token) {
-      throw new Error('Token required');
-    }
-    
-    // Mock successful token refresh
-    return {
-      token: 'mock-jwt-token-' + Math.random().toString(36).substr(2),
-    };
-  },
-};
-
-/**
  * Auth slice for Zustand store
  * Persists to localStorage
  */
@@ -109,10 +13,10 @@ export const createAuthSlice = (set, get) => ({
   lastSyncTime: null,
 
   // ── Actions ── Login with email/password
-  login: async (email, password) => {
+  login: async (email, password, remember = true) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('http://localhost:5000/api/auth/login', {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL || ''}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -125,10 +29,15 @@ export const createAuthSlice = (set, get) => ({
       }
 
       const accessToken = data.accessToken || data.token;
-      const user = data.user || { email };
+      if (!accessToken || !data.user) throw new Error('Invalid authentication response');
+      const user = data.user;
 
-      localStorage.setItem('auth-token', accessToken);
-      localStorage.setItem('auth-user', JSON.stringify(user));
+      const storage = remember ? localStorage : sessionStorage;
+      const other = remember ? sessionStorage : localStorage;
+      other.removeItem('auth-token');
+      other.removeItem('auth-user');
+      storage.setItem('auth-token', accessToken);
+      storage.setItem('auth-user', JSON.stringify(user));
 
       set({
         isAuthenticated: true,
@@ -154,7 +63,7 @@ export const createAuthSlice = (set, get) => ({
   signup: async (email, password, name) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('http://localhost:5000/api/auth/signup', {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL || ''}/api/auth/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),
@@ -166,18 +75,9 @@ export const createAuthSlice = (set, get) => ({
         throw new Error(message);
       }
 
-      localStorage.setItem('auth-token', data.token);
-      localStorage.setItem('auth-user', JSON.stringify(data.user));
-
-      set({
-        isAuthenticated: true,
-        user: data.user,
-        token: data.token,
-        isLoading: false,
-        lastSyncTime: new Date().toISOString(),
-      });
-
-      return data.user;
+      // Registration acknowledges an email challenge, it is not a session.
+      set({ isLoading: false });
+      return data;
     } catch (error) {
       const message = error.message || 'Signup failed';
       set({
@@ -193,7 +93,7 @@ export const createAuthSlice = (set, get) => ({
   loginWithGoogle: async (googleToken) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await fetch('http://localhost:5000/api/auth/google', {
+      const response = await fetch(`${import.meta.env.VITE_BACKEND_URL || ''}/api/auth/google`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: googleToken }),
@@ -230,6 +130,8 @@ export const createAuthSlice = (set, get) => ({
 
   // Logout
   logout: () => {
+    sessionStorage.removeItem('auth-token');
+    sessionStorage.removeItem('auth-user');
     localStorage.removeItem('auth-token');
     localStorage.removeItem('auth-user');
     set({
@@ -244,8 +146,9 @@ export const createAuthSlice = (set, get) => ({
   // Restore session from localStorage
   restoreSession: () => {
     try {
-      const token = localStorage.getItem('auth-token');
-      const userJson = localStorage.getItem('auth-user');
+      const storage = sessionStorage.getItem('auth-token') ? sessionStorage : localStorage;
+      const token = storage.getItem('auth-token');
+      const userJson = storage.getItem('auth-user');
       
       if (token && userJson) {
         const user = JSON.parse(userJson);
@@ -258,7 +161,9 @@ export const createAuthSlice = (set, get) => ({
       }
     } catch (error) {
       // Clear corrupted session
-      localStorage.removeItem('auth-token');
+      sessionStorage.removeItem('auth-token');
+    sessionStorage.removeItem('auth-user');
+    localStorage.removeItem('auth-token');
       localStorage.removeItem('auth-user');
     }
   },

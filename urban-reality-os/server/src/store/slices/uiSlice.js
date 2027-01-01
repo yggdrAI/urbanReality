@@ -4,6 +4,11 @@ import { readSavedPlaces } from '../../utils/savedPlaces';
 const initialSavedPlaces = readSavedPlaces();
 
 export const createUiSlice = (set) => ({
+  workspace: null,
+  setWorkspace: (workspace) => set({
+    workspace, activePanel: null, digitalTwinPanelOpen: false,
+    ...(workspace ? {activeLocation:null, showSuggestions:false} : {}),
+  }),
   activeLocation: null,
   locationData: null,
   uiMode: null,
@@ -79,22 +84,24 @@ export const createUiSlice = (set) => ({
   setAppMode: (mode) => set({ appMode: mode }),
   setNavDrawerOpen: (open) => set({ navDrawerOpen: !!open }),
   setAqiLeftDockOpen: (open) => set({ aqiLeftDockOpen: !!open }),
-  setAqiMode: (on) => set((state) => {
+  setAqiMode: (on, {keepSimulation = false} = {}) => set((state) => {
     const next = typeof on === 'function' ? !!on(state.aqiMode) : !!on;
     return {
       aqiMode: next,
+      ...(!next ? {workspace:null} : {}),
       aqiIntelligenceOpen: next ? state.aqiIntelligenceOpen : false,
       aqiFocusHotspots: next ? state.aqiFocusHotspots : false,
       aqiLeftDockOpen: next ? true : state.aqiLeftDockOpen,
       // Environment metric pin shares the right slot with the forecast panel.
       ...(next ? { environmentSelection: null, activePanel: null } : {}),
-      ...(next && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
+      ...(next && !keepSimulation && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
     };
   }),
   toggleAqiMode: () => set((state) => {
     const next = !state.aqiMode;
     return {
       aqiMode: next,
+      ...(!next ? {workspace:null} : {}),
       aqiIntelligenceOpen: next ? state.aqiIntelligenceOpen : false,
       aqiFocusHotspots: next ? state.aqiFocusHotspots : false,
       aqiLeftDockOpen: next ? true : state.aqiLeftDockOpen,
@@ -102,7 +109,7 @@ export const createUiSlice = (set) => ({
       ...(next && state.appMode === 'simulation' ? { appMode: 'explore' } : {}),
     };
   }),
-  setAqiIntelligenceOpen: (open) => set({ aqiIntelligenceOpen: !!open }),
+  setAqiIntelligenceOpen: (open) => set({ aqiIntelligenceOpen: !!open, ...(open ? {workspace:'station'} : {}) }),
   setAqiMapShowHeatmap: (on) => set(() => {
     const next = !!on;
     // Heatmap and hex surface fight visually — enabling heatmap turns hex off.

@@ -1,0 +1,1033 @@
+
+> urban-reality-os@0.1.0 test
+> node --test server/src/utils/urbanIntelligence.test.js server/src/utils/impactModel.test.js server/src/utils/h3AqiSurface.test.js server/src/simulation/worldState.test.js server/src/simulation/interaction.test.js server/src/simulation/ai.phase6.test.js server/src/simulation/intelligence.test.js server/src/simulation/government.test.js server/src/simulation/proof.test.js server/src/adapters/aqiForecastAdapter.test.js server/src/adapters/aqiIntelligence.test.js server/src/adapters/aqiGeminiGrounding.test.js server/src/adapters/aqiFireMapLayers.test.js
+
+TAP version 13
+# Subtest: aqiFireMapLayers
+    # Subtest: formats NASA VIIRS popup without claiming confirmed stubble burning
+    ok 1 - formats NASA VIIRS popup without claiming confirmed stubble burning
+      ---
+      duration_ms: 151.3769
+      ...
+    # Subtest: defaults to Satellite Fire Detection label
+    ok 2 - defaults to Satellite Fire Detection label
+      ---
+      duration_ms: 1.3252
+      ...
+    1..2
+ok 1 - aqiFireMapLayers
+  ---
+  duration_ms: 154.8079
+  type: 'suite'
+  ...
+# Subtest: safeAqiNumber rejects NaN/Infinity/undefined
+ok 2 - safeAqiNumber rejects NaN/Infinity/undefined
+  ---
+  duration_ms: 6.0639
+  ...
+# Subtest: nearestAqiStation finds DEL_AV near Anand Vihar
+ok 3 - nearestAqiStation finds DEL_AV near Anand Vihar
+  ---
+  duration_ms: 0.9601
+  ...
+# Subtest: defaults and horizons
+ok 4 - defaults and horizons
+  ---
+  duration_ms: 1.52
+  ...
+# Subtest: keyHorizonsFromSeries uses forecast_hour not array index
+ok 5 - keyHorizonsFromSeries uses forecast_hour not array index
+  ---
+  duration_ms: 0.425
+  ...
+# Subtest: buildStationForecastView never uses h1 as current AQI
+ok 6 - buildStationForecastView never uses h1 as current AQI
+  ---
+  duration_ms: 5.7985
+  ...
+# Subtest: hoursBetween aligns current→h1 by 1 hour
+ok 7 - hoursBetween aligns current→h1 by 1 hour
+  ---
+  duration_ms: 0.326
+  ...
+# Subtest: buildDecisionSupport creates alert and recommendations from rise
+ok 8 - buildDecisionSupport creates alert and recommendations from rise
+  ---
+  duration_ms: 3.3017
+  ...
+# Subtest: isObservationLive rejects historical source
+ok 9 - isObservationLive rejects historical source
+  ---
+  duration_ms: 0.3629
+  ...
+# Subtest: validateForecastSeries flags duplicates and NaN
+ok 10 - validateForecastSeries flags duplicates and NaN
+  ---
+  duration_ms: 0.6622
+  ...
+# Subtest: buildStationForecastView includes stationId and diagnostics
+ok 11 - buildStationForecastView includes stationId and diagnostics
+  ---
+  duration_ms: 1.806
+  ...
+# Subtest: buildStationForecastView keeps LOD and BAW peaks distinct
+ok 12 - buildStationForecastView keeps LOD and BAW peaks distinct
+  ---
+  duration_ms: 1.6618
+  ...
+# Subtest: fetchStationForecastSeries rejects wrong-station list without list[0] fallback
+ok 13 - fetchStationForecastSeries rejects wrong-station list without list[0] fallback
+  ---
+  duration_ms: 41.8766
+  ...
+# Subtest: buildDecisionSupport timeline and peak are derived from station series
+ok 14 - buildDecisionSupport timeline and peak are derived from station series
+  ---
+  duration_ms: 0.8999
+  ...
+# Subtest: fetchStationForecastView rejects card/series station mismatch
+ok 15 - fetchStationForecastView rejects card/series station mismatch
+  ---
+  duration_ms: 1.6479
+  ...
+# Subtest: LIVE: DEL_AV / DEL_ALI API current + horizons + 72h via adapter
+ok 16 - LIVE: DEL_AV / DEL_ALI API current + horizons + 72h via adapter # SKIP
+  ---
+  duration_ms: 0.2736
+  ...
+# Subtest: LIVE: distinct stations return matching stationIds (LOD vs BAW)
+ok 17 - LIVE: distinct stations return matching stationIds (LOD vs BAW) # SKIP
+  ---
+  duration_ms: 0.3771
+  ...
+# Subtest: validateLocationExplanation accepts grounded payload
+ok 18 - validateLocationExplanation accepts grounded payload
+  ---
+  duration_ms: 2.4821
+  ...
+# Subtest: validateLocationExplanation rejects incomplete payload
+ok 19 - validateLocationExplanation rejects incomplete payload
+  ---
+  duration_ms: 0.3099
+  ...
+# Subtest: validateForecastExplanation works
+ok 20 - validateForecastExplanation works
+  ---
+  duration_ms: 0.7801
+  ...
+# Subtest: validateRecommendations requires role
+ok 21 - validateRecommendations requires role
+  ---
+  duration_ms: 0.6429
+  ...
+# Subtest: validatePriorityAnalysis only allows known labels
+ok 22 - validatePriorityAnalysis only allows known labels
+  ---
+  duration_ms: 0.4756
+  ...
+# Subtest: validateChatResponse works
+ok 23 - validateChatResponse works
+  ---
+  duration_ms: 0.4665
+  ...
+# Subtest: fallbacks never invent numeric AQI when missing
+ok 24 - fallbacks never invent numeric AQI when missing
+  ---
+  duration_ms: 0.9589
+  ...
+# Subtest: fallbackPriorityAnalysis echoes deterministic priority
+ok 25 - fallbackPriorityAnalysis echoes deterministic priority
+  ---
+  duration_ms: 0.6656
+  ...
+# Subtest: fallbackRecommendations keeps role
+ok 26 - fallbackRecommendations keeps role
+  ---
+  duration_ms: 1.2405
+  ...
+# Subtest: executeAqiTool rejects disallowed tools
+ok 27 - executeAqiTool rejects disallowed tools
+  ---
+  duration_ms: 1.3414
+  ...
+# Subtest: executeAqiTool rejects invalid station ids
+ok 28 - executeAqiTool rejects invalid station ids
+  ---
+  duration_ms: 0.4925
+  ...
+# Subtest: executeAqiTool unwraps forecast list by station id (no empty series)
+ok 29 - executeAqiTool unwraps forecast list by station id (no empty series)
+  ---
+  duration_ms: 59.6583
+  ...
+# Subtest: buildAqiDecisionContext marks exposure as estimated
+ok 30 - buildAqiDecisionContext marks exposure as estimated
+  ---
+  duration_ms: 23.7661
+  ...
+# Subtest: buildEnrichedHotspots ranks by severity then AQI
+ok 31 - buildEnrichedHotspots ranks by severity then AQI
+  ---
+  duration_ms: 4.125
+  ...
+# Subtest: buildAlertFeed creates dynamic alerts from forecasts
+ok 32 - buildAlertFeed creates dynamic alerts from forecasts
+  ---
+  duration_ms: 1.3569
+  ...
+# Subtest: buildPopulationExposureEstimate is labeled ESTIMATED
+ok 33 - buildPopulationExposureEstimate is labeled ESTIMATED
+  ---
+  duration_ms: 0.6814
+  ...
+# Subtest: buildPriorityZones uses facilities when provided
+ok 34 - buildPriorityZones uses facilities when provided
+  ---
+  duration_ms: 2.1387
+  ...
+# Subtest: buildSituationRecommendations does not invent simulated deltas
+ok 35 - buildSituationRecommendations does not invent simulated deltas
+  ---
+  duration_ms: 1.3392
+  ...
+# Subtest: buildDataHealth reflects CPCB status
+ok 36 - buildDataHealth reflects CPCB status
+  ---
+  duration_ms: 0.8007
+  ...
+# Subtest: Phase 6 AI schemas
+    # Subtest: validates BUILD_ASSET intent
+    ok 1 - validates BUILD_ASSET intent
+      ---
+      duration_ms: 1.8171
+      ...
+    # Subtest: rejects invalid AI intent output
+    ok 2 - rejects invalid AI intent output
+      ---
+      duration_ms: 0.2986
+      ...
+    # Subtest: rejects disallowed asset types
+    ok 3 - rejects disallowed asset types
+      ---
+      duration_ms: 0.2499
+      ...
+    # Subtest: validates proposal and rejects unknown commands
+    ok 4 - validates proposal and rejects unknown commands
+      ---
+      duration_ms: 0.5627
+      ...
+    1..4
+ok 37 - Phase 6 AI schemas
+  ---
+  duration_ms: 5.074
+  type: 'suite'
+  ...
+# Subtest: Phase 6 AI cannot mutate WorldState directly
+    # Subtest: tools are read-only
+    ok 1 - tools are read-only
+      ---
+      duration_ms: 6.1327
+      ...
+    # Subtest: proposal requires approval — reject does not mutate
+    ok 2 - proposal requires approval — reject does not mutate
+      ---
+      duration_ms: 38.9768
+      ...
+    # Subtest: approved proposal dispatches CommandBus
+    ok 3 - approved proposal dispatches CommandBus
+      ---
+      duration_ms: 8.0165
+      ...
+    # Subtest: invalid proposal rejected by validation
+    ok 4 - invalid proposal rejected by validation
+      ---
+      duration_ms: 1.0408
+      ...
+    # Subtest: unavailable model represented correctly
+    ok 5 - unavailable model represented correctly
+      ---
+      duration_ms: 2.1071
+      ...
+    1..5
+ok 38 - Phase 6 AI cannot mutate WorldState directly
+  ---
+  duration_ms: 56.9066
+  type: 'suite'
+  ...
+# Subtest: Phase 6 ScenarioRegistry
+    # Subtest: fork does not modify baseline snapshot identity
+    ok 1 - fork does not modify baseline snapshot identity
+      ---
+      duration_ms: 4.8122
+      ...
+    # Subtest: compare uses actual KPI-like snapshot fields
+    ok 2 - compare uses actual KPI-like snapshot fields
+      ---
+      duration_ms: 2.4207
+      ...
+    # Subtest: cannot delete baseline
+    ok 3 - cannot delete baseline
+      ---
+      duration_ms: 0.8553
+      ...
+    1..3
+ok 39 - Phase 6 ScenarioRegistry
+  ---
+  duration_ms: 8.4495
+  type: 'suite'
+  ...
+# Subtest: Phase 6 UrbanAI handleCommand
+    # Subtest: produces proposal without mutating world
+    ok 1 - produces proposal without mutating world
+      ---
+      duration_ms: 1.8549
+      ...
+    1..1
+ok 40 - Phase 6 UrbanAI handleCommand
+  ---
+  duration_ms: 2.0114
+  type: 'suite'
+  ...
+# Subtest: claim contract
+    # Subtest: does not call reference data observed or derived
+    ok 1 - does not call reference data observed or derived
+      ---
+      duration_ms: 1.4003
+      ...
+    1..1
+ok 41 - claim contract
+  ---
+  duration_ms: 3.3297
+  type: 'suite'
+  ...
+# Subtest: data authority
+    # Subtest: keeps the shipped NCR pack out of the authoritative class
+    ok 1 - keeps the shipped NCR pack out of the authoritative class
+      ---
+      duration_ms: 3.2123
+      ...
+    1..1
+ok 42 - data authority
+  ---
+  duration_ms: 3.5482
+  type: 'suite'
+  ...
+# Subtest: region importer
+    # Subtest: rejects a non-4326 file and will not self-certify without an agency
+    ok 1 - rejects a non-4326 file and will not self-certify without an agency
+      ---
+      duration_ms: 1.2432
+      ...
+    # Subtest: a registered ward layer replaces the missing slot
+    ok 2 - a registered ward layer replaces the missing slot
+      ---
+      duration_ms: 0.6777
+      ...
+    1..2
+ok 43 - region importer
+  ---
+  duration_ms: 2.3072
+  type: 'suite'
+  ...
+# Subtest: decision records
+    # Subtest: stores an observation and the model error without seeding examples
+    ok 1 - stores an observation and the model error without seeding examples
+      ---
+      duration_ms: 1.1729
+      ...
+    1..1
+ok 44 - decision records
+  ---
+  duration_ms: 1.7414
+  type: 'suite'
+  ...
+# Subtest: cascade and graph classes
+    # Subtest: labels rainfall-to-response steps as hypotheses
+    ok 1 - labels rainfall-to-response steps as hypotheses
+      ---
+      duration_ms: 37.4947
+      ...
+    # Subtest: separates structural, exposure, dependency, and causal facts
+    ok 2 - separates structural, exposure, dependency, and causal facts
+      ---
+      duration_ms: 41.1897
+      ...
+    1..2
+ok 45 - cascade and graph classes
+  ---
+  duration_ms: 79.0808
+  type: 'suite'
+  ...
+# Subtest: provenance
+    # Subtest: flags delayed live data instead of presenting it as live
+    ok 1 - flags delayed live data instead of presenting it as live
+      ---
+      duration_ms: 1.4955
+      ...
+    # Subtest: reference data is static, not live
+    ok 2 - reference data is static, not live
+      ---
+      duration_ms: 0.2762
+      ...
+    # Subtest: combined confidence is the weakest link
+    ok 3 - combined confidence is the weakest link
+      ---
+      duration_ms: 0.2776
+      ...
+    1..3
+ok 46 - provenance
+  ---
+  duration_ms: 2.831
+  type: 'suite'
+  ...
+# Subtest: CityModel
+    # Subtest: builds calibrated zones with AQI from stations
+    ok 1 - builds calibrated zones with AQI from stations
+      ---
+      duration_ms: 3.5121
+      ...
+    # Subtest: locates zones and exports GeoJSON
+    ok 2 - locates zones and exports GeoJSON
+      ---
+      duration_ms: 1.2953
+      ...
+    # Subtest: clone is independent
+    ok 3 - clone is independent
+      ---
+      duration_ms: 15.5718
+      ...
+    1..3
+ok 47 - CityModel
+  ---
+  duration_ms: 20.8388
+  type: 'suite'
+  ...
+# Subtest: what-if + land use
+    # Subtest: population +20% propagates through the consequence chain
+    ok 1 - population +20% propagates through the consequence chain
+      ---
+      duration_ms: 42.1733
+      ...
+    # Subtest: converting land to residential raises population, water and emergency demand
+    ok 2 - converting land to residential raises population, water and emergency demand
+      ---
+      duration_ms: 32.0122
+      ...
+    1..2
+ok 48 - what-if + land use
+  ---
+  duration_ms: 74.6327
+  type: 'suite'
+  ...
+# Subtest: site planner
+    # Subtest: returns ranked, spaced hospital candidates with transparent metrics
+    ok 1 - returns ranked, spaced hospital candidates with transparent metrics
+      ---
+      duration_ms: 110.2527
+      ...
+    # Subtest: candidate proposal validates and auto-develops at the location
+    ok 2 - candidate proposal validates and auto-develops at the location
+      ---
+      duration_ms: 86.812
+      ...
+    1..2
+ok 49 - site planner
+  ---
+  duration_ms: 197.4171
+  type: 'suite'
+  ...
+# Subtest: heat + green infrastructure
+    # Subtest: ranks heat-vulnerable zones and green space cools
+    ok 1 - ranks heat-vulnerable zones and green space cools
+      ---
+      duration_ms: 16.0994
+      ...
+    # Subtest: green infrastructure reduces flood pressure with a cost
+    ok 2 - green infrastructure reduces flood pressure with a cost
+      ---
+      duration_ms: 15.2044
+      ...
+    1..2
+ok 50 - heat + green infrastructure
+  ---
+  duration_ms: 31.6548
+  type: 'suite'
+  ...
+# Subtest: water twin
+    # Subtest: snapshot and 2035 projection identify vulnerable zones
+    ok 1 - snapshot and 2035 projection identify vulnerable zones
+      ---
+      duration_ms: 37.8969
+      ...
+    1..1
+ok 51 - water twin
+  ---
+  duration_ms: 38.0726
+  type: 'suite'
+  ...
+# Subtest: dependency graph + incident
+    # Subtest: flood cascades from hazard to infrastructure to population
+    ok 1 - flood cascades from hazard to infrastructure to population
+      ---
+      duration_ms: 16.8816
+      ...
+    # Subtest: incident assessment produces an approvable proposal
+    ok 2 - incident assessment produces an approvable proposal
+      ---
+      duration_ms: 15.9908
+      ...
+    1..2
+ok 52 - dependency graph + incident
+  ---
+  duration_ms: 33.1732
+  type: 'suite'
+  ...
+# Subtest: policy + budget
+    # Subtest: heavy-vehicle restriction lowers AQI with an uncertainty band
+    ok 1 - heavy-vehicle restriction lowers AQI with an uncertainty band
+      ---
+      duration_ms: 176.4785
+      ...
+    # Subtest: enacted policy changes the effective model
+    ok 2 - enacted policy changes the effective model
+      ---
+      duration_ms: 11.0754
+      ...
+    # Subtest: ₹100 Cr optimizer spends the budget and improves objectives
+    ok 3 - ₹100 Cr optimizer spends the budget and improves objectives
+      ---
+      duration_ms: 157.146
+      ...
+    1..3
+ok 53 - policy + budget
+  ---
+  duration_ms: 344.963
+  type: 'suite'
+  ...
+# Subtest: insight
+    # Subtest: city health is decomposable, not a single black-box score
+    ok 1 - city health is decomposable, not a single black-box score
+      ---
+      duration_ms: 2.3919
+      ...
+    # Subtest: ward profile lists exposures, risks and interventions
+    ok 2 - ward profile lists exposures, risks and interventions
+      ---
+      duration_ms: 2.8632
+      ...
+    # Subtest: city compare uses the same metrics for each city
+    ok 3 - city compare uses the same metrics for each city
+      ---
+      duration_ms: 1.9531
+      ...
+    # Subtest: AQI explanation uses defensible percentages only with model attribution
+    ok 4 - AQI explanation uses defensible percentages only with model attribution
+      ---
+      duration_ms: 131.8783
+      ...
+    # Subtest: observatory reports MAE vs persistence and data status
+    ok 5 - observatory reports MAE vs persistence and data status
+      ---
+      duration_ms: 1.2389
+      ...
+    # Subtest: building inspector estimates population and nearest services
+    ok 6 - building inspector estimates population and nearest services
+      ---
+      duration_ms: 0.9006
+      ...
+    # Subtest: time machine projects the same metric across years
+    ok 7 - time machine projects the same metric across years
+      ---
+      duration_ms: 56.4442
+      ...
+    1..7
+ok 54 - insight
+  ---
+  duration_ms: 198.1488
+  type: 'suite'
+  ...
+# Subtest: UrbanIntelligence hub world feedback
+    # Subtest: enacted policies, road closures and simulated hospitals change the effective model
+    ok 1 - enacted policies, road closures and simulated hospitals change the effective model
+      ---
+      duration_ms: 196.6517
+      ...
+    # Subtest: resolves localities and maps evidence layers to metrics
+    ok 2 - resolves localities and maps evidence layers to metrics
+      ---
+      duration_ms: 0.8585
+      ...
+    1..2
+ok 55 - UrbanIntelligence hub world feedback
+  ---
+  duration_ms: 197.6912
+  type: 'suite'
+  ...
+# Subtest: region pack + knowledge graph
+    # Subtest: builds a different city from a registered pack without changing the active region
+    ok 1 - builds a different city from a registered pack without changing the active region
+      ---
+      duration_ms: 1.1843
+      ...
+    # Subtest: knowledge graph only restates model relations
+    ok 2 - knowledge graph only restates model relations
+      ---
+      duration_ms: 1.2225
+      ...
+    1..2
+ok 56 - region pack + knowledge graph
+  ---
+  duration_ms: 2.6367
+  type: 'suite'
+  ...
+# Subtest: AI intelligence intents
+    # Subtest: routes each question to the right engine with evidence
+    ok 1 - routes each question to the right engine with evidence
+      ---
+      duration_ms: 334.4825
+      ...
+    # Subtest: keeps build requests on the original path
+    ok 2 - keeps build requests on the original path
+      ---
+      duration_ms: 1.4671
+      ...
+    # Subtest: policy proposal enacts through ProposalTransaction
+    ok 3 - policy proposal enacts through ProposalTransaction
+      ---
+      duration_ms: 13.4295
+      ...
+    1..3
+ok 57 - AI intelligence intents
+  ---
+  duration_ms: 349.6135
+  type: 'suite'
+  ...
+# Subtest: incident + policy commands
+    # Subtest: declare → close road → resolve reopens, and undo restores
+    ok 1 - declare → close road → resolve reopens, and undo restores
+      ---
+      duration_ms: 2.5818
+      ...
+    # Subtest: incident proposal applies through ProposalTransaction
+    ok 2 - incident proposal applies through ProposalTransaction
+      ---
+      duration_ms: 18.8415
+      ...
+    # Subtest: enact / revoke policy with validation
+    ok 3 - enact / revoke policy with validation
+      ---
+      duration_ms: 1.3935
+      ...
+    1..3
+ok 58 - incident + policy commands
+  ---
+  duration_ms: 23.0171
+  type: 'suite'
+  ...
+# Subtest: Phase 4 interaction engine
+    # Subtest: enter build / placement mode via controller
+    ok 1 - enter build / placement mode via controller
+      ---
+      duration_ms: 8.3983
+      ...
+    # Subtest: cancel placement returns IDLE and clears tool
+    ok 2 - cancel placement returns IDLE and clears tool
+      ---
+      duration_ms: 2.11
+      ...
+    # Subtest: escape cancels placing without mutating assets
+    ok 3 - escape cancels placing without mutating assets
+      ---
+      duration_ms: 1.9126
+      ...
+    # Subtest: preview is ephemeral and does not mutate assets
+    ok 4 - preview is ephemeral and does not mutate assets
+      ---
+      duration_ms: 1.2949
+      ...
+    # Subtest: confirm placement dispatches PlaceAsset and selects entity
+    ok 5 - confirm placement dispatches PlaceAsset and selects entity
+      ---
+      duration_ms: 2.7118
+      ...
+    # Subtest: failed placement does not modify assets
+    ok 6 - failed placement does not modify assets
+      ---
+      duration_ms: 1.0428
+      ...
+    # Subtest: select / clear selection uses selectedEntityId
+    ok 7 - select / clear selection uses selectedEntityId
+      ---
+      duration_ms: 2.311
+      ...
+    # Subtest: deleteSelected dispatches RemoveAsset
+    ok 8 - deleteSelected dispatches RemoveAsset
+      ---
+      duration_ms: 3.1404
+      ...
+    # Subtest: zone paint goes through CommandBus
+    ok 9 - zone paint goes through CommandBus
+      ---
+      duration_ms: 1.2253
+      ...
+    # Subtest: zone undo via CommandBus
+    ok 10 - zone undo via CommandBus
+      ---
+      duration_ms: 1.0147
+      ...
+    # Subtest: isPlacing is derived from WorldState mode only
+    ok 11 - isPlacing is derived from WorldState mode only
+      ---
+      duration_ms: 0.8325
+      ...
+    # Subtest: Ctrl+Z path: undo after place
+    ok 12 - Ctrl+Z path: undo after place
+      ---
+      duration_ms: 1.7827
+      ...
+    # Subtest: setInteractionMode command works
+    ok 13 - setInteractionMode command works
+      ---
+      duration_ms: 0.5291
+      ...
+    1..13
+ok 59 - Phase 4 interaction engine
+  ---
+  duration_ms: 30.9347
+  type: 'suite'
+  ...
+# Subtest: flood slice stays unverified on the shipped pack
+    # Subtest: withholds the verified-data sentence and does not relabel screening layers
+    ok 1 - withholds the verified-data sentence and does not relabel screening layers
+      ---
+      duration_ms: 2.5078
+      ...
+    # Subtest: allows the verified sentence only when every required layer is authoritative
+    ok 2 - allows the verified sentence only when every required layer is authoritative
+      ---
+      duration_ms: 0.4361
+      ...
+    1..2
+ok 60 - flood slice stays unverified on the shipped pack
+  ---
+  duration_ms: 5.2496
+  type: 'suite'
+  ...
+# Subtest: event registry
+    # Subtest: refuses an event without area, agency, or rainfall
+    ok 1 - refuses an event without area, agency, or rainfall
+      ---
+      duration_ms: 1.9324
+      ...
+    # Subtest: requires a source for each observation it is given
+    ok 2 - requires a source for each observation it is given
+      ---
+      duration_ms: 1.0578
+      ...
+    # Subtest: stores an immutable, hashed snapshot with a sequential id
+    ok 3 - stores an immutable, hashed snapshot with a sequential id
+      ---
+      duration_ms: 19.8665
+      ...
+    1..3
+ok 61 - event registry
+  ---
+  duration_ms: 23.4811
+  type: 'suite'
+  ...
+# Subtest: replay and spatial validation
+    # Subtest: does not run the model for an hour with no rainfall filed
+    ok 1 - does not run the model for an hour with no rainfall filed
+      ---
+      duration_ms: 61.8664
+      ...
+    # Subtest: computes IoU, precision, and recall on a sample grid
+    ok 2 - computes IoU, precision, and recall on a sample grid
+      ---
+      duration_ms: 6.0459
+      ...
+    # Subtest: validates for this event only when every declared criterion is met
+    ok 3 - validates for this event only when every declared criterion is met
+      ---
+      duration_ms: 214.5659
+      ...
+    1..3
+ok 62 - replay and spatial validation
+  ---
+  duration_ms: 283.2128
+  type: 'suite'
+  ...
+# Subtest: model and causal governance
+    # Subtest: never changes the model from an evaluation and blocks the production step
+    ok 1 - never changes the model from an evaluation and blocks the production step
+      ---
+      duration_ms: 1.4297
+      ...
+    # Subtest: promotes a causal link only with counted evidence and a reviewer
+    ok 2 - promotes a causal link only with counted evidence and a reviewer
+      ---
+      duration_ms: 1.6952
+      ...
+    1..2
+ok 63 - model and causal governance
+  ---
+  duration_ms: 3.3562
+  type: 'suite'
+  ...
+# Subtest: acquisition, modes, and degraded status
+    # Subtest: tracks a data request and writes a request letter
+    ok 1 - tracks a data request and writes a request letter
+      ---
+      duration_ms: 1.1675
+      ...
+    # Subtest: requires a frozen snapshot for validation mode and detects drift
+    ok 2 - requires a frozen snapshot for validation mode and detects drift
+      ---
+      duration_ms: 4.2285
+      ...
+    # Subtest: reports degraded mode without calling offline services available
+    ok 3 - reports degraded mode without calling offline services available
+      ---
+      duration_ms: 0.6636
+      ...
+    1..3
+ok 64 - acquisition, modes, and degraded status
+  ---
+  duration_ms: 6.3995
+  type: 'suite'
+  ...
+# Subtest: readiness, deployment, loop, and decision value
+    # Subtest: keeps calibration at zero until an event validates, and the loop blocked past error analysis
+    ok 1 - keeps calibration at zero until an event validates, and the loop blocked past error analysis
+      ---
+      duration_ms: 0.9876
+      ...
+    # Subtest: reports decision value only when predicted, observed, and cost exist
+    ok 2 - reports decision value only when predicted, observed, and cost exist
+      ---
+      duration_ms: 0.5154
+      ...
+    # Subtest: keeps emergency dispatch with the disaster officer
+    ok 3 - keeps emergency dispatch with the disaster officer
+      ---
+      duration_ms: 0.7283
+      ...
+    1..3
+ok 65 - readiness, deployment, loop, and decision value
+  ---
+  duration_ms: 2.4712
+  type: 'suite'
+  ...
+# Subtest: createEmptyWorldState has schema 2.0
+ok 66 - createEmptyWorldState has schema 2.0
+  ---
+  duration_ms: 2.5711
+  ...
+# Subtest: IDLE → PLACING → CONFIRMING → IDLE
+ok 67 - IDLE → PLACING → CONFIRMING → IDLE
+  ---
+  duration_ms: 2.7363
+  ...
+# Subtest: invalid interaction transition rejected
+ok 68 - invalid interaction transition rejected
+  ---
+  duration_ms: 1.469
+  ...
+# Subtest: export / import preserves assets + clock
+ok 69 - export / import preserves assets + clock
+  ---
+  duration_ms: 1.4141
+  ...
+# Subtest: preview does not mutate WorldState assets
+ok 70 - preview does not mutate WorldState assets
+  ---
+  duration_ms: 0.7533
+  ...
+# Subtest: PlaceAsset validate fails without preview
+ok 71 - PlaceAsset validate fails without preview
+  ---
+  duration_ms: 0.7342
+  ...
+# Subtest: valid PlaceAsset mutates WorldState; undo/redo via CommandBus
+ok 72 - valid PlaceAsset mutates WorldState; undo/redo via CommandBus
+  ---
+  duration_ms: 4.9278
+  ...
+# Subtest: invalid PlaceAsset does not commit
+ok 73 - invalid PlaceAsset does not commit
+  ---
+  duration_ms: 0.6961
+  ...
+# Subtest: authoritative clock starts paused on fresh WorldState
+ok 74 - authoritative clock starts paused on fresh WorldState
+  ---
+  duration_ms: 1.5708
+  ...
+# Subtest: StartSimulation / PauseSimulation / SetSimulationTime / Reset
+ok 75 - StartSimulation / PauseSimulation / SetSimulationTime / Reset
+  ---
+  duration_ms: 4.0059
+  ...
+# Subtest: SetInteractionMode command
+ok 76 - SetInteractionMode command
+  ---
+  duration_ms: 0.9516
+  ...
+# Subtest: CommandBus rejects unknown commands with structured failure
+ok 77 - CommandBus rejects unknown commands with structured failure
+  ---
+  duration_ms: 0.4156
+  ...
+# Subtest: KPIRegistry assetCount available
+ok 78 - KPIRegistry assetCount available
+  ---
+  duration_ms: 0.5845
+  ...
+# Subtest: SimulationClock.get mirrors WorldState
+ok 79 - SimulationClock.get mirrors WorldState
+  ---
+  duration_ms: 0.6223
+  ...
+# Subtest: aqiCssToRgba parses CPCB greens
+ok 80 - aqiCssToRgba parses CPCB greens
+  ---
+  duration_ms: 4.7063
+  ...
+# Subtest: extractStationPm25 only when present
+ok 81 - extractStationPm25 only when present
+  ---
+  duration_ms: 0.4176
+  ...
+# Subtest: formatHorizonLabel
+ok 82 - formatHorizonLabel
+  ---
+  duration_ms: 0.2571
+  ...
+# Subtest: aggregateStationsToH3 means AQI and ignores invalid rows
+ok 83 - aggregateStationsToH3 means AQI and ignores invalid rows
+  ---
+  duration_ms: 9.1976
+  ...
+# Subtest: aggregateStationsToH3 follows horizon forecasts
+ok 84 - aggregateStationsToH3 follows horizon forecasts
+  ---
+  duration_ms: 1.868
+  ...
+# Subtest: surfaceToH3Cells empty-safe
+ok 85 - surfaceToH3Cells empty-safe
+  ---
+  duration_ms: 0.314
+  ...
+# Subtest: calculateImpactModel
+    # Subtest: returns finite 0–1 risk and label (Delhi / Mumbai / Leh style inputs)
+    ok 1 - returns finite 0–1 risk and label (Delhi / Mumbai / Leh style inputs)
+      ---
+      duration_ms: 2.1326
+      ...
+    1..1
+ok 86 - calculateImpactModel
+  ---
+  duration_ms: 7.2229
+  type: 'suite'
+  ...
+# Subtest: safeNumber
+    # Subtest: replaces NaN and non-finite with fallback
+    ok 1 - replaces NaN and non-finite with fallback
+      ---
+      duration_ms: 1.5376
+      ...
+    1..1
+ok 87 - safeNumber
+  ---
+  duration_ms: 3.5857
+  type: 'suite'
+  ...
+# Subtest: parseRiskNumeric01
+    # Subtest: parses numeric and legacy labels
+    ok 1 - parses numeric and legacy labels
+      ---
+      duration_ms: 0.5369
+      ...
+    1..1
+ok 88 - parseRiskNumeric01
+  ---
+  duration_ms: 0.7455
+  type: 'suite'
+  ...
+# Subtest: India click spots
+    # Subtest: Delhi is in India bounds
+    ok 1 - Delhi is in India bounds
+      ---
+      duration_ms: 0.3597
+      ...
+    # Subtest: Mumbai gets elevated coastal flood prior
+    ok 2 - Mumbai gets elevated coastal flood prior
+      ---
+      duration_ms: 0.3471
+      ...
+    # Subtest: Leh is in India with high elevation prior
+    ok 3 - Leh is in India with high elevation prior
+      ---
+      duration_ms: 0.2748
+      ...
+    # Subtest: rural Bihar band gets ruralSparse signal
+    ok 4 - rural Bihar band gets ruralSparse signal
+      ---
+      duration_ms: 0.2501
+      ...
+    1..4
+ok 89 - India click spots
+  ---
+  duration_ms: 1.9528
+  type: 'suite'
+  ...
+# Subtest: deriveDataConfidence
+    # Subtest: marks high when most APIs succeed
+    ok 1 - marks high when most APIs succeed
+      ---
+      duration_ms: 0.4663
+      ...
+    # Subtest: estimated when nothing succeeded
+    ok 2 - estimated when nothing succeeded
+      ---
+      duration_ms: 0.5324
+      ...
+    1..2
+ok 90 - deriveDataConfidence
+  ---
+  duration_ms: 1.3035
+  type: 'suite'
+  ...
+# Subtest: SpatialCache
+    # Subtest: stores and retrieves by rounded key
+    ok 1 - stores and retrieves by rounded key
+      ---
+      duration_ms: 1.7387
+      ...
+    1..1
+ok 91 - SpatialCache
+  ---
+  duration_ms: 2.0414
+  type: 'suite'
+  ...
+# Subtest: normalizeValue
+    # Subtest: clamps to 0-100
+    ok 1 - clamps to 0-100
+      ---
+      duration_ms: 0.5438
+      ...
+    1..1
+ok 92 - normalizeValue
+  ---
+  duration_ms: 0.7293
+  type: 'suite'
+  ...
+1..92
+# tests 152
+# suites 37
+# pass 150
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 2132.6978

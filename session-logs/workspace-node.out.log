@@ -1,0 +1,17 @@
+
+> urban-reality-backend@1.0.0 start
+> node server.js
+
+Auth routes loaded
+JWT_SECRET loaded: ✅ YES
+MongoDB connected
+=================================
+🚀 Backend server is LIVE
+📡 Listening on http://0.0.0.0:5000
+=================================
+📍 Fetching data for 28.613899739297594, 77.20899984240532
+🌐 Fetching real-world data...
+🧠 Computing features...
+📊 Computing scores...
+💡 Generating insights...
+🔮 Generating predictions...

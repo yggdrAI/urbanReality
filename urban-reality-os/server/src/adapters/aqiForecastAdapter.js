@@ -81,7 +81,7 @@ async function fetchJson(url, opts = {}) {
       err.status = res.status;
       throw err;
     }
-    return res.json();
+    return await res.json();
   } catch (err) {
     if (err?.name === 'AbortError') {
       if (opts.signal?.aborted) {
@@ -142,6 +142,12 @@ export async function fetchStationForecastSeries(stationId, opts = {}) {
  * @param {{ location?: string, baseUrl?: string, signal?: AbortSignal, timeoutMs?: number }} [opts]
  * @returns {Promise<Array<{ id: string, name: string, latitude: number, longitude: number }>>}
  */
+export async function fetchStationHistory(station, opts = {}) {
+  const result = await fetchJson(`${baseUrl(opts)}/api/v1/station-history?station=${encodeURIComponent(station)}`, opts);
+  if (result?.station !== station || !Array.isArray(result.samples)) throw Error('Station archive mismatch');
+  return {...result, samples:result.samples.filter(r=>Number.isFinite(r.aqi) && r.aqi>=0 && r.aqi<=500 && parseApiTimestamp(r.timestamp))};
+}
+
 export async function fetchAqiStations(opts = {}) {
   const q = opts.location ? `?location=${encodeURIComponent(opts.location)}` : '';
   const url = `${baseUrl(opts)}/api/v1/stations${q}`;
@@ -303,7 +309,7 @@ export function buildSurfaceAlert(surface) {
   for (const s of stations) {
     const cur = safeAqiNumber(s.current_aqi);
     const forecasts = s.forecasts || {};
-    for (const h of [6, 12, 24, 48, 72]) {
+    for (const h of [3, 6, 12, 24, 48, 72]) {
       const pred = safeAqiNumber(forecasts[`h${h}`]?.predicted_aqi);
       if (pred == null || pred < 201) continue;
       if (cur != null && cur >= 201) continue;
@@ -329,7 +335,7 @@ export function surfaceToGeoJSON(surface, horizon = 'current', selectedId = null
   for (const s of stations) {
     const lat = Number(s.latitude);
     const lon = Number(s.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (s.latitude == null || s.longitude == null || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat)>90 || Math.abs(lon)>180) continue;
     const aqi = aqiAtHorizon(s, horizon);
     features.push({
       type: 'Feature',
@@ -1122,7 +1128,7 @@ export async function fetchAqiModelMetrics(opts = {}) {
   return {
     byHorizon: byH,
     h1: byH[1] || null,
-    horizons: [1, 6, 12, 24, 48, 72]
+    horizons: [1, 3, 6, 12, 24, 48, 72]
       .map((h) => byH[h])
       .filter(Boolean),
     comparisonH1: Object.values(h1Models).sort(

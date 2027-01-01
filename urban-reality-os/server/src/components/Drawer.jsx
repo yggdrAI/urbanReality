@@ -327,11 +327,15 @@ const Drawer = memo(function Drawer({ open, onClose, safeMode, setSafeMode, onAc
                 open={intelOpen}
                 onToggle={() => setIntelOpen((v) => !v)}
               >
+                <NavItem label="City Overview" onClick={() => handleAction('city')} />
+                <NavItem label="Analytics" onClick={() => handleAction('analytics')} />
+                <NavItem label="Infrastructure" onClick={() => handleAction('infrastructure')} />
+                <NavItem label="Emergency Intelligence" onClick={() => handleAction('emergency')} />
                 <NavItem active={aqiMode} label="AQI Overview" onClick={() => handleAction('aqi-overview')} />
                 <NavItem active={aqiMode} label="AQI Forecast" onClick={() => handleAction('aqi-forecast')} />
                 <NavItem label="Pollution Hotspots" onClick={() => handleAction('aqi-hotspots')} />
-                <NavItem label="Environmental Layers" onClick={() => handleAction('layer-explorer')} />
-                <NavItem label="Fire Activity" muted onClick={() => handleAction('fire-activity')} />
+                <NavItem label="Environmental Intelligence" onClick={() => handleAction('environment')} />
+                <NavItem label="Fire Activity" onClick={() => handleAction('fire-activity')} />
               </Collapsible>
 
               <Collapsible

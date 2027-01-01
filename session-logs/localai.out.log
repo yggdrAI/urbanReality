@@ -1,0 +1,6 @@
+
+> urban-reality-gemini-backend@0.1.0 dev
+> node index.js
+
+Gemini backend running on http://0.0.0.0:3001
+AQI Gemini routes: /api/aqi-gemini/*  key=set

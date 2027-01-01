@@ -1,3 +1,4 @@
+import { GoogleLogin } from '@react-oauth/google';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -46,11 +47,14 @@ export function LoginModal({ onClose, isOpen }) {
     setIsLoading(true);
     try {
       if (mode === 'login') {
-        await login(email.trim(), password);
+        await login(email.trim(), password, rememberMe);
         success('Welcome back! 🎉', 3000);
       } else {
         await signup(email.trim(), password, name.trim());
-        success('Account created! 🚀', 3000);
+        setMode('login');
+        setPassword('');
+        success('Account created. Sign in with your password.', 5000);
+        return;
       }
 
       setEmail('');
@@ -59,8 +63,8 @@ export function LoginModal({ onClose, isOpen }) {
       setErrors({});
       setTimeout(() => onClose?.(), 300);
 
-      // If app has a dashboard route, navigate user there
-      window.location.href = '/dashboard';
+
+
     } catch (err) {
       if (err?.message?.toLowerCase().includes('invalid credentials') || err?.message?.toLowerCase().includes('user not found')) {
         setErrors((previous) => ({ ...previous, email: 'Invalid email or password', password: 'Invalid email or password' }));
@@ -71,12 +75,12 @@ export function LoginModal({ onClose, isOpen }) {
     } finally {
       setIsLoading(false);
     }
-  }, [mode, email, password, name, login, signup, success, error, onClose]);
+  }, [mode, email, password, name, login, signup, success, error, onClose, rememberMe]);
 
-  const handleGoogleLogin = useCallback(async () => {
+  const handleGoogleLogin = useCallback(async (token) => {
     setIsLoading(true);
     try {
-      const token = 'mock-google-' + Math.random().toString(36).slice(2);
+      if (!token) throw Error('No Google credential received');
       await loginWithGoogle(token);
       success('Google login successful! 🔐', 3000);
       setEmail('');
@@ -344,7 +348,16 @@ export function LoginModal({ onClose, isOpen }) {
                     {mode === 'login' && (
                       <button
                         type="button"
-                        onClick={() => success('Reset link sent', 3000)}
+                        onClick={async () => {
+                          if (!validateEmail(email)) return error('Enter your email first',3000);
+                          try {
+                            const res=await fetch((import.meta.env.VITE_BACKEND_URL || '')+'/api/auth/forgot-password',{
+                              method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email.trim()}),signal:AbortSignal.timeout(12000)
+                            });
+                            if (!res.ok) throw Error();
+                            success('Check your inbox if the account exists.',5000);
+                          } catch { error('Password reset unavailable',5000); }
+                        }}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -446,47 +459,10 @@ export function LoginModal({ onClose, isOpen }) {
                 </motion.button>
               </motion.form>
 
-              {/* Divider */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.18 }}
-                style={{ display: 'flex', gap: 12, margin: '20px 0', alignItems: 'center' }}
-              >
-                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.1)' }} />
-                <span style={{ fontSize: 12, color: '#94a3b8' }}>or continue with</span>
-                <div style={{ flex: 1, height: 1, background: 'rgba(255,255,255,0.1)' }} />
-              </motion.div>
-
-              {/* Google Button */}
-              <motion.button
-                disabled={isLoading}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.20 }}
-                whileHover={{ scale: !isLoading ? 1.02 : 1 }}
-                whileTap={{ scale: !isLoading ? 0.98 : 1 }}
-                onClick={handleGoogleLogin}
-                style={{
-                  width: '100%',
-                  padding: '11px 16px',
-                  background: 'rgba(255,255,255,0.06)',
-                  color: '#e2e8f0',
-                  border: '1.5px solid rgba(255,255,255,0.12)',
-                  borderRadius: 12,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  cursor: isLoading ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 10,
-                  opacity: isLoading ? 0.5 : 1,
-                }}
-              >
-                <span style={{ fontSize: 18 }}>🔵</span>
-                <span>Google</span>
-              </motion.button>
+              {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+                <GoogleLogin onSuccess={response=>handleGoogleLogin(response.credential)}
+                  onError={()=>error('Google sign-in unavailable',5000)} />
+              )}
 
               {/* Mode Toggle */}
               <motion.div

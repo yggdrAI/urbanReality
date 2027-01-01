@@ -1,0 +1,51 @@
+
+> urban-reality-os@0.1.0 build
+> vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 1731 modules transformed.
+rendering chunks...
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) C:/urbanReality/urban-reality-os/server/src/engines/MapEngine.js is dynamically imported by C:/urbanReality/urban-reality-os/server/src/simulation/SimulationClock.js, C:/urbanReality/urban-reality-os/server/src/ui/controls/DigitalTwinPanel.jsx, C:/urbanReality/urban-reality-os/server/src/ui/controls/DigitalTwinPanel.jsx, C:/urbanReality/urban-reality-os/server/src/ui/controls/DigitalTwinPanel.jsx but also statically imported by C:/urbanReality/urban-reality-os/server/src/components/AqiForecastPanel.jsx, C:/urbanReality/urban-reality-os/server/src/components/AqiMapWorkspace.jsx, C:/urbanReality/urban-reality-os/server/src/components/DebugPanel.jsx, C:/urbanReality/urban-reality-os/server/src/components/MapView.jsx, C:/urbanReality/urban-reality-os/server/src/components/TimeSlider.jsx, C:/urbanReality/urban-reality-os/server/src/components/TwinBuildingInspector.jsx, C:/urbanReality/urban-reality-os/server/src/components/map/cesium/CesiumScene.jsx, C:/urbanReality/urban-reality-os/server/src/engines/DigitalTwinEngine.js, C:/urbanReality/urban-reality-os/server/src/engines/MapStreamingEngine.js, C:/urbanReality/urban-reality-os/server/src/engines/MapVisualPresets.js, C:/urbanReality/urban-reality-os/server/src/engines/city/CityBuilderBootstrap.js, C:/urbanReality/urban-reality-os/server/src/engines/city/CitySimulationEngine.js, C:/urbanReality/urban-reality-os/server/src/hooks/useCameraControls.js, C:/urbanReality/urban-reality-os/server/src/hooks/useFloodAnimation.js, C:/urbanReality/urban-reality-os/server/src/hooks/useInteractions.js, C:/urbanReality/urban-reality-os/server/src/hooks/useKeyboardShortcuts.js, C:/urbanReality/urban-reality-os/server/src/hooks/useLayerSync.js, C:/urbanReality/urban-reality-os/server/src/hooks/useMapEngine.js, C:/urbanReality/urban-reality-os/server/src/hooks/useUrbanIntelligence.js, C:/urbanReality/urban-reality-os/server/src/simulation/useSimMapSelection.js, C:/urbanReality/urban-reality-os/server/src/ui/build/PlacementPreview.jsx, C:/urbanReality/urban-reality-os/server/src/ui/simulation/SelectionHighlight.jsx, C:/urbanReality/urban-reality-os/server/src/ui/simulation/intel/IntelMapOverlay.jsx, C:/urbanReality/urban-reality-os/server/src/ui/simulation/intel/format.js, C:/urbanReality/urban-reality-os/server/src/ui/workspace/Workspace.jsx, dynamic import will not move module into another chunk.
+
+[plugin:vite:reporter] [plugin vite:reporter] 
+(!) C:/urbanReality/urban-reality-os/server/src/engines/MapVisualPresets.js is dynamically imported by C:/urbanReality/urban-reality-os/server/src/components/Drawer.jsx, C:/urbanReality/urban-reality-os/server/src/components/Drawer.jsx but also statically imported by C:/urbanReality/urban-reality-os/server/src/engines/DigitalTwinEngine.js, C:/urbanReality/urban-reality-os/server/src/hooks/useLayerSync.js, C:/urbanReality/urban-reality-os/server/src/ui/controls/LayerSwitcher.jsx, dynamic import will not move module into another chunk.
+
+dist/assets/terrainWorker-smX7ICRL.js                    0.73 kB
+dist/assets/impactWorker-DrEQGoad.js                     0.81 kB
+dist/assets/simulationWorker-CM6DaMyk.js                 0.97 kB
+dist/assets/elevationIntelligenceWorker-C8qDOLO3.js      0.97 kB
+dist/assets/heatDynamicsWorker-jzMpNcoq.js               1.02 kB
+dist/assets/mapStreamingWorker-Bdr6Dil1.js               1.16 kB
+dist/assets/geospatialIngestWorker-B4XoTN2A.js           1.74 kB
+dist/index.html                                          2.02 kB
+dist/assets/floodPropagationWorker-DhQcn5CB.js           2.30 kB
+dist/assets/buildingSubmersionWorker-DWaPrXm8.js         2.50 kB
+dist/assets/satelliteWorker-Bsw-McMj.js                  2.70 kB
+dist/assets/planningWorker-CTDuk1HQ.js                   3.50 kB
+dist/assets/CesiumScene-1Jux1ukT.css                    24.40 kB
+dist/assets/MapView-Xp5_86Am.css                        67.88 kB
+dist/assets/index-Bf24w5Lc.css                          69.94 kB
+dist/assets/charts-BrfQ-Is_.js                           0.06 kB
+dist/assets/DevGuard-jB5r4AsH.js                         0.43 kB
+dist/assets/TerrainPanel-BIKofR0t.js                     0.65 kB
+dist/assets/TrafficPanel-Bna937eR.js                     0.91 kB
+dist/assets/FacilityPanel-wU36FEk2.js                    1.64 kB
+dist/assets/vendor-LMPXd7Jd.js                           3.79 kB
+dist/assets/DebugPanel-DoJfTGiq.js                      13.98 kB
+dist/assets/CesiumScene-DQ1FxWHH.js                     17.00 kB
+dist/assets/index-BHk0g9qn.js                           18.95 kB
+dist/assets/AqiMapWorkspace-Di498zYY.js                 32.88 kB
+dist/assets/AqiForecastPanel-Dvq53YEt.js                52.50 kB
+dist/assets/ui-BDKlkH4F.js                             134.93 kB
+dist/assets/index-CVnsEHnr.js                          251.20 kB
+dist/assets/maplibre-CPCgBzS8.js                     1,046.79 kB
+dist/assets/deck-BZxgPIWP.js                         1,053.26 kB
+dist/assets/MapView-zg5up_aA.js                      2,910.44 kB
+
+(!) Some chunks are larger than 600 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 25.12s

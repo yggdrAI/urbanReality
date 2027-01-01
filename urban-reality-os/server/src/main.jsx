@@ -6,7 +6,8 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import { addResourceHints } from "./utils/performance";
 import runtimePerfMonitor from "./core/RuntimePerfMonitor";
 import VideoIntro from "./components/system/VideoIntro";
-import MapCompareDemo from "./pages/MapCompareDemo";
+const MapCompareDemo = lazy(() => import("./pages/MapCompareDemo"));
+const PasswordReset = lazy(() => import("./ui/components/PasswordReset"));
 
 // Inject DNS prefetch and preconnect tags early
 addResourceHints();
@@ -147,8 +148,10 @@ function RootApp() {
   return (
     <AppWrapper>
       <AuthProvider>
-        {DEMO_MODE === 'compare' ? (
-          <MapCompareDemo />
+        {location.pathname.startsWith('/reset/') ? (
+          <Suspense fallback={<LoadingFallback />}><PasswordReset /></Suspense>
+        ) : DEMO_MODE === 'compare' ? (
+          <Suspense fallback={<LoadingFallback />}><MapCompareDemo /></Suspense>
         ) : (
           <>
             {!introFinished && <VideoIntro onFinish={handleIntroFinish} />}

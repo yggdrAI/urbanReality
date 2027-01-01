@@ -1,0 +1,65 @@
+INFO:     127.0.0.1:55272 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55281 - "GET /api/v1/station-history?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63074 - "GET /api/v1/station-history?station=unknown HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50581 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64162 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50321 - "POST /analyze HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50321 - "POST /score HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:50321 - "POST /predict HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:51677 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64407 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2027-01-01 16:18:23,559 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:50582 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+2027-01-01 16:18:44,491 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:18:45,443 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:18:45,444 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:63268 - "GET /api/v1/station-history?station=DEL_AV HTTP/1.1" 200 OK
+2027-01-01 16:18:47,508 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+2027-01-01 16:18:49,321 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+2027-01-01 16:18:49,327 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2027-01-01 16:18:51,521 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:18:51,522 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:52553 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+2027-01-01 16:19:10,710 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:19:10,733 | WARNING | data_collection | CPCB live fetch returned no records.
+2027-01-01 16:19:11,331 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:19:11,333 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:61900 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58590 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58589 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59231 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2027-01-01 16:19:12,311 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:19:12,312 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:50784 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+2027-01-01 16:19:15,176 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2027-01-01 16:19:15,243 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:54522 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51605 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+2027-01-01 16:19:29,393 | WARNING | api.handlers | map-surface forecast failed for DEL_ITO: [WinError 5] Access is denied: 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.4af4683bea5c4fcea3adb408066d4dca.tmp.parquet' -> 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:54523 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62858 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+2027-01-01 16:19:44,442 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:52655 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52656 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55410 - "GET /api/v1/station-history?station=DEL_AV HTTP/1.1" 200 OK
+2027-01-01 16:19:49,877 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:55411 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59151 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51371 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51372 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50580 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63398 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63400 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63399 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63639 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54521 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51370 - "GET /api/v1/explainability/local?station=DEL_AV&horizon=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50992 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50993 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52875 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52877 - "GET /api/v1/health HTTP/1.1" 200 OK
+2027-01-01 16:21:05,879 | WARNING | api.handlers | map-surface forecast failed for DEL_MM: [WinError 5] Access is denied: 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.61fffc8656e542d9bf9da39ca6ac90d6.tmp.parquet' -> 'C:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:52876 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60156 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54832 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54831 - "GET /api/v1/metrics HTTP/1.1" 200 OK

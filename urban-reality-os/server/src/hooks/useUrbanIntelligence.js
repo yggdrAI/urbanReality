@@ -24,6 +24,7 @@ import CitySimulationEngine from '../engines/city/CitySimulationEngine';
 import CitySimulationLayerPlugin from '../layers/CitySimulationLayerPlugin';
 import ProceduralPlacementRenderer from '../renderers/ProceduralPlacementRenderer';
 import { bootstrapCityBuilder } from '../engines/city/CityBuilderBootstrap';
+import { bootstrapSimulationCore } from '../simulation/index.js';
 
 // Layer Plugins
 import PredictionLayerPlugin from '../layers/PredictionLayerPlugin';
@@ -96,6 +97,8 @@ function waitForStyleReady(map, timeoutMs = 20000) {
         finalize();
         return;
       }
+      // Tile and optional layer errors can arrive while the base style is loading.
+      if (err?.sourceId || err?.tile || /non-existing layer/i.test(err?.error?.message || '')) return;
       finalize(new Error(err?.error?.message || err?.message || 'Map style failed to load'));
     };
 
@@ -179,10 +182,18 @@ export default function useUrbanIntelligence() {
         buildEngine,
         trafficEngine,
       });
-      citySimulationEngine.start();
-      citySimulationEngine.setSpeed('normal');
+      // Phase 3: do NOT auto-start. User must Play via CityGameHUD → StartSimulation command.
+      citySimulationEngine.setSpeed('paused');
+      if (citySimulationEngine._state?.running) {
+        citySimulationEngine.stop();
+      }
+      bootstrapSimulationCore({
+        buildEngine,
+        cityEngine: citySimulationEngine,
+        map: mapEngine.getMap?.(),
+      });
 
-      console.log('[Engines] All engines initialized (including city simulation)');
+      console.log('[Engines] All engines initialized (city simulation paused until Play)');
 
       // ═══════════════════════════════════════════════════════════
       // STEP 3: Register layer plugins

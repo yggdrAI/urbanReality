@@ -1,0 +1,295 @@
+INFO:     127.0.0.1:58175 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63459 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63469 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61094 - "GET /api/v1/locations HTTP/1.1" 200 OK
+2026-12-01 11:18:34,824 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:00,884 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:00,886 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:61094 - "GET /api/v1/current HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61094 - "GET /api/v1/forecast HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61094 - "GET /api/v1/model-info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62081 - "GET /api/v1/locations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62082 - "GET /api/v1/stations HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62080 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62083 - "GET /api/v1/current HTTP/1.1" 200 OK
+2026-12-01 11:19:31,316 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:62084 - "GET /api/v1/forecast/delhi HTTP/1.1" 200 OK
+2026-12-01 11:19:31,411 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,424 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,427 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,429 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,441 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,444 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,446 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:31,452 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:62081 - "GET /api/v1/forecast HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62083 - "GET /api/v1/pollutants HTTP/1.1" 500 Internal Server Error
+INFO:     127.0.0.1:62081 - "GET /api/v1/weather?location=delhi HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62143 - "GET /api/v1/fire-activity HTTP/1.1" 200 OK
+2026-12-01 11:19:42,450 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/1
+2026-12-01 11:19:44,434 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/1
+INFO:     127.0.0.1:63781 - "GET /api/v1/nasa-fires?day_range=1 HTTP/1.1" 200 OK
+2026-12-01 11:19:47,969 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/1
+2026-12-01 11:19:49,933 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/1
+2026-12-01 11:19:49,937 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:19:57,857 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:57,858 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:57,858 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:57,858 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:57,858 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:57,859 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:57,982 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:57,982 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:57,982 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:57,989 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:57,989 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:57,989 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:58,027 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:58,029 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:58,090 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:58,090 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:19:58,090 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:19:58,090 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:62082 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=false&warm_batch=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57596 - "GET /api/v1/nasa-aerosol?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62080 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+2026-12-01 11:20:15,848 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:20:15,854 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:50788 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=1&include_aerosol=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62080 - "GET /api/v1/model-info HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50788 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62080 - "GET /api/v1/features HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50788 - "GET /api/v1/factors/availability HTTP/1.1" 200 OK
+2026-12-01 11:20:16,992 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:62080 - "GET /api/v1/experimental/horizon-forecast?station=DEL_AV&horizon=12 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:50788 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50487 - "GET /api/v1/regional-transport?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50788 - "GET /api/v1/ablation HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50487 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+2026-12-01 11:20:19,107 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:62082 - "GET /api/v1/fire-influence-validation?stations=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62080 - "GET /api/v1/explainability/local?station=DEL_AV&horizon=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61969 - "GET /api/v1/health HTTP/1.1" 200 OK
+2026-12-01 11:23:31,491 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:23:31,492 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:55555 - "GET /api/v1/health HTTP/1.1" 200 OK
+2026-12-01 11:23:31,516 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:50396 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2026-12-01 11:23:42,256 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:23:42,256 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:23:42,272 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:64410 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53577 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2026-12-01 11:23:57,690 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:23:57,695 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:23:58,351 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:23:58,352 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:23:58,352 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:23:58,352 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:53385 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+2026-12-01 11:24:08,300 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:24:08,313 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:24:08,314 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:24:08,332 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:24:08,345 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:24:08,346 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:24:08,756 | WARNING | api.handlers | map-surface forecast failed for DEL_AV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:52072 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+2026-12-01 11:24:09,191 | WARNING | api.handlers | map-surface forecast failed for DEL_ALI: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:24:12,743 | WARNING | api.handlers | map-surface forecast failed for DEL_DWK: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:60325 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65271 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51965 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+2026-12-01 11:24:17,206 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+2026-12-01 11:24:19,747 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:51613 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61757 - "GET /api/v1/explainability/local?station=DEL_AV&horizon=6 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57285 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55407 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59354 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:24:46,444 | WARNING | api.handlers | map-surface forecast failed for DEL_ITO: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:24:55,397 | WARNING | api.handlers | map-surface forecast failed for DEL_JLN: [WinError 2] The system cannot find the file specified: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:25:03,066 | WARNING | api.handlers | map-surface forecast failed for DEL_KSR: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:63390 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53786 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:25:15,140 | WARNING | api.handlers | map-surface forecast failed for DEL_LOD: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:19,039 | WARNING | api.handlers | map-surface forecast failed for DEL_MDC: malloc of size 3553852224 failed
+2026-12-01 11:26:21,811 | WARNING | api.handlers | map-surface forecast failed for DEL_MDC: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:23,105 | WARNING | api.handlers | map-surface forecast failed for DEL_LOD: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:23,107 | WARNING | api.handlers | map-surface forecast failed for DEL_MDC: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:24,819 | WARNING | api.handlers | map-surface forecast failed for DEL_MM: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:50606 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:26:32,974 | WARNING | api.handlers | map-surface forecast failed for DEL_MUN: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:32,996 | WARNING | api.handlers | map-surface forecast failed for DEL_MUN: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:54279 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:26:40,017 | WARNING | api.handlers | map-surface forecast failed for DEL_MM: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:54436 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:26:45,249 | WARNING | api.handlers | map-surface forecast failed for DEL_MUN: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:45,254 | WARNING | api.handlers | map-surface forecast failed for DEL_MUN: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:26:46,482 | WARNING | api.handlers | map-surface forecast failed for DEL_MM: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:55741 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53179 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62830 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56434 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:26:54,076 | WARNING | api.handlers | map-surface forecast failed for DEL_NAR: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:27:02,466 | WARNING | api.handlers | map-surface forecast failed for DEL_OKH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:51727 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:27:10,417 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:10,428 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:10,649 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:53441 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:27:17,934 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:17,958 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:63749 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:27:25,445 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:25,445 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:33,401 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:33,402 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:27:37,371 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:37,372 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:37,596 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:37,620 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:38,412 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:38,413 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:41,366 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:27:42,510 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:27:44,294 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:44,298 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:44,405 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:44,429 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:49,154 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:27:52,542 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:55,168 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:56,878 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:58,632 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:27:59,524 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:27:59,524 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:28:03,085 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:28:04,834 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:28:44,261 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,177 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,576 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,353 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,584 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:45,140 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: malloc of size 3553852224 failed
+2026-12-01 11:28:44,584 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,594 | WARNING | live_inference | live obs parquet unreadable (Column 2 named aqi expected length 30 but got length 29); treating as empty.
+2026-12-01 11:28:44,595 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,595 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,595 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,595 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,185 | WARNING | live_inference | live obs parquet unreadable (Column 2 named aqi expected length 30 but got length 29); treating as empty.
+2026-12-01 11:28:44,596 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,410 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,242 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,597 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:44,601 | WARNING | live_inference | Ignoring unreadable live obs parquet (Column 2 named aqi expected length 30 but got length 29); rewriting.
+2026-12-01 11:28:45,801 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: 
+2026-12-01 11:28:45,841 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:51008 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:28:45,848 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:45,878 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:45,902 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:45,911 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:45,927 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:45,987 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,042 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,098 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,129 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,474 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,474 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,507 | WARNING | api.handlers | map-surface forecast failed for DEL_PB: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:46,513 | WARNING | api.handlers | map-surface forecast failed for DEL_PUS: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:50,974 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:50,978 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:50,978 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:50,980 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:50,992 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:50,997 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,000 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,026 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,091 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,111 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,118 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,128 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,134 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,143 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:28:51,147 | WARNING | api.handlers | map-surface forecast failed for DEL_ROH: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:62650 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60273 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57108 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60634 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54021 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51545 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54361 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54714 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50333 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54741 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:29:25,656 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [Errno 13] Permission denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp'
+2026-12-01 11:29:41,309 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: malloc of size 3553852224 failed
+2026-12-01 11:29:45,462 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: malloc of size 3553852224 failed
+2026-12-01 11:29:46,550 | WARNING | api.handlers | map-surface forecast failed for DEL_SV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:46,594 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:46,594 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:46,614 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:49,638 | WARNING | api.handlers | map-surface forecast failed for DEL_SV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:51,690 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:51,690 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:51,691 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:29:51,693 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: [WinError 2] The system cannot find the file specified: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:51812 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:29:54,352 | WARNING | live_inference | Ignoring unreadable live obs parquet (ZSTD decompression failed: Src size is incorrect); rewriting.
+2026-12-01 11:30:06,012 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: malloc of size 3553852224 failed
+2026-12-01 11:30:06,451 | WARNING | api.handlers | map-surface forecast failed for DEL_RKP: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:30:08,399 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:30:08,927 | WARNING | api.handlers | map-surface forecast failed for DEL_SV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:30:08,927 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:30:10,724 | WARNING | api.handlers | map-surface forecast failed for DEL_SV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:30:10,725 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: [WinError 5] Access is denied: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:56935 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:30:26,492 | WARNING | forecast | Direct model h=48 failed (); using recursive.
+2026-12-01 11:30:26,812 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: malloc of size 70092608 failed
+2026-12-01 11:30:27,006 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: malloc of size 25682304 failed
+2026-12-01 11:30:27,416 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: realloc of size 33554432 failed
+INFO:     127.0.0.1:54006 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:30:28,364 | WARNING | api.handlers | map-surface forecast failed for DEL_SAM: [WinError 2] The system cannot find the file specified: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+2026-12-01 11:30:29,706 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:58745 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52131 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64835 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:31:08,944 | WARNING | api.handlers | map-surface forecast failed for DEL_VV: malloc of size 3553852224 failed
+INFO:     127.0.0.1:55229 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:31:13,379 | WARNING | api.handlers | map-surface forecast failed for DEL_WAZ: malloc of size 3553852224 failed
+INFO:     127.0.0.1:53104 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64418 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:35:04,719 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:35:04,720 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:35:10,542 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+INFO:     127.0.0.1:60935 - "GET /api/v1/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51112 - "GET /api/v1/stations HTTP/1.1" 200 OK
+2026-12-01 11:35:30,730 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:35:30,730 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:35:30,751 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:35:30,752 | WARNING | data_collection | CPCB live fetch returned no records.
+2026-12-01 11:35:31,003 | WARNING | api.handlers | map-surface forecast failed for DEL_WAZ: [WinError 32] The process cannot access the file because it is being used by another process: 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet.tmp' -> 'F:\\urbanReality\\urban-reality-os\\AQI_Forecasting\\data\\processed\\live_cpcb_observations.parquet'
+INFO:     127.0.0.1:53886 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:35:36,367 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:35:36,391 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:60936 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64980 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53841 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53842 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54207 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK
+2026-12-01 11:35:42,378 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_SNPP_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_SNPP_NRT/72.0,24.5,82.0,34.0/3
+2026-12-01 11:35:44,289 | ERROR | services.nasa_firms_live | FIRMS request failed: VIIRS_NOAA20_NRT: 400 Client Error: Bad Request for url: https://firms.modaps.eosdis.nasa.gov/api/area/csv/aa4e0c03fc05bef0b76c4df0a3036457/VIIRS_NOAA20_NRT/72.0,24.5,82.0,34.0/3
+INFO:     127.0.0.1:62040 - "GET /api/v1/nasa-fire-impact?station=DEL_AV&day_range=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63262 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52095 - "GET /api/v1/ncr-map-surface?location=delhi&include_forecasts=true&warm_batch=4 HTTP/1.1" 200 OK
+2026-12-01 11:50:05,307 | INFO | data_collection | Fetching CPCB live AQI for city=Delhi
+2026-12-01 11:50:31,539 | ERROR | data_collection | CPCB timeout for Delhi — aborting remaining cities
+2026-12-01 11:50:31,540 | WARNING | data_collection | CPCB live fetch returned no records.
+INFO:     127.0.0.1:59377 - "GET /api/v1/station-card?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57993 - "GET /api/v1/forecast?station=DEL_AV HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57378 - "GET /api/v1/explainability/groups HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57377 - "GET /api/v1/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55530 - "GET /api/v1/data-freshness HTTP/1.1" 200 OK

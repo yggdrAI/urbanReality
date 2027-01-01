@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react';
 import MapEngine from '../../engines/MapEngine';
 import useMapStore from '../../store/useMapStore';
-import CitySimulationEngine from '../../engines/city/CitySimulationEngine';
 import EventBus from '../../core/EventBus';
 import { getBuildingByType } from '../../core/building/BuildingRegistry';
+import SimulationInteraction from '../../simulation/SimulationInteractionController.js';
 
+/**
+ * Placement gesture layer — ephemeral preview only.
+ * Click → CONFIRMING (Phase 5 UX). Apply → SimulationInteraction.confirmPlacement.
+ */
 export default function PlacementPreview({ buildEngine, isPlacing, selectedBuilding }) {
   const setNotification = useMapStore((s) => s.setNotification);
   const mapReady = useMapStore((s) => s.mapReady);
@@ -23,6 +27,31 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
   const shiftHeldRef = useRef(false);
   const lastPaintCellRef = useRef('');
 
+  const commitPlacement = async (manager, map) => {
+    const result = await SimulationInteraction.confirmPlacement({
+      buildEngine: manager,
+      map,
+    });
+    if (!result.success) {
+      const msg = result.errors?.[0]?.message || 'Invalid placement';
+      setNotification(msg);
+      return null;
+    }
+    return result.result?.placement || true;
+  };
+
+  /** Phase 5: freeze preview and enter CONFIRMING — do not mutate yet. */
+  const armConfirm = async (manager) => {
+    if (!manager?.preview) {
+      setNotification('Move cursor over a valid location first');
+      return;
+    }
+    const result = await SimulationInteraction.beginConfirming(manager.preview);
+    if (!result?.success) {
+      setNotification(result?.errors?.[0]?.message || 'Cannot confirm');
+    }
+  };
+
   const paintZoneAt = (pointer, erase = false) => {
     const type = selectedBuildingRef.current;
     const def = getBuildingByType(type);
@@ -30,17 +59,24 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
 
     const density = useMapStore.getState().cityGame?.zoningDensity || 'medium';
     const radius = useMapStore.getState().cityGame?.zoningBrushRadius ?? 1;
+    const cellKey = `${Math.round(pointer.lng * 1e5)}_${Math.round(pointer.lat * 1e5)}_${erase ? 'e' : 'p'}`;
+    if (cellKey === lastPaintCellRef.current) return;
+    lastPaintCellRef.current = cellKey;
 
-    if (erase) {
-      CitySimulationEngine.eraseZone(pointer, radius);
-      return;
-    }
-    CitySimulationEngine.paintZone(pointer, def.zoneType, density, radius);
+    SimulationInteraction.paintZone(pointer, {
+      erase,
+      zoneType: def.zoneType,
+      density,
+      radius,
+    }).then((result) => {
+      if (result?.success) {
+        EventBus.emit('zoning:painted', { zoneType: def.zoneType });
+      }
+    }).catch(() => {});
   };
 
-  // Strict placement state machine that persists across re-renders.
   const roadStateRef = useRef({
-    mode: 'idle', // idle | placing-road
+    mode: 'idle',
     roadStart: null,
     roadEnd: null,
     axisLock: null,
@@ -68,6 +104,9 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
 
   useEffect(() => {
     buildEngineRef.current = buildEngine;
+    if (buildEngine) {
+      SimulationInteraction.setDeps({ buildEngine });
+    }
   }, [buildEngine]);
 
   useEffect(() => {
@@ -81,6 +120,7 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
     isPlacingRef.current = isPlacing;
     if (!isPlacing) {
       resetRoadState();
+      SimulationInteraction.setEphemeralPreview(null);
     }
   }, [isPlacing]);
 
@@ -207,7 +247,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       if (def?.isZoneBrush) {
         if (zonePaintDraggingRef.current) {
           paintZoneAt(snappedPointer, shiftHeldRef.current);
-          EventBus.emit('zoning:painted', { zoneType: def.zoneType });
         }
         return;
       }
@@ -224,6 +263,11 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
         type,
         location: snappedPointer,
         map,
+      });
+      SimulationInteraction.setEphemeralPreview(manager.preview || {
+        type,
+        location: snappedPointer,
+        isValid: true,
       });
     };
 
@@ -245,7 +289,7 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       }
     };
 
-    const onMouseDown = (event) => {
+    const onMouseDown = async (event) => {
       const button = Number.isFinite(event?.button) ? event.button : event?.originalEvent?.button;
       if (Number.isFinite(button) && button !== 0) return;
       if (!isPointerInMapCanvas(event)) return;
@@ -260,15 +304,14 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
         if (!manager || !isPlacingRef.current || !type || !pointer) return;
 
         const def = getBuildingByType(type);
-    if (def?.isZoneBrush) {
-      zonePaintDraggingRef.current = true;
-      paintZoneAt(pointer, event.shiftKey);
-      EventBus.emit('zoning:painted', { zoneType: def.zoneType });
-      setNotification(event.shiftKey
-        ? 'Erasing zone'
-        : `${def.name} painted — drag to paint, Shift+click to erase`);
-      return;
-    }
+        if (def?.isZoneBrush) {
+          zonePaintDraggingRef.current = true;
+          paintZoneAt(pointer, event.shiftKey);
+          setNotification(event.shiftKey
+            ? 'Erasing zone'
+            : `${def.name} painted — drag to paint, Shift+click to erase`);
+          return;
+        }
 
         if (type === 'road' || type === 'road_highway' || type === 'road_arterial') {
           const state = roadStateRef.current;
@@ -287,7 +330,7 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
               manager.updateRoadPlacement?.(previewEnd, map);
             }
             updateRoadPreviewFromState(map, pointer);
-            manager.confirmPlacement?.(map);
+            await commitPlacement(manager, map);
             resetRoadState();
           }
         } else {
@@ -296,7 +339,12 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
             location: pointer,
             map,
           });
-          manager.confirmPlacement?.(map);
+          const valid = Boolean(manager.preview?.isValid ?? manager.preview?.valid);
+          if (!valid) {
+            setNotification(manager.preview?.reason || 'Invalid placement');
+            return;
+          }
+          await armConfirm(manager);
           resetRoadState();
         }
       } catch (error) {
@@ -309,7 +357,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       }
     };
 
-    // Keep preview updates alive while dragging roads in case event frequency drops.
     const previewLoop = () => {
       if (selectedBuildingRef.current === 'road' && latestPointerRef.current) {
         updateRoadPreviewFromState(map, latestPointerRef.current);
@@ -356,36 +403,6 @@ export default function PlacementPreview({ buildEngine, isPlacing, selectedBuild
       canvas.style.cursor = previousCursor;
     };
   }, [mapReady, isPlacing, selectedBuilding, setNotification]);
-
-  useEffect(() => {
-    if (!buildEngine) return undefined;
-
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        // ✅ Guarantee state reset before event emission.
-        const wasDragging = roadStateRef.current.mode === 'placing-road';
-        resetRoadState();
-        buildEngine.cancelPreview?.();
-        setNotification('Placement cancelled');
-      }
-
-      if (event.key.toLowerCase() === 'r') {
-        if (selectedBuildingRef.current === 'road') {
-          buildEngine.toggleRoadAxisLock?.();
-        } else {
-          buildEngine.rotateSelected?.();
-        }
-      }
-
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
-        event.preventDefault();
-        buildEngine.undo?.();
-      }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [buildEngine, setNotification]);
 
   return null;
 }

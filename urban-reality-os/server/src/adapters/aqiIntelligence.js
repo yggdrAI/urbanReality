@@ -163,7 +163,7 @@ export function buildAlertFeed(surface, { stationDecision = null, stationName = 
   let earliestCross = null;
   for (const s of stations) {
     const cur = safeAqiNumber(s.current_aqi);
-    for (const h of [6, 12, 24, 48, 72]) {
+    for (const h of [3, 6, 12, 24, 48, 72]) {
       const pred = safeAqiNumber(s.forecasts?.[`h${h}`]?.predicted_aqi);
       if (pred == null) continue;
       const crosses = pred >= 301 && (cur == null || cur < 301);

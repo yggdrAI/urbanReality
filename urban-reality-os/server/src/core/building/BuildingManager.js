@@ -430,6 +430,22 @@ export default class BuildingManager {
   }
 
   confirmPlacement(map = null) {
+    // Phase 3: prefer CommandBus.dispatch(PlaceAsset). Direct calls warn in DEV.
+    if (!this.__urCommandContext) {
+      try {
+        // Lazy import avoids circular init with simulation/index
+        import('../../simulation/DevGuard.js').then((mod) => {
+          mod.warnDirectMutation('BuildingManager.confirmPlacement', {
+            recommendedCommand: 'PlaceAsset',
+            caller: 'BuildingManager.confirmPlacement',
+            entity: this.preview?.type || this.selectedBuilding,
+          });
+        }).catch(() => {});
+      } catch {
+        /* ignore */
+      }
+    }
+
     if (!this.preview) {
       throw new Error('No active preview');
     }

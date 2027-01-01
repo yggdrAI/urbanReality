@@ -15,7 +15,7 @@ function round3(v) {
 }
 
 function isFiniteNumber(v) {
-  return Number.isFinite(Number(v));
+  return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
 }
 
 function buildBackendUrl(path, params = {}) {
@@ -38,22 +38,14 @@ function normalizeOpenWeather(payload, city) {
   const so2 = null;
   const aqi = isFiniteNumber(payload.aqi) ? Number(payload.aqi) : null;
 
-  // CO2 proxy estimate in ppm using pollutant signature.
-  const co2 = (pm25 != null || no2 != null || o3 != null)
-    ? Math.max(370, Math.min(900, 385 + (pm25 ?? 0) * 1.8 + (no2 ?? 0) * 0.9 + (o3 ?? 0) * 0.25))
-    : null;
-  const o2 = pm25 != null || no2 != null
-    ? Math.max(18, Math.min(22, 21.1 - (pm25 ?? 0) * 0.008 - (no2 ?? 0) * 0.0015))
-    : null;
-  const temperature = 22 + (pm25 ?? 0) * 0.03 + (o3 ?? 0) * 0.015;
-  const humidity = Math.max(20, Math.min(95, 68 + (pm10 ?? 0) * 0.05 - (no2 ?? 0) * 0.1));
+  const co2 = null, o2 = null, temperature = null, humidity = null;
 
   return {
     lat: city.lat,
     lng: city.lng,
     city: city.name,
-    source: 'openweather',
-    timestamp: Date.now(),
+    source: 'OpenWeather · PM2.5 estimate',
+    timestamp: payload.observedAt,
     aqi,
     pm25,
     pm10,
@@ -226,8 +218,8 @@ class EnvironmentalLayerEngine {
           const no2 = find('no2');
           const o3 = find('o3');
           const so2 = find('so2');
-          const aqi = Number.isFinite(pm25) ? Math.max(0, Math.min(500, pm25 * 2.1 + (Number.isFinite(pm10) ? pm10 * 0.4 : 0))) : null;
-          const co2 = Number.isFinite(pm25) ? 385 + pm25 * 2.2 + (Number.isFinite(no2) ? no2 * 0.8 : 0) : null;
+          const aqi = null; // OpenAQ sensor concentrations alone are not an AQI.
+          const co2 = null; // CO₂ is not derivable from particulate concentrations.
 
           return {
             lat: latValue,
@@ -255,7 +247,7 @@ class EnvironmentalLayerEngine {
   }
 
   async _fetchOpenAQBatch() {
-    const apiKey = import.meta.env.VITE_OPENAQ_API_KEY || '';
+
 
     try {
       const url = buildBackendUrl('/api/openaq/locations', {
@@ -264,9 +256,7 @@ class EnvironmentalLayerEngine {
         radius: 1600000,
         limit: 60,
       });
-      const headers = {};
-      if (apiKey) headers['X-API-Key'] = apiKey;
-      const res = await fetch(url, { headers });
+      const res = await fetch(url, {signal:AbortSignal.timeout(10000)});
       if (!res.ok) return [];
       const json = await res.json();
       const results = json?.results || [];
@@ -283,8 +273,8 @@ class EnvironmentalLayerEngine {
         const no2 = find('no2');
         const o3 = find('o3');
         const so2 = find('so2');
-        const aqi = Number.isFinite(pm25) ? Math.max(0, Math.min(500, pm25 * 2.1 + (Number.isFinite(pm10) ? pm10 * 0.4 : 0))) : null;
-        const co2 = Number.isFinite(pm25) ? 385 + pm25 * 2.2 + (Number.isFinite(no2) ? no2 * 0.8 : 0) : null;
+        const aqi = null; // OpenAQ sensor concentrations alone are not an AQI.
+        const co2 = null; // CO₂ is not derivable from particulate concentrations.
 
         return {
           lat: Number(coords.latitude),
@@ -299,15 +289,7 @@ class EnvironmentalLayerEngine {
           so2: Number.isFinite(so2) ? so2 : null,
           o3: Number.isFinite(o3) ? o3 : null,
           co2: Number.isFinite(co2) ? co2 : null,
-          o2: Number.isFinite(pm25) || Number.isFinite(no2)
-            ? Math.max(18, Math.min(22, 21.1 - (Number.isFinite(pm25) ? pm25 : 0) * 0.008 - (Number.isFinite(no2) ? no2 : 0) * 0.0015))
-            : null,
-          temperature: Number.isFinite(pm25) || Number.isFinite(o3)
-            ? 22 + (Number.isFinite(pm25) ? pm25 : 0) * 0.03 + (Number.isFinite(o3) ? o3 : 0) * 0.015
-            : null,
-          humidity: Number.isFinite(pm10) || Number.isFinite(no2)
-            ? Math.max(20, Math.min(95, 68 + (Number.isFinite(pm10) ? pm10 : 0) * 0.05 - (Number.isFinite(no2) ? no2 : 0) * 0.1))
-            : null,
+          o2: null, temperature: null, humidity: null,
         };
       }).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
     } catch {

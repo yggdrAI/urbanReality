@@ -1,0 +1,10 @@
+
+> urban-reality-os@0.1.0 dev
+> vite --host 127.0.0.1
+
+Re-optimizing dependencies because vite config has changed
+
+  VITE v5.4.21  ready in 2398 ms
+
+  ➜  Local:   http://127.0.0.1:5173/
+  ➜  press h + enter to show help
