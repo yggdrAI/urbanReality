@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import useStore from '../../store/useMapStore';
+import {horizons,horizonLabel} from './horizons';
 
 /*
  * Urban Reality OS — shared UI primitives.
@@ -69,7 +70,6 @@ const paths={
  cloud:'M17.5 19H8a6 6 0 111.7-11.8A7 7 0 0121 12.5 3.5 3.5 0 0117.5 19z',
  fullscreen:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 };
-export const iconNames=Object.keys(paths);
 export function Icon({name,size=18}){return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]||paths.layers}/></svg>}
 
 export function Tool({icon,label,quiet,badge,...props}){
@@ -112,8 +112,6 @@ export function Panel({title,subtitle,children,icon,close,wide=false,side='left'
  </aside>,document.body)
 }
 
-export const horizons=['current',3,6,12,24,48,72];
-export const horizonLabel=h=>h==='current'?'Now':'+'+h+'h';
 
 export function Track({label,value,max,onChange,text}){
  return <input className="os-track" type="range" min="0" max={max} value={value} aria-label={label} aria-valuetext={text} onChange={e=>onChange(Number(e.target.value))} style={{'--filled':100*value/max+'%'}}/>

@@ -22,6 +22,7 @@ const num = (...values) => {
   return null;
 };
 const fmt = (v, digits = 0, unit = '') => (v == null ? '—' : `${Number(v).toFixed(digits)}${unit}`);
+const Est = ({ on }) => (on ? <span className="ur-est">est.</span> : null);
 
 const ContextCard = memo(function ContextCard({
   activeLocation,
@@ -141,7 +142,6 @@ const ContextCard = memo(function ContextCard({
   const confidenceTone = confidence === 'high' ? 'var(--ur-good)' : confidence === 'medium' ? 'var(--ur-warn)' : 'var(--ur-poor)';
   const loadingBrain = Boolean(activeLocation?.isInitialLoading && !locationData?.cityBrain && !intelligence);
   const aqiColor = categoryColorFromAqi(model?.aqi);
-  const Est = ({ on }) => (on ? <span className="ur-est">est.</span> : null);
 
   return (
     <AnimatePresence>

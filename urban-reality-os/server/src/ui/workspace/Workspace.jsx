@@ -87,7 +87,7 @@ function Analytics() {
       </select>}>
       {question==='rise' && horizon==='current' && <p>Select a future horizon on the timeline to compare against the latest reading.</p>}
       {!ranked.length && <p>No matching station values.</p>}
-      <div className="ur-rank">{ranked.slice(0,10).map(({station:s,value,date,source,kind,category,delta},i)=>
+      <div className="ur-rank">{ranked.slice(0,10).map(({station:s,value,date,kind,category,delta},i)=>
         <button key={s.station_id} onClick={()=>{
           state().setAqiForecastStationId(s.station_id);state().setAqiIntelligenceOpen(true);
           focus([s.longitude,s.latitude],13);

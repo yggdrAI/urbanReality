@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import useStore from '../../store/useMapStore';
-import {Icon,horizons,horizonLabel} from './Controls';
+import {Icon} from './Controls';
+import {horizons,horizonLabel} from './horizons';
 import {parseApiTimestamp} from '../../adapters/aqiForecastAdapter';
 
 /*
