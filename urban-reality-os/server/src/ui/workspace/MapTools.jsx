@@ -28,7 +28,7 @@ function PlanOverlay({note}){
  const pick=()=>{
    const input=document.createElement('input');
    input.type='file';input.accept='image/png,image/jpeg,image/webp';
-   input.onchange=async()=>{const f=input.files?.[0];if(!f)return;const r=await addPlanImage(f);if(!r.ok)note(r.reason==='type'?'Use a PNG, JPG or WebP image.':'The map is not ready yet.')};
+   input.onchange=async()=>{const f=input.files?.[0];if(!f)return;const r=await addPlanImage(f);if(!r.ok)note(r.reason==='type'?'Use a PNG, JPG or WebP image.':r.reason==='missing'?'Plan overlay is not installed. Run npm install.':'The map is not ready yet.')};
    input.click();
  };
  return <div className="ur-tools__section" aria-label="Plan overlay">
@@ -50,7 +50,7 @@ function Compare({note}){
   <span className="ur-tools__label">Swipe compare</span>
   <div className="ur-seg" role="group" aria-label="Compare with">
    {compareOptions().map(o=><button key={o.id} type="button" aria-pressed={on===o.id} disabled={o.disabled} title={o.disabled?'Needs a MapTiler key (VITE_MAPTILER_KEY)':undefined}
-     onClick={async()=>{if(on===o.id){stopCompare();setOn(null);return}const ok=await startCompare(o.id);if(ok)setOn(o.id);else note('Compare could not start.')}}>{o.label}</button>)}
+     onClick={async()=>{if(on===o.id){stopCompare();setOn(null);return}const ok=await startCompare(o.id);if(ok)setOn(o.id);else note('Compare could not start. If it keeps failing, run npm install.')}}>{o.label}</button>)}
   </div>
  </div>;
 }

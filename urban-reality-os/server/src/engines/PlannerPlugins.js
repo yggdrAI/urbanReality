@@ -68,7 +68,8 @@ async function ensureImageControl() {
 
 export async function addPlanImage(file) {
   if (!file || !/^image\/(png|jpe?g|webp|gif)$/i.test(file.type)) return { ok: false, reason: 'type' };
-  const ctrl = await ensureImageControl();
+  let ctrl = null;
+  try { ctrl = await ensureImageControl(); } catch { return { ok: false, reason: 'missing' }; }
   if (!ctrl) return { ok: false, reason: 'map' };
   const id = await ctrl.addFile(file);
   setPlanOpacity(overlayState.opacity, id);
@@ -112,10 +113,13 @@ export async function startCompare(styleId = 'dark') {
   const main = MapEngine.getMap();
   if (!main) return false;
   stopCompare();
-  const [{ default: Compare }] = await Promise.all([
-    import('@maplibre/maplibre-gl-compare'),
-    import('@maplibre/maplibre-gl-compare/dist/maplibre-gl-compare.css'),
-  ]);
+  let Compare;
+  try {
+    [{ default: Compare }] = await Promise.all([
+      import('@maplibre/maplibre-gl-compare'),
+      import('@maplibre/maplibre-gl-compare/dist/maplibre-gl-compare.css'),
+    ]);
+  } catch { return false; } // package not installed: the feature stays off
   const wrap = document.createElement('div');
   wrap.className = 'ur-compare';
   const holder = document.createElement('div');
