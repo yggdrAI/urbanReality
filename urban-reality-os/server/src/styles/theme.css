@@ -395,3 +395,49 @@ body:has(.ur-inspector) .ur-mapctl{right:calc(min(368px,100vw - 100px) + var(--u
 .ur-legend-pill{flex:none;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:14px!important;cursor:pointer;color:var(--ur-text-2)!important;font:550 13px var(--ur-font)}
 .ur-legend-pill:hover{color:var(--ur-text)!important}
 body:has(.os-panel.right:not(.mini)) .ur-legend-pill{display:none}
+
+/* ── Interaction polish ───────────────────────────────────────────────── */
+/* Consistent, quick feedback on every control */
+:is(.ur-modes,.ur-mapctl,.os-tabs,.os-styles,.ur-topbar__end,.ur-legend,.ur-timeline,.os-panel,.ur-conditions) :is(button,.ur-chip,select){transition:color var(--ur-fast) ease,background-color var(--ur-fast) ease,border-color var(--ur-fast) ease,box-shadow var(--ur-med) ease,transform var(--ur-fast) ease}
+:is(.ur-modes,.ur-mapctl,.os-tabs,.ur-topbar__end,.ur-timeline) button:active:not(:disabled){transform:scale(.96)}
+.ur-mapctl__btn:focus-visible,.ur-modes button:focus-visible{outline:2px solid var(--ur-accent)!important;outline-offset:2px}
+/* Tab pills ease into place */
+.os-tabs button{position:relative;transition:color var(--ur-fast) ease,background var(--ur-med) var(--ur-ease),box-shadow var(--ur-med) var(--ur-ease)}
+/* Checkboxes animate on toggle */
+.os-panel input.ur-check{transition:background-color var(--ur-fast) ease,border-color var(--ur-fast) ease,box-shadow var(--ur-med) ease}
+.os-panel input.ur-check:checked{box-shadow:0 0 10px rgba(34,211,238,.45)}
+.os-panel .ur-layer>label{border-radius:9px;padding:0 6px;margin:0 -6px;transition:background var(--ur-fast) ease,color var(--ur-fast) ease}
+.os-panel .ur-layer>label:hover{background:rgba(255,255,255,.035)}
+/* Panels slide in from their side; glass cards rise */
+.os-panel{animation:ur-panel-in var(--ur-med) var(--ur-ease)}
+.os-panel.right{animation-name:ur-panel-in-right}
+@keyframes ur-panel-in{from{opacity:0;transform:translateX(-14px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes ur-panel-in-right{from{opacity:0;transform:translateX(14px) scale(.985)}to{opacity:1;transform:none}}
+.ur-legend,.ur-timeline,.ur-conditions,.ur-place,.ur-inspector{animation:ur-rise var(--ur-med) var(--ur-ease)}
+/* Hover tooltips on map controls (data-tip) */
+.ur-mapctl [data-tip]{position:relative}
+.ur-mapctl [data-tip]::after{content:attr(data-tip);position:absolute;right:calc(100% + 10px);top:50%;transform:translate(4px,-50%);opacity:0;pointer-events:none;white-space:nowrap;
+ padding:6px 10px;border-radius:9px;font:550 12px var(--ur-font);color:var(--ur-text);background:var(--ur-surface-solid);border:1px solid var(--ur-border);box-shadow:var(--ur-shadow);
+ transition:opacity var(--ur-fast) ease,transform var(--ur-fast) ease}
+.ur-mapctl [data-tip]:is(:hover,:focus-visible)::after{opacity:1;transform:translate(0,-50%)}
+/* Timeline: thumb grows while scrubbing; ticks highlight */
+.ur-timeline__track input::-webkit-slider-thumb{transition:transform var(--ur-fast) ease}
+.ur-timeline__track input:active::-webkit-slider-thumb{transform:scale(1.25)}
+.ur-timeline__ticks button:hover{color:var(--ur-text)!important}
+/* Search focus glow */
+.ur-topbar__end .ur-search:focus-within{border-color:var(--ur-accent-line);box-shadow:0 0 0 3px rgba(34,211,238,.12)}
+/* Map cursor feedback */
+.maplibregl-canvas-container.maplibregl-interactive{cursor:grab}
+.maplibregl-canvas-container.maplibregl-interactive:active{cursor:grabbing}
+.ur-kbd-hint{font:500 11px var(--ur-font);color:var(--ur-text-3)}
+
+@media (prefers-reduced-motion: reduce){
+ .os-panel,.ur-legend,.ur-timeline,.ur-conditions,.ur-place,.ur-inspector,.ur-toast{animation:none!important}
+ :is(.ur-modes,.ur-mapctl,.os-tabs,.os-styles,.ur-topbar__end,.ur-legend,.ur-timeline,.os-panel,.ur-conditions) *{transition:none!important}
+ .ur-mapctl [data-tip]::after{transition:none}
+}
+/* Let control tooltips escape their glass group */
+.ur-mapctl__group{overflow:visible!important}
+.ur-mapctl__group .ur-mapctl__btn:first-child{border-radius:13px 13px 0 0}
+.ur-mapctl__group .ur-mapctl__btn:last-child{border-radius:0 0 13px 13px}
+.ur-mapctl__group .ur-mapctl__btn:only-child{border-radius:13px}

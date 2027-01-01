@@ -81,6 +81,8 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
         // building type → concrete/glass/brick tones, height-stratified.
         'fill-extrusion-color': [
           'case',
+          // ── Pointer hover highlight ────────────────────────────────────────
+          ['boolean', ['feature-state', 'hover'], false], '#4fb8c9',
           // ── Simulation overrides (flood/critical) ─────────────────────────
           ['boolean', ['feature-state', 'isCritical'], false],
           ['interpolate', ['linear'], ['feature-state', 'pulsePhase'],
@@ -140,8 +142,35 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
     });
 
     this.initialized = true;
+    this._bindHover(map);
     this._ensureWorker();
     this._startSimulationSubscription(map);
+  }
+
+  /** Highlight the building under the pointer (only when tiles carry feature ids). */
+  _bindHover(map) {
+    if (this._hoverBound) return;
+    this._hoverBound = true;
+    let hovered = null;
+    const clear = () => {
+      if (hovered == null) return;
+      try { map.setFeatureState({ source: 'openmaptiles', sourceLayer: 'building', id: hovered }, { hover: false }); } catch (_) { /* style reloading */ }
+      hovered = null;
+      map.getCanvas().style.cursor = '';
+    };
+    this._hoverMove = (e) => {
+      const f = e.features?.[0];
+      const id = f?.id;
+      if (id == null) { clear(); return; }
+      if (id === hovered) return;
+      clear();
+      hovered = id;
+      try { map.setFeatureState({ source: 'openmaptiles', sourceLayer: 'building', id }, { hover: true }); } catch (_) { hovered = null; }
+      map.getCanvas().style.cursor = 'pointer';
+    };
+    this._hoverLeave = clear;
+    map.on('mousemove', '3d-buildings', this._hoverMove);
+    map.on('mouseleave', '3d-buildings', this._hoverLeave);
   }
 
   onAdd(map, data) {
@@ -428,6 +457,7 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
       // Preserve flood-simulation overrides
       const colorExpr = [
         'case',
+        ['boolean', ['feature-state', 'hover'], false], '#4fb8c9',
         ['boolean', ['feature-state', 'isCritical'], false],
         ['interpolate', ['linear'], ['feature-state', 'pulsePhase'],
           0, '#fecaca', 0.5, '#dc2626', 1, '#fecaca'],
@@ -454,6 +484,10 @@ export default class BuildingsLayerPlugin extends BaseLayerPlugin {
   }
 
   destroy(map) {
+    if (map && this._hoverMove) {
+      try { map.off('mousemove', '3d-buildings', this._hoverMove); map.off('mouseleave', '3d-buildings', this._hoverLeave); } catch (_) { /* map gone */ }
+      this._hoverMove = null; this._hoverLeave = null; this._hoverBound = false;
+    }
     if (this._simulationUnsub) {
       this._simulationUnsub();
       this._simulationUnsub = null;

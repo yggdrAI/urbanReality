@@ -6,8 +6,8 @@
 :root{
  /* Surfaces — frosted glass over the map */
  --ur-bg:#060b16;
- --ur-surface:linear-gradient(160deg,rgba(28,42,62,.48),rgba(10,17,30,.42));
- --ur-surface-flat:rgba(12,20,34,.6);
+ --ur-surface:linear-gradient(160deg,rgba(20,32,52,.66),rgba(9,15,28,.58));
+ --ur-surface-flat:rgba(12,20,36,.64);
  --ur-surface-solid:rgba(9,15,27,.9);
  --ur-surface-2:rgba(255,255,255,.045);
  --ur-surface-3:rgba(255,255,255,.09);
@@ -31,7 +31,10 @@
  /* Shape & depth */
  --ur-radius-sm:9px;--ur-radius:13px;--ur-radius-lg:18px;
  --ur-shadow:0 16px 40px rgba(0,0,0,.34),0 1px 4px rgba(0,0,0,.18),var(--ur-glass-edge);
- --ur-blur:blur(26px) saturate(170%);
+ --ur-blur:blur(20px) saturate(160%);
+ /* Spacing scale (8px) and motion */
+ --ur-s1:4px;--ur-s2:8px;--ur-s3:12px;--ur-s4:16px;--ur-s5:24px;--ur-s6:32px;
+ --ur-ease:cubic-bezier(.2,.8,.2,1);--ur-fast:.16s;--ur-med:.26s;
  /* Type */
  --ur-font:Inter,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
  --ur-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
